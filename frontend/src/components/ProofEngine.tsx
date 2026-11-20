@@ -89,7 +89,7 @@ export default function ProofEngine({
 
   const fetchPresets = async () => {
     try {
-      const res = await fetch("http://localhost:4000/api/proof/library");
+      const res = await fetch("/api/proof/library");
       if (res.ok) {
         const data = await res.json();
         setPresets(data);
@@ -104,7 +104,7 @@ export default function ProofEngine({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("http://localhost:4000/api/proof/prove", {
+      const res = await fetch("/api/proof/prove", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -148,7 +148,7 @@ export default function ProofEngine({
     if (!verifyCurrent.trim() || !verifyNext.trim()) return;
     setVerifying(true);
     try {
-      const res = await fetch("http://localhost:4000/api/proof/verify-step", {
+      const res = await fetch("/api/proof/verify-step", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -274,9 +274,8 @@ export default function ProofEngine({
 
           <button
             onClick={() => setActiveTab("verifier")}
-            className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer hover:bg-white/10 active:scale-95 ${
-              activeTab === "verifier" ? "bg-amber-500/20 border-amber-500/40 text-amber-300 font-bold" : ""
-            }`}
+            className={`px-3 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer hover:bg-white/10 active:scale-95 ${activeTab === "verifier" ? "bg-amber-500/20 border-amber-500/40 text-amber-300 font-bold" : ""
+              }`}
             style={{ borderColor: colors.border }}
           >
             <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
@@ -455,11 +454,10 @@ export default function ProofEngine({
               <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2">
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border ${
-                      proof.is_valid
+                    className={`px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider flex items-center gap-1.5 border ${proof.is_valid
                         ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                         : "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                    }`}
+                      }`}
                   >
                     {proof.is_valid ? (
                       <>
@@ -562,9 +560,8 @@ export default function ProofEngine({
             >
               <button
                 onClick={() => setActiveTab("formal")}
-                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === "formal" ? "bg-white/15 text-white font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === "formal" ? "bg-white/15 text-white font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
+                  }`}
               >
                 <FileCheck className="w-3.5 h-3.5 text-blue-400" />
                 <span>Formal Proof ({proof.formal_steps.length} Steps)</span>
@@ -573,9 +570,8 @@ export default function ProofEngine({
               {proof.induction_data && (
                 <button
                   onClick={() => setActiveTab("induction")}
-                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === "induction" ? "bg-emerald-500/20 text-emerald-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === "induction" ? "bg-emerald-500/20 text-emerald-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
+                    }`}
                 >
                   <Layers className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Induction Structure</span>
@@ -585,9 +581,8 @@ export default function ProofEngine({
               {proof.truth_table && (
                 <button
                   onClick={() => setActiveTab("truthtable")}
-                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === "truthtable" ? "bg-purple-500/20 text-purple-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === "truthtable" ? "bg-purple-500/20 text-purple-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
+                    }`}
                 >
                   <TableIcon className="w-3.5 h-3.5 text-purple-400" />
                   <span>Truth Table ({proof.truth_table.rows.length} Valuations)</span>
@@ -597,9 +592,8 @@ export default function ProofEngine({
               {proof.alternate_proofs && proof.alternate_proofs.length > 0 && (
                 <button
                   onClick={() => setActiveTab("alternates")}
-                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    activeTab === "alternates" ? "bg-amber-500/20 text-amber-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === "alternates" ? "bg-amber-500/20 text-amber-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
+                    }`}
                 >
                   <Scale className="w-3.5 h-3.5 text-amber-400" />
                   <span>Alternate Strategies ({proof.alternate_proofs.length})</span>
@@ -608,9 +602,8 @@ export default function ProofEngine({
 
               <button
                 onClick={() => setActiveTab("verifier")}
-                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === "verifier" ? "bg-cyan-500/20 text-cyan-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
-                }`}
+                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${activeTab === "verifier" ? "bg-cyan-500/20 text-cyan-300 font-bold shadow-xs" : "hover:bg-white/5 opacity-70"
+                  }`}
               >
                 <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Step Verifier Workspace</span>
@@ -816,11 +809,10 @@ export default function ProofEngine({
                     </p>
                   </div>
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-mono font-bold border ${
-                      proof.truth_table.isTautology
+                    className={`px-3 py-1 rounded-full text-xs font-mono font-bold border ${proof.truth_table.isTautology
                         ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                         : "bg-rose-500/15 text-rose-300 border-rose-500/30"
-                    }`}
+                      }`}
                   >
                     {proof.truth_table.isTautology ? "Tautology (Logically Equivalent)" : "Not Equivalent"}
                   </span>
@@ -849,9 +841,8 @@ export default function ProofEngine({
                         {Object.entries(row.variables).map(([k, v], vIdx) => (
                           <td key={vIdx} className="py-2.5 px-3 text-center">
                             <span
-                              className={`px-2 py-0.5 rounded font-bold ${
-                                v ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
-                              }`}
+                              className={`px-2 py-0.5 rounded font-bold ${v ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
+                                }`}
                             >
                               {v ? "T" : "F"}
                             </span>
@@ -859,29 +850,26 @@ export default function ProofEngine({
                         ))}
                         <td className="py-2.5 px-3 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded font-bold ${
-                              row.lhs ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
-                            }`}
+                            className={`px-2 py-0.5 rounded font-bold ${row.lhs ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
+                              }`}
                           >
                             {row.lhs ? "T" : "F"}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded font-bold ${
-                              row.rhs ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
-                            }`}
+                            className={`px-2 py-0.5 rounded font-bold ${row.rhs ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
+                              }`}
                           >
                             {row.rhs ? "T" : "F"}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           <span
-                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                              row.equivalent
+                            className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${row.equivalent
                                 ? "bg-emerald-500/20 text-emerald-300"
                                 : "bg-rose-500/20 text-rose-300"
-                            }`}
+                              }`}
                           >
                             {row.equivalent ? "Equivalent" : "Mismatch"}
                           </span>
@@ -1018,11 +1006,10 @@ export default function ProofEngine({
                 {/* Verification Feedback Result */}
                 {verifyResult && (
                   <div
-                    className={`p-4 rounded-xl border transition-all ${
-                      verifyResult.is_valid
+                    className={`p-4 rounded-xl border transition-all ${verifyResult.is_valid
                         ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
                         : "bg-rose-500/10 border-rose-500/30 text-rose-300"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-2">
@@ -1091,9 +1078,8 @@ export default function ProofEngine({
                   <button
                     key={cat}
                     onClick={() => setLibraryFilter(cat)}
-                    className={`px-3 py-1 rounded-lg border transition-all cursor-pointer ${
-                      libraryFilter === cat ? "bg-white/20 text-white font-bold" : "opacity-60 hover:opacity-100"
-                    }`}
+                    className={`px-3 py-1 rounded-lg border transition-all cursor-pointer ${libraryFilter === cat ? "bg-white/20 text-white font-bold" : "opacity-60 hover:opacity-100"
+                      }`}
                     style={{ borderColor: colors.border }}
                   >
                     {cat}

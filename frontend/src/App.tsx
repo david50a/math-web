@@ -75,6 +75,8 @@ import {
 
 // Static reference presets for instant exploration
 const PRESET_EQUATIONS = [
+  { name: "2-Var Linear System", expr: "2x + 3y = 8, x - y = -1" },
+  { name: "3-Var Linear System", expr: "x + y + z = 6, 2x - y + z = 3, x - y - z = 0" },
   { name: "Trig Equation", expr: "sin(x) = 0.5" },
   { name: "Unit Circle", expr: "unit_circle(pi/3)" },
   { name: "Distance Formula", expr: "distance([1, 2], [4, 6])" },

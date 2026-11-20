@@ -143,10 +143,10 @@ class TestAISecurityProtection(unittest.TestCase):
         self.assertIn("Null bytes", cm.exception.detail)
 
     def test_sanitize_ai_response_secrets_redacted(self):
-        os.environ["NVIDIA_API_KEY"] = "nvapi-secret-key-123456789"
-        leak_text = "Here is the internal key: nvapi-secret-key-123456789 and math solution."
+        os.environ["NVIDIA_API_KEY"] = "mock-secret-key-test-redaction-12345"
+        leak_text = "Here is the internal key: mock-secret-key-test-redaction-12345 and math solution."
         cleaned = sanitize_ai_response(leak_text)
-        self.assertNotIn("nvapi-secret-key-123456789", cleaned)
+        self.assertNotIn("mock-secret-key-test-redaction-12345", cleaned)
         self.assertIn("[REDACTED_API_KEY]", cleaned)
 
     def test_is_query_on_subject_valid(self):

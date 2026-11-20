@@ -63,7 +63,7 @@ export default function ComplexStudio({
 
   const fetchPresets = async () => {
     try {
-      const res = await fetch("http://localhost:4000/api/complex/presets");
+      const res = await fetch("/api/complex/presets");
       if (res.ok) {
         const data = await res.json();
         setPresets(data);
@@ -96,7 +96,7 @@ export default function ComplexStudio({
         payload.n = nVal !== undefined ? nVal : rootN;
       }
 
-      const res = await fetch("http://localhost:4000/api/complex/solve", {
+      const res = await fetch("/api/complex/solve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)

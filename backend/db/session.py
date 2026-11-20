@@ -2,6 +2,7 @@ import os
 import logging
 from contextlib import contextmanager
 from typing import Generator
+import dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.exc import OperationalError
@@ -12,12 +13,19 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SQLITE_DB_PATH = os.path.join(BASE_DIR, "math_web.db")
 SQLITE_URL = f"sqlite:///{SQLITE_DB_PATH}"
 
-# Retrieve DATABASE_URL from environment or default to local PostgreSQL
-raw_db_url = os.getenv("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/math_web")
+# Ensure environment variables from backend/.env are loaded before accessing DATABASE_URL
+dotenv.load_dotenv(os.path.join(BASE_DIR, ".env"))
+dotenv.load_dotenv()
 
-# Fix Heroku/Render/AWS legacy postgres:// scheme to postgresql://
-if raw_db_url.startswith("postgres://"):
+# Retrieve DATABASE_URL from environment or default to local SQLite database
+raw_db_url = os.getenv("DATABASE_URL")
+if not raw_db_url:
+    raw_db_url = SQLITE_URL
+elif raw_db_url.startswith("postgres://"):
     raw_db_url = raw_db_url.replace("postgres://", "postgresql://", 1)
+elif raw_db_url.startswith("sqlite:///") and not os.path.isabs(raw_db_url.replace("sqlite:///", "")):
+    rel_path = raw_db_url.replace("sqlite:///", "")
+    raw_db_url = f"sqlite:///{os.path.join(BASE_DIR, rel_path)}"
 
 DATABASE_URL = raw_db_url
 

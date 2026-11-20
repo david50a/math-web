@@ -1279,9 +1279,10 @@ def generate_solver_video(
 
 class WordProblemManimScene(Scene):
 
-    def __init__(self, scenes_data, title_str, **kwargs):
+    def __init__(self, scenes_data, title_str, scene_durations=None, **kwargs):
         self.scenes_data = scenes_data
         self.title_str = title_str
+        self.scene_durations = scene_durations
         super().__init__(**kwargs)
 
     def construct(self):
@@ -1303,6 +1304,56 @@ class WordProblemManimScene(Scene):
             title_txt = sc.get("title", "")
             if title_txt:
                 parts.append(fit(T(title_txt, font_size=38, color=B3_WHITE, weight=BOLD), 11.0, 1.0))
+
+            vt = sc.get("visual_type")
+            vp = sc.get("visual_params") or {}
+
+            # Visual Mathematical Drawings per Archetype in Manim
+            if vt == "extremum_graph" and isinstance(vp, dict):
+                try:
+                    a3 = float(vp.get("a3", 0.0))
+                    a = float(vp.get("a", 0.0 if a3 != 0.0 else 1.0))
+                    b = float(vp.get("b", 8.0))
+                    c = float(vp.get("c", 0.0))
+                    x_crit = float(vp.get("x_crit", -4.0))
+                    y_crit = float(vp.get("y_crit", -16.0))
+                    is_min = vp.get("is_min", True)
+
+                    x_span = max(abs(x_crit) * 1.8, 6.0)
+                    y_span = max(abs(y_crit) * 1.5, 12.0)
+                    y_low = y_crit - 2.0 if is_min else y_crit - y_span
+                    y_high = y_crit + y_span if is_min else y_crit + 2.0
+
+                    ax = Axes(
+                        x_range=[x_crit - x_span, x_crit + x_span, max(1.0, round(x_span / 3))],
+                        y_range=[y_low, y_high, max(2.0, round(y_span / 3))],
+                        x_length=5.6,
+                        y_length=2.5,
+                        axis_config={"include_numbers": False, "color": GREY_B, "stroke_width": 2},
+                    )
+                    curve = ax.plot(lambda x: a3 * x**3 + a * x**2 + b * x + c, color=B3_BLUE, stroke_width=3.5)
+                    g_items = [ax, curve]
+
+                    if vp.get("show_derivative", True):
+                        d_line = ax.plot(lambda x: 3 * a3 * x**2 + 2 * a * x + b, color=B3_GOLD, stroke_width=2.5)
+                        g_items.append(d_line)
+
+                    if vp.get("show_critical_point", True):
+                        pt = ax.c2p(x_crit, y_crit)
+                        dot = Dot(pt, color=RED, radius=0.09)
+                        t_seg = Line(
+                            ax.c2p(x_crit - x_span * 0.35, y_crit),
+                            ax.c2p(x_crit + x_span * 0.35, y_crit),
+                            color=GREEN,
+                            stroke_width=3
+                        )
+                        g_items.extend([t_seg, dot])
+
+                    graph_mobs = VGroup(*g_items)
+                    parts.append(graph_mobs)
+                except Exception as e:
+                    _log_error(f"Manim extremum graph: {e}")
+
             math_mob = None
             latex_callout = sc.get("latex_callout")
             if latex_callout:
@@ -1311,8 +1362,8 @@ class WordProblemManimScene(Scene):
                 parts.append(math_mob)
             if not parts:
                 parts.append(T(" "))
-            group = VGroup(*parts).arrange(DOWN, buff=0.55).move_to([0, 0.3, 0])
-            fit(group, 11.5, 4.2)
+            group = VGroup(*parts).arrange(DOWN, buff=0.45).move_to([0, 0.2, 0])
+            fit(group, 11.5, 4.4)
 
             narr = _truncate(sc.get("narration", ""), 220)
             cap = make_3b1b_annotation(narr or " ", color=B3_BLUE)
@@ -1321,7 +1372,12 @@ class WordProblemManimScene(Scene):
             anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
             anims += swap(cur_group, group) if cur_group is not None else [FadeIn(group, shift=UP * 0.15)]
             self.play(*anims, run_time=1.0)
-            self.wait(reading_time(narr, lo=2.0))
+
+            if self.scene_durations and i < len(self.scene_durations):
+                wait_time = max(self.scene_durations[i] - 0.5, 2.0)
+            else:
+                wait_time = reading_time(narr, lo=2.0)
+            self.wait(wait_time)
             cur_group, cur_cap = group, cap
             if math_mob is not None:
                 last_math = math_mob
@@ -1329,10 +1385,61 @@ class WordProblemManimScene(Scene):
         chrome.outro(focus=last_math, label="Verified")
 
 
-def render_word_problem_manim(scenes_data: list, title: str, output_path: str, quality: str = None):
-    _prepare_output(output_path, quality)
-    scene = WordProblemManimScene(scenes_data, title)
+def render_word_problem_manim(scenes_data: list, title: str, output_path: str, quality: str = None, add_voice: bool = True):
+    from voice import build_manim_voiceover_and_srt, mux_video_and_audio
+    import tempfile
+    import shutil
+
+    temp_dir = tempfile.mkdtemp(prefix="manim_voice_")
+    scene_durations = None
+    master_audio_path = None
+    srt_path = None
+
+    if add_voice and scenes_data:
+        try:
+            master_audio_path, srt_path, scene_durations = build_manim_voiceover_and_srt(
+                scenes=scenes_data,
+                title=title,
+                temp_dir=temp_dir
+            )
+        except Exception as e:
+            print(f"[video] Failed to generate voiceover: {e}", file=sys.stderr)
+
+    raw_video_path = output_path
+    needs_mux = bool(master_audio_path and os.path.exists(master_audio_path))
+    if needs_mux:
+        raw_video_path = os.path.join(temp_dir, "raw_video.mp4")
+
+    _prepare_output(raw_video_path, quality)
+    scene = WordProblemManimScene(scenes_data, title, scene_durations=scene_durations)
     scene.render()
+
+    if needs_mux:
+        # Find where Manim actually outputted the video file
+        actual_manim_file = raw_video_path
+        if not os.path.exists(actual_manim_file):
+            cand = os.path.join(config.media_dir, config.output_file)
+            if os.path.exists(cand):
+                actual_manim_file = cand
+            else:
+                # Search temp_dir for any .mp4 file created by Manim
+                for root, dirs, files in os.walk(temp_dir):
+                    for f in files:
+                        if f.endswith(".mp4") and not f.startswith("raw_video"):
+                            actual_manim_file = os.path.join(root, f)
+                            break
+
+        if os.path.exists(actual_manim_file):
+            success = mux_video_and_audio(actual_manim_file, master_audio_path, output_path, srt_path=srt_path)
+            if not success:
+                shutil.copy2(actual_manim_file, output_path)
+        else:
+            print(f"[video] Manim raw video not found for {raw_video_path}", file=sys.stderr)
+
+    try:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

@@ -3,9 +3,13 @@ from typing import Dict, Any, List
 from .models import (
     WordProblemPipelineResponse,
     StageTrace,
-    ValidationResult
+    ValidationResult,
+    EngineExecutionResult,
+    VerificationResult,
+    VideoScript,
+    MathStepDetail
 )
-from .nlu import understand_natural_language
+from .nlu import understand_natural_language, understand_natural_language_rules
 from .classifier import classify_problem
 from .structured_model import build_structured_model
 from .validator import validate_model
@@ -14,28 +18,15 @@ from .engine_adapter import execute_math_engine
 from .verifier import verify_solution
 from .explainer import build_step_by_step_explanation
 from .video_generator import generate_video_script
+from .number_translator import translate_words_to_numbers
 
-async def run_word_problem_pipeline(question: str) -> WordProblemPipelineResponse:
-    """
-    Orchestrates the entire 8-stage architecture:
-      1. Natural Language Understanding (Local LLM + Rules)
-      2. Problem Classification
-      3. Structured Problem Model
-      4. Model Validation
-      5. Mathematical Model Builder
-      6. YOUR MATH ENGINE
-      7. Solution Verification
-      8. Step-by-Step Explanation
-    """
-    total_start = time.perf_counter()
+def _run_pipeline_core(
+    question: str,
+    nlu_result: Any,
+    nlu_time: float,
+    total_start: float
+) -> WordProblemPipelineResponse:
     pipeline_traces: List[StageTrace] = []
-
-    # -------------------------------------------------------------
-    # Stage 1: Natural Language Understanding (Local LLM + Rules)
-    # -------------------------------------------------------------
-    t0 = time.perf_counter()
-    nlu_result = await understand_natural_language(question)
-    nlu_time = (time.perf_counter() - t0) * 1000.0
     pipeline_traces.append(StageTrace(
         stage_id="nlu",
         stage_name="Natural Language Understanding (Local LLM + Rules)",
@@ -84,11 +75,69 @@ async def run_word_problem_pipeline(question: str) -> WordProblemPipelineRespons
     pipeline_traces.append(StageTrace(
         stage_id="validation",
         stage_name="Model Validation",
-        status="completed" if validation.is_valid else "warning",
+        status="completed" if validation.is_valid else "error",
         execution_time_ms=round(valid_time, 2),
-        summary=f"Status: {validation.status}. Degrees of Freedom = {validation.degrees_of_freedom}. {len(validation.checks)} check(s) passed.",
+        summary=f"Status: {validation.status}. Degrees of Freedom = {validation.degrees_of_freedom}. {len(validation.checks)} check(s). Errors: {len(validation.errors)}",
         details=validation.model_dump()
     ))
+
+    if not validation.is_valid:
+        err_msg = "; ".join(validation.errors) if validation.errors else "Problem parameters are incomplete or invalid."
+        total_time = (time.perf_counter() - total_start) * 1000.0
+        primary_target = structured_model.target_variables[0] if structured_model.target_variables else "x"
+        math_model = build_mathematical_model(structured_model)
+        
+        return WordProblemPipelineResponse(
+            success=False,
+            original_question=question,
+            final_answer=f"Cannot solve problem: {err_msg}",
+            final_answer_latex=r"\text{Problem statement is incomplete or invalid}",
+            final_answer_units=None,
+            target_variable=primary_target,
+            numeric_value=None,
+            all_values={},
+            nlu_output=nlu_result.to_dict(),
+            classification=classification.to_dict(),
+            structured_model=structured_model,
+            validation=validation,
+            mathematical_model=math_model,
+            engine_result=EngineExecutionResult(
+                success=False,
+                engine_name="none",
+                raw_solution=None,
+                solution_values={},
+                intermediate_steps=[],
+                error_message=err_msg
+            ),
+            verification=VerificationResult(
+                status="FAILED",
+                is_verified=False,
+                checks=[],
+                discarded_extraneous_roots=[],
+                domain_sanity_passed=False,
+                notes=validation.errors
+            ),
+            explanation_steps=[
+                MathStepDetail(
+                    step_number=1,
+                    title="Problem Validation Notice",
+                    latex=r"\text{Incomplete or Inconsistent Input}",
+                    explanation=f"The question cannot be solved mathematically because: {err_msg}",
+                    rule="Input Validation"
+                )
+            ],
+            real_world_conclusion=f"The question is missing required numerical data or describes an impossible scenario: {err_msg}",
+            video_script=VideoScript(
+                title=question[:50],
+                total_duration_sec=0.0,
+                scenes=[],
+                category=classification.category,
+                subcategory=classification.subcategory,
+                equation_building_steps=[]
+            ),
+            pipeline_trace=pipeline_traces,
+            total_execution_time_ms=round(total_time, 2)
+        )
 
     # -------------------------------------------------------------
     # Stage 5: Mathematical Model Builder
@@ -137,7 +186,6 @@ async def run_word_problem_pipeline(question: str) -> WordProblemPipelineRespons
 
     # -------------------------------------------------------------
     # Stage 8: Step-by-Step Explanation
-    # -------------------------------------------------------------
     # -------------------------------------------------------------
     t0 = time.perf_counter()
     steps, final_ans, final_ans_latex, conclusion, final_units = build_step_by_step_explanation(
@@ -206,4 +254,36 @@ async def run_word_problem_pipeline(question: str) -> WordProblemPipelineRespons
         pipeline_trace=pipeline_traces,
         total_execution_time_ms=round(total_time, 2)
     )
+
+def run_word_problem_pipeline_sync(question: str) -> WordProblemPipelineResponse:
+    """Synchronous execution of the word problem architecture using deterministic rule-based NLU."""
+    total_start = time.perf_counter()
+    normalized_q = translate_words_to_numbers(question)
+    t0 = time.perf_counter()
+    nlu_result = understand_natural_language_rules(normalized_q)
+    nlu_time = (time.perf_counter() - t0) * 1000.0
+    return _run_pipeline_core(question, nlu_result, nlu_time, total_start)
+
+async def run_word_problem_pipeline(question: str) -> WordProblemPipelineResponse:
+    """
+    Orchestrates the entire 9-stage architecture:
+      1. Natural Language Understanding (Local LLM + Rules)
+      2. Problem Classification
+      3. Structured Problem Model
+      4. Model Validation
+      5. Mathematical Model Builder
+      6. YOUR MATH ENGINE
+      7. Solution Verification
+      8. Step-by-Step Explanation
+      9. Video Explainer Storyboard
+    """
+    total_start = time.perf_counter()
+    normalized_q = translate_words_to_numbers(question)
+    t0 = time.perf_counter()
+    try:
+        nlu_result = await understand_natural_language(normalized_q)
+    except Exception:
+        nlu_result = understand_natural_language_rules(normalized_q)
+    nlu_time = (time.perf_counter() - t0) * 1000.0
+    return _run_pipeline_core(question, nlu_result, nlu_time, total_start)
 

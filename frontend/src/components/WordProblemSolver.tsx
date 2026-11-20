@@ -78,6 +78,62 @@ const DEFAULT_PRESETS: WordProblemPreset[] = [
     question: "A school theater sold 50 tickets for a total of $310. Student tickets cost $5 each and adult tickets cost $8 each. How many of each ticket were sold?",
     difficulty: "Intermediate",
     tag: "2x2 Linear System"
+  },
+  {
+    id: "optimization_numbers",
+    category: "Optimization & Calculus",
+    title: "Minimal Product of Two Numbers",
+    question: "Two numbers are given, one of which is 8 greater than the other. Find the two numbers whose product is minimal.",
+    difficulty: "Intermediate",
+    tag: "Optimization / Vertex"
+  },
+  {
+    id: "optimization_box_volume",
+    category: "Calculus & Extremum",
+    title: "Open-Topped Box Volume Maximization",
+    question: "A carpenter wishes to build an open-topped box (without a lid) with a square base. The total surface area of the material used to construct the box (the bottom and the four side faces) is limited to exactly 108 cm². Find the dimensions of the box (the side length of the base and the height) that will result in the maximum volume. What is the maximum volume that can be obtained?",
+    difficulty: "Advanced",
+    tag: "dV/dx = 0 / Extremum"
+  },
+  {
+    id: "physics_projectile_motion",
+    category: "Physics & Kinematics",
+    title: "Vertical Projectile Maximum Height",
+    question: "A ball is thrown upward with initial velocity 20 m/s from a height of 5 meters. Find the maximum height reached.",
+    difficulty: "Intermediate",
+    tag: "h(t) = -0.5gt^2 + v0t"
+  },
+  {
+    id: "finance_dual_investment",
+    category: "Financial Mathematics",
+    title: "Dual Investment Allocation",
+    question: "An investor invests $5000 in two accounts, one yielding 4% interest and the other 6%. The total annual interest earned is $260. How much is invested at each rate?",
+    difficulty: "Intermediate",
+    tag: "x + y = P, r1*x + r2*y = I"
+  },
+  {
+    id: "geometry_cylinder_volume",
+    category: "3D Geometry & Solids",
+    title: "Cylinder Volume & Surface Area",
+    question: "A cylinder has a radius of 4 cm and a height of 10 cm. Find its volume and total surface area.",
+    difficulty: "Intermediate",
+    tag: "V = pi*r^2*h"
+  },
+  {
+    id: "sequences_arithmetic_progression",
+    category: "Discrete Sequences",
+    title: "Arithmetic Sequence Terms",
+    question: "The 3rd term of an arithmetic sequence is 10 and the 8th term is 25. Find the first term and the common difference.",
+    difficulty: "Intermediate",
+    tag: "an = a1 + (n-1)d"
+  },
+  {
+    id: "number_theory_consecutive_integers",
+    category: "Number Theory",
+    title: "Sum of Consecutive Integers",
+    question: "Find 3 consecutive integers whose sum is 72.",
+    difficulty: "Basic",
+    tag: "x + (x+1) + (x+2) = S"
   }
 ];
 

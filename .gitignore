@@ -3,6 +3,14 @@
 .env.local
 .env.*.local
 
+# SSL Certificates
+certs/
+frontend/certs/
+backend/certs/
+*.pem
+*.key
+*.crt
+
 # Node
 node_modules/
 dist/

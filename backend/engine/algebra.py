@@ -21,6 +21,24 @@ def fmt_num(num: Union[int, float]) -> str:
         return str(int(round(num)))
     return f"{num:.4g}"
 
+def fmt_fraction_latex(frac: Union[Fraction, int, float]) -> str:
+    """Format a number or Fraction into clean, publication-quality LaTeX."""
+    if isinstance(frac, float):
+        if abs(frac - round(frac)) < 1e-9:
+            return str(int(round(frac)))
+        return f"{frac:.4g}"
+    if not isinstance(frac, Fraction):
+        try:
+            frac = Fraction(frac)
+        except Exception:
+            return str(frac)
+    if frac.denominator == 1:
+        return str(frac.numerator)
+    if frac < 0:
+        return rf"-\frac{{{abs(frac.numerator)}}}{{{frac.denominator}}}"
+    return rf"\frac{{{frac.numerator}}}{{{frac.denominator}}}"
+
+
 def parse_polynomial(equation: str) -> Tuple[Union[int, float], Union[int, float], Union[int, float], Union[int, float]]:
     """
     Efficiently parses any polynomial equation or expression into coefficients (a, b, c, d)
@@ -634,26 +652,942 @@ def rational_root_theorem_solver(equation: str, allow_complex: bool = True)-> Tu
         else:
             return None, steps
 
-# Alias to maintain compatibility with raditional_root_theorem_solver
-raditional_root_theorem_solver = rational_root_theorem_solver
+# ==============================================================================
+# MULTI-VARIABLE & SYSTEM OF EQUATIONS SOLVER ENGINE
+# ==============================================================================
 
-def solve_equation(equation: str, type_of_equation: str = 'one_variable', allow_complex: bool = True) -> Tuple[Union[float, complex, Tuple, List], List[MathStep]]:
-    steps = []
+def detect_all_variables(text: str) -> List[str]:
+    """Finds all distinct variable names, ignoring standard math functions."""
+    s_clean = re.sub(
+        r'\b(sin|cos|tan|cot|sec|csc|exp|log|ln|sqrt|abs|det|inv|cramer|rref|pi|theta|alpha|beta|gamma|system|and|cases|begin|end|frac|cdot|times|quad|text|left|right|matrix|pmatrix|bmatrix)\b',
+        '', text, flags=re.IGNORECASE
+    )
+    vars_found = re.findall(r'\b[a-zA-Z](?:_[0-9]+|[0-9]+)?\b', s_clean)
+    if not vars_found:
+        vars_found = re.findall(r'[a-zA-Z]', s_clean)
     
-    if type_of_equation == 'one_variable':
+    vars_set = set(v.lower() for v in vars_found if v.lower() not in ['d', 'e'] or ('x' in s_clean or 'y' in s_clean))
+    if not vars_set:
+        vars_set = set(v.lower() for v in vars_found)
+    
+    def sort_key(v):
+        order = {'x': 1, 'y': 2, 'z': 3, 'w': 4, 'u': 5, 'v': 6, 't': 7, 's': 8, 'a': 9, 'b': 10, 'c': 11}
+        return (order.get(v, 100), v)
+    
+    return sorted(list(vars_set), key=sort_key)
+
+def split_equations(text_or_list: Union[str, List[str]]) -> List[str]:
+    """Splits a multi-equation string or list into individual equation strings."""
+    if isinstance(text_or_list, (list, tuple)):
+        result = []
+        for item in text_or_list:
+            result.extend(split_equations(str(item)))
+        return [e for e in result if e.strip()]
+    
+    text = str(text_or_list).strip()
+    
+    cases_match = re.search(r'\\begin\{cases\}(.*?)\\end\{cases\}', text, re.DOTALL)
+    if cases_match:
+        inner = cases_match.group(1)
+        raw_eqs = [e.strip() for e in inner.split(r'\\') if e.strip()]
+        return raw_eqs
+
+    sys_match = re.search(r'^system\s*\((.*)\)$', text, re.I | re.DOTALL)
+    if sys_match:
+        text = sys_match.group(1)
+
+    if '\n' in text:
+        eqs = [e.strip() for e in text.split('\n') if e.strip()]
+        if len(eqs) > 1:
+            return eqs
+
+    if ';' in text:
+        eqs = [e.strip() for e in text.split(';') if e.strip()]
+        if len(eqs) > 1:
+            return eqs
+
+    if ' and ' in text.lower():
+        eqs = [e.strip() for e in re.split(r'\s+and\s+', text, flags=re.I) if e.strip()]
+        if len(eqs) > 1:
+            return eqs
+
+    if ',' in text:
+        parts = [p.strip() for p in text.split(',') if p.strip()]
+        if len(parts) > 1 and any('=' in p for p in parts):
+            return parts
+
+    return [text]
+
+def is_many_vars_system(input_val: Union[str, List[str]]) -> bool:
+    """Detects whether an input represents a multi-variable system or equation."""
+    if isinstance(input_val, (list, tuple)):
+        return True
+    s = str(input_val).strip()
+    if 'cases' in s or s.lower().startswith('system('):
+        return True
+    eqs = split_equations(s)
+    if len(eqs) > 1:
+        return True
+    if '=' in s:
+        vars_found = detect_all_variables(s)
+        if len(vars_found) > 1:
+            return True
+    return False
+
+def clean_math_expr(s: str) -> str:
+    s = s.strip()
+    s = re.sub(r'\\frac\{([^}]+)\}\{([^}]+)\}', r'((\1)/(\2))', s)
+    s = s.replace(r'\cdot', '*').replace(r'\times', '*').replace('^', '**')
+    s = s.replace('{', '(').replace('}', ')')
+    s = s.replace('[', '(').replace(']', ')')
+    s = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', s)
+    s = re.sub(r'(\d)\(', r'\1*(', s)
+    s = re.sub(r'\)([a-zA-Z0-9])', r')*\1', s)
+    s = re.sub(r'\)\(', r')*(', s)
+    s = re.sub(r'(?<![a-zA-Z])(?!(?:sin|cos|tan|cot|sec|csc|log|ln|exp|sqrt|abs)\b)([a-zA-Z])\(', r'\1*(', s)
+    return s
+
+class LinearExpr:
+    """Pure-Python exact-fraction linear combination: sum(coeffs[v] * v) + const."""
+    def __init__(self, coeffs: Optional[Dict[str, Union[Fraction, int, float]]] = None, const: Union[Fraction, int, float] = Fraction(0)):
+        self.coeffs: Dict[str, Fraction] = {}
+        if coeffs:
+            for v, c in coeffs.items():
+                cf = Fraction(c) if not isinstance(c, Fraction) else c
+                if cf != 0:
+                    self.coeffs[v] = cf
+        self.const: Fraction = Fraction(const) if not isinstance(const, Fraction) else const
+
+    def add(self, other: 'LinearExpr') -> 'LinearExpr':
+        res_coeffs = dict(self.coeffs)
+        for v, c in other.coeffs.items():
+            res_coeffs[v] = res_coeffs.get(v, Fraction(0)) + c
+        return LinearExpr(res_coeffs, self.const + other.const)
+
+    def sub(self, other: 'LinearExpr') -> 'LinearExpr':
+        res_coeffs = dict(self.coeffs)
+        for v, c in other.coeffs.items():
+            res_coeffs[v] = res_coeffs.get(v, Fraction(0)) - c
+        return LinearExpr(res_coeffs, self.const - other.const)
+
+    def mul_const(self, k: Union[Fraction, int, float]) -> 'LinearExpr':
+        kf = Fraction(k) if not isinstance(k, Fraction) else k
+        return LinearExpr({v: c * kf for v, c in self.coeffs.items()}, self.const * kf)
+
+    def div_const(self, k: Union[Fraction, int, float]) -> 'LinearExpr':
+        kf = Fraction(k) if not isinstance(k, Fraction) else k
+        if kf == 0:
+            raise ZeroDivisionError("Division by zero in linear expression")
+        return LinearExpr({v: c / kf for v, c in self.coeffs.items()}, self.const / kf)
+
+    def negate(self) -> 'LinearExpr':
+        return self.mul_const(-1)
+
+    def eval(self, var_map: Dict[str, Union[int, float, Fraction]]) -> Fraction:
+        val = self.const
+        for v, c in self.coeffs.items():
+            if v in var_map:
+                val += c * Fraction(str(var_map[v]))
+        return val
+
+    def to_latex(self, all_vars: Optional[List[str]] = None, include_const: bool = True) -> str:
+        vars_to_show = all_vars if all_vars is not None else sorted(self.coeffs.keys())
+        terms = []
+        for v in vars_to_show:
+            c = self.coeffs.get(v, Fraction(0))
+            if c == 0:
+                continue
+            abs_c = abs(c)
+            c_str = str(abs_c.numerator) if abs_c.denominator == 1 else rf"\frac{{{abs_c.numerator}}}{{{abs_c.denominator}}}"
+            term = v if abs_c == 1 else f"{c_str}{v}"
+            if not terms:
+                terms.append(f"-{term}" if c < 0 else term)
+            else:
+                sign = " - " if c < 0 else " + "
+                terms.append(f"{sign}{term}")
+        
+        if include_const and self.const != 0:
+            abs_const = abs(self.const)
+            const_str = str(abs_const.numerator) if abs_const.denominator == 1 else rf"\frac{{{abs_const.numerator}}}{{{abs_const.denominator}}}"
+            if not terms:
+                terms.append(f"-{const_str}" if self.const < 0 else const_str)
+            else:
+                sign = " - " if self.const < 0 else " + "
+                terms.append(f"{sign}{const_str}")
+        return "".join(terms) if terms else "0"
+
+    def to_string(self) -> str:
+        return self.to_latex().replace(r"\frac", "").replace("{", "").replace("}", "")
+
+def parse_linear_ast(expr_str: str) -> LinearExpr:
+    clean = clean_math_expr(expr_str)
+    tree = ast.parse(clean, mode='eval')
+
+    def eval_node(node) -> LinearExpr:
+        if isinstance(node, ast.Expression):
+            return eval_node(node.body)
+        elif isinstance(node, ast.Constant):
+            if isinstance(node.value, (int, float)):
+                return LinearExpr({}, Fraction(str(node.value)))
+            raise ValueError(f"Unsupported constant: {node.value}")
+        elif isinstance(node, ast.Name):
+            return LinearExpr({node.id.lower(): Fraction(1)}, Fraction(0))
+        elif isinstance(node, ast.UnaryOp):
+            val = eval_node(node.operand)
+            if isinstance(node.op, ast.USub):
+                return val.negate()
+            elif isinstance(node.op, ast.UAdd):
+                return val
+            raise ValueError("Unsupported unary operator")
+        elif isinstance(node, ast.BinOp):
+            left = eval_node(node.left)
+            right = eval_node(node.right)
+            if isinstance(node.op, ast.Add):
+                return left.add(right)
+            elif isinstance(node.op, ast.Sub):
+                return left.sub(right)
+            elif isinstance(node.op, ast.Mult):
+                if not left.coeffs:
+                    return right.mul_const(left.const)
+                elif not right.coeffs:
+                    return left.mul_const(right.const)
+                else:
+                    raise ValueError("Non-linear multiplication between variable terms")
+            elif isinstance(node.op, ast.Div):
+                if not right.coeffs:
+                    return left.div_const(right.const)
+                else:
+                    raise ValueError("Division by expression containing variables")
+            raise ValueError(f"Unsupported binary operator: {type(node.op)}")
+        raise ValueError(f"Unsupported AST node: {type(node)}")
+
+    return eval_node(tree)
+
+def is_equation_linear(eq_str: str) -> bool:
+    clean = clean_math_expr(eq_str)
+    if any(tok in clean for tok in ['**', 'sqrt', 'sin', 'cos', 'tan', 'exp', 'log', 'ln', 'abs']):
+        return False
+    if re.search(r'[a-zA-Z]\s*\*\s*[a-zA-Z]', clean):
+        return False
+    try:
+        if '=' in eq_str:
+            lhs_s, rhs_s = eq_str.split('=', 1)
+        else:
+            lhs_s, rhs_s = eq_str, "0"
+        parse_linear_ast(lhs_s)
+        parse_linear_ast(rhs_s)
+        return True
+    except Exception:
+        return False
+
+def parse_linear_equation(eq_str: str) -> Tuple[LinearExpr, Set[str], str, str]:
+    eq_str = eq_str.strip()
+    clean = clean_math_expr(eq_str)
+    if any(tok in clean for tok in ['**', 'sqrt', 'sin', 'cos', 'tan', 'exp', 'log', 'ln', 'abs']) or re.search(r'[a-zA-Z]\s*\*\s*[a-zA-Z]', clean):
+        raise ValueError(f"Non-linear terms detected in equation: {eq_str}")
+
+    if '=' in eq_str:
+        lhs_s, rhs_s = eq_str.split('=', 1)
+    else:
+        lhs_s, rhs_s = eq_str, "0"
+    try:
+        lhs_expr = parse_linear_ast(lhs_s)
+        rhs_expr = parse_linear_ast(rhs_s)
+        diff = lhs_expr.sub(rhs_expr)
+    except Exception:
+        diff = LinearExpr()
+        def parse_side(side_str, sign_mul):
+            for match in re.finditer(r'([+-]?\s*\d*(?:\.\d+)?(?:\/\d+)?)\s*([a-zA-Z])?', side_str):
+                c_str, v_name = match.groups()
+                if not c_str and not v_name:
+                    continue
+                c_clean = c_str.replace(" ", "") if c_str else ""
+                if c_clean in ("", "+"):
+                    coeff = Fraction(1)
+                elif c_clean == "-":
+                    coeff = Fraction(-1)
+                else:
+                    try:
+                        coeff = Fraction(c_clean)
+                    except Exception:
+                        continue
+                coeff *= sign_mul
+                if v_name:
+                    diff.coeffs[v_name.lower()] = diff.coeffs.get(v_name.lower(), Fraction(0)) + coeff
+                else:
+                    diff.const += coeff
+        parse_side(lhs_s, 1)
+        parse_side(rhs_s, -1)
+
+    vars_present = set(diff.coeffs.keys())
+    return diff, vars_present, lhs_s.strip(), rhs_s.strip()
+
+def matrix_to_latex_aug(matrix: List[List[Fraction]], num_vars: int) -> str:
+    lines = []
+    for row in matrix:
+        left_parts = [fmt_fraction_latex(val) for val in row[:num_vars]]
+        right_part = fmt_fraction_latex(row[num_vars])
+        lines.append(" & ".join(left_parts) + " & \\big| & " + right_part)
+    cols_align = "c" * num_vars + "|c"
+    return r"\left(\begin{array}{" + cols_align + "} " + r" \\ ".join(lines) + r" \end{array}\right)"
+
+def solve_2x2_system(
+    eq1_str: str,
+    eq2_str: str,
+    method: str = "substitution"
+) -> Tuple[Optional[Dict[str, Fraction]], List[MathStep], str]:
+    diff1, vars1, l1, r1 = parse_linear_equation(eq1_str)
+    diff2, vars2, l2, r2 = parse_linear_equation(eq2_str)
+    all_vars = sorted(list(vars1 | vars2))
+    if len(all_vars) != 2:
+        if len(all_vars) < 2:
+            all_vars = sorted(list(vars1 | vars2 | {'x', 'y'}))[:2]
+        elif len(all_vars) > 2:
+            return solve_linear_system_general([eq1_str, eq2_str])
+            
+    x_var, y_var = all_vars[0], all_vars[1]
+    steps = []
+
+    eq1_std_lhs = diff1.to_latex([x_var, y_var], include_const=False)
+    eq1_rhs_val = -diff1.const
+    eq2_std_lhs = diff2.to_latex([x_var, y_var], include_const=False)
+    eq2_rhs_val = -diff2.const
+
+    sys_latex = rf"\begin{{cases}} {eq1_std_lhs} = {fmt_fraction_latex(eq1_rhs_val)} & \text{{(1)}} \\ {eq2_std_lhs} = {fmt_fraction_latex(eq2_rhs_val)} & \text{{(2)}} \end{{cases}}"
+    steps.append(MathStep(
+        description="Write the system of equations in standard form",
+        latex=sys_latex,
+        type="equation"
+    ))
+
+    a1, b1, c1 = diff1.coeffs.get(x_var, Fraction(0)), diff1.coeffs.get(y_var, Fraction(0)), eq1_rhs_val
+    a2, b2, c2 = diff2.coeffs.get(x_var, Fraction(0)), diff2.coeffs.get(y_var, Fraction(0)), eq2_rhs_val
+
+    det = a1 * b2 - a2 * b1
+    det_x = c1 * b2 - c2 * b1
+    det_y = a1 * c2 - a2 * c1
+
+    if det == 0:
+        if det_x == 0 and det_y == 0:
+            steps.append(MathStep(
+                description="Determine consistency of the system",
+                latex=rf"D = {fmt_fraction_latex(det)}, \quad D_{{{x_var}}} = {fmt_fraction_latex(det_x)}, \quad D_{{{y_var}}} = {fmt_fraction_latex(det_y)} \implies \text{{Infinitely many solutions}}",
+                type="equation"
+            ))
+            if b1 != 0:
+                y_param = f"{fmt_fraction_latex(c1/b1)} - {fmt_fraction_latex(a1/b1)}t" if a1 != 0 else f"{fmt_fraction_latex(c1/b1)}"
+                param_latex = rf"{x_var} = t, \quad {y_var} = {y_param}, \quad t \in \mathbb{{R}}"
+            elif b2 != 0:
+                y_param = f"{fmt_fraction_latex(c2/b2)} - {fmt_fraction_latex(a2/b2)}t" if a2 != 0 else f"{fmt_fraction_latex(c2/b2)}"
+                param_latex = rf"{x_var} = t, \quad {y_var} = {y_param}, \quad t \in \mathbb{{R}}"
+            else:
+                x_val = c1 / a1 if a1 != 0 else (c2 / a2 if a2 != 0 else Fraction(0))
+                param_latex = rf"{x_var} = {fmt_fraction_latex(x_val)}, \quad {y_var} = t, \quad t \in \mathbb{{R}}"
+            steps.append(MathStep(
+                description="Express solution set in parametric form",
+                latex=param_latex,
+                type="equation"
+            ))
+            return None, steps, param_latex
+        else:
+            steps.append(MathStep(
+                description="Check for contradiction (inconsistent system)",
+                latex=rf"D = 0 \text{{ but }} D_{{{x_var}}} = {fmt_fraction_latex(det_x)} \neq 0 \implies \text{{No solution (parallel lines)}}",
+                type="equation"
+            ))
+            return None, steps, r"\text{No solution}"
+
+    x_sol = det_x / det
+    y_sol = det_y / det
+
+    if method == "substitution" or method == "auto":
+        candidates = []
+        if a1 != 0:
+            candidates.append((abs(a1) == 1, abs(a1), 1, x_var, a1, b1, c1, y_var, a2, b2, c2, 2))
+        if b1 != 0:
+            candidates.append((abs(b1) == 1, abs(b1), 1, y_var, b1, a1, c1, x_var, b2, a2, c2, 2))
+        if a2 != 0:
+            candidates.append((abs(a2) == 1, abs(a2), 2, x_var, a2, b2, c2, y_var, a1, b1, c1, 1))
+        if b2 != 0:
+            candidates.append((abs(b2) == 1, abs(b2), 2, y_var, b2, a2, c2, x_var, b1, a1, c1, 1))
+
+        candidates.sort(key=lambda item: (not item[0], item[1]))
+        best = candidates[0]
+        _, _, eq_num, iso_var, iso_c, other_c, eq_rhs, other_var, sub_iso_c, sub_other_c, sub_rhs, other_eq_num = best
+
+        c_part = eq_rhs / iso_c
+        v_part = -other_c / iso_c
+
+        iso_rhs_terms = []
+        if v_part != 0:
+            v_coeff_str = other_var if v_part == 1 else (f"-{other_var}" if v_part == -1 else f"{fmt_fraction_latex(v_part)}{other_var}")
+            iso_rhs_terms.append(v_coeff_str)
+        if c_part != 0 or not iso_rhs_terms:
+            if not iso_rhs_terms:
+                iso_rhs_terms.append(fmt_fraction_latex(c_part))
+            else:
+                sign = " + " if c_part > 0 else " - "
+                iso_rhs_terms.append(f"{sign}{fmt_fraction_latex(abs(c_part))}")
+
+        iso_expr_latex = "".join(iso_rhs_terms)
+        steps.append(MathStep(
+            description=f"Isolate variable {iso_var} in Equation ({eq_num})",
+            latex=rf"{iso_var} = {iso_expr_latex}",
+            type="equation"
+        ))
+
+        steps.append(MathStep(
+            description=f"Substitute the expression for {iso_var} into Equation ({other_eq_num})",
+            latex=rf"{fmt_fraction_latex(sub_iso_c)}\left({iso_expr_latex}\right) + {fmt_fraction_latex(sub_other_c)}{other_var} = {fmt_fraction_latex(sub_rhs)}",
+            type="equation"
+        ))
+
+        combined_v_coeff = sub_iso_c * v_part + sub_other_c
+        combined_const = sub_iso_c * c_part
+        rem_rhs = sub_rhs - combined_const
+
+        steps.append(MathStep(
+            description=f"Expand and simplify to isolate {other_var}",
+            latex=rf"{fmt_fraction_latex(combined_v_coeff)}{other_var} = {fmt_fraction_latex(rem_rhs)}",
+            type="equation"
+        ))
+
+        other_sol = rem_rhs / combined_v_coeff
+        steps.append(MathStep(
+            description=f"Solve for {other_var}",
+            latex=rf"{other_var} = {fmt_fraction_latex(other_sol)}",
+            type="equation"
+        ))
+
+        iso_sol = c_part + v_part * other_sol
+        steps.append(MathStep(
+            description=f"Substitute {other_var} = {fmt_fraction_latex(other_sol)} back to find {iso_var}",
+            latex=rf"{iso_var} = {fmt_fraction_latex(iso_sol)}",
+            type="equation"
+        ))
+
+    elif method == "elimination":
+        if a1 != 0 and a2 != 0:
+            elim_var = x_var
+            keep_var = y_var
+            m1 = Fraction(a2)
+            m2 = Fraction(-a1)
+            steps.append(MathStep(
+                description=f"Multiply Equation (1) by {fmt_fraction_latex(m1)} and Equation (2) by {fmt_fraction_latex(m2)} to eliminate {elim_var}",
+                latex=rf"\begin{{cases}} {fmt_fraction_latex(m1 * a1)}{x_var} + {fmt_fraction_latex(m1 * b1)}{y_var} = {fmt_fraction_latex(m1 * c1)} \\ {fmt_fraction_latex(m2 * a2)}{x_var} + {fmt_fraction_latex(m2 * b2)}{y_var} = {fmt_fraction_latex(m2 * c2)} \end{{cases}}",
+                type="equation"
+            ))
+            elim_coeff = m1 * b1 + m2 * b2
+            elim_rhs = m1 * c1 + m2 * c2
+            steps.append(MathStep(
+                description=f"Add the two equations together to eliminate {elim_var}",
+                latex=rf"{fmt_fraction_latex(elim_coeff)}{keep_var} = {fmt_fraction_latex(elim_rhs)}",
+                type="equation"
+            ))
+            steps.append(MathStep(
+                description=f"Solve for {keep_var}",
+                latex=rf"{keep_var} = \frac{{{fmt_fraction_latex(elim_rhs)}}}{{{fmt_fraction_latex(elim_coeff)}}} = {fmt_fraction_latex(y_sol)}",
+                type="equation"
+            ))
+            steps.append(MathStep(
+                description=f"Substitute {keep_var} = {fmt_fraction_latex(y_sol)} into Equation (1) to solve for {elim_var}",
+                latex=rf"{fmt_fraction_latex(a1)}{x_var} + {fmt_fraction_latex(b1)}\left({fmt_fraction_latex(y_sol)}\right) = {fmt_fraction_latex(c1)} \implies {x_var} = {fmt_fraction_latex(x_sol)}",
+                type="equation"
+            ))
+        else:
+            elim_var = y_var
+            keep_var = x_var
+            m1 = Fraction(b2)
+            m2 = Fraction(-b1)
+            steps.append(MathStep(
+                description=f"Multiply Equation (1) by {fmt_fraction_latex(m1)} and Equation (2) by {fmt_fraction_latex(m2)} to eliminate {elim_var}",
+                latex=rf"\begin{{cases}} {fmt_fraction_latex(m1 * a1)}{x_var} + {fmt_fraction_latex(m1 * b1)}{y_var} = {fmt_fraction_latex(m1 * c1)} \\ {fmt_fraction_latex(m2 * a2)}{x_var} + {fmt_fraction_latex(m2 * b2)}{y_var} = {fmt_fraction_latex(m2 * c2)} \end{{cases}}",
+                type="equation"
+            ))
+            elim_coeff = m1 * a1 + m2 * a2
+            elim_rhs = m1 * c1 + m2 * c2
+            steps.append(MathStep(
+                description=f"Add equations together to solve for {keep_var}",
+                latex=rf"{fmt_fraction_latex(elim_coeff)}{keep_var} = {fmt_fraction_latex(elim_rhs)} \implies {keep_var} = {fmt_fraction_latex(x_sol)}",
+                type="equation"
+            ))
+            steps.append(MathStep(
+                description=f"Solve for {elim_var}",
+                latex=rf"{elim_var} = {fmt_fraction_latex(y_sol)}",
+                type="equation"
+            ))
+
+    elif method == "matrix":
+        steps.append(MathStep(
+            description="Write system in matrix form A X = B",
+            latex=rf"\begin{{pmatrix}} {fmt_fraction_latex(a1)} & {fmt_fraction_latex(b1)} \\ {fmt_fraction_latex(a2)} & {fmt_fraction_latex(b2)} \end{{pmatrix}} \begin{{pmatrix}} {x_var} \\ {y_var} \end{{pmatrix}} = \begin{{pmatrix}} {fmt_fraction_latex(c1)} \\ {fmt_fraction_latex(c2)} \end{{pmatrix}}",
+            type="equation"
+        ))
+        steps.append(MathStep(
+            description="Calculate determinant of coefficient matrix D = det(A)",
+            latex=rf"D = ({fmt_fraction_latex(a1)})({fmt_fraction_latex(b2)}) - ({fmt_fraction_latex(b1)})({fmt_fraction_latex(a2)}) = {fmt_fraction_latex(det)}",
+            type="equation"
+        ))
+        steps.append(MathStep(
+            description=f"Calculate determinant D_{{{x_var}}} (replace {x_var}-column with B)",
+            latex=rf"D_{{{x_var}}} = \begin{{vmatrix}} {fmt_fraction_latex(c1)} & {fmt_fraction_latex(b1)} \\ {fmt_fraction_latex(c2)} & {fmt_fraction_latex(b2)} \end{{vmatrix}} = ({fmt_fraction_latex(c1)})({fmt_fraction_latex(b2)}) - ({fmt_fraction_latex(b1)})({fmt_fraction_latex(c2)}) = {fmt_fraction_latex(det_x)}",
+            type="equation"
+        ))
+        steps.append(MathStep(
+            description=f"Calculate determinant D_{{{y_var}}} (replace {y_var}-column with B)",
+            latex=rf"D_{{{y_var}}} = \begin{{vmatrix}} {fmt_fraction_latex(a1)} & {fmt_fraction_latex(c1)} \\ {fmt_fraction_latex(a2)} & {fmt_fraction_latex(c2)} \end{{vmatrix}} = ({fmt_fraction_latex(a1)})({fmt_fraction_latex(c2)}) - ({fmt_fraction_latex(c1)})({fmt_fraction_latex(a2)}) = {fmt_fraction_latex(det_y)}",
+            type="equation"
+        ))
+        steps.append(MathStep(
+            description="Apply Cramer's Rule",
+            latex=rf"{x_var} = \frac{{D_{{{x_var}}}}}{{D}} = \frac{{{fmt_fraction_latex(det_x)}}}{{{fmt_fraction_latex(det)}}} = {fmt_fraction_latex(x_sol)}, \quad {y_var} = \frac{{D_{{{y_var}}}}}{{D}} = \frac{{{fmt_fraction_latex(det_y)}}}{{{fmt_fraction_latex(det)}}} = {fmt_fraction_latex(y_sol)}",
+            type="equation"
+        ))
+
+    steps.append(MathStep(
+        description="Verify solution by substitution in original equations",
+        latex=rf"({fmt_fraction_latex(a1)})({fmt_fraction_latex(x_sol)}) + ({fmt_fraction_latex(b1)})({fmt_fraction_latex(y_sol)}) = {fmt_fraction_latex(c1)} \quad \checkmark, \quad ({fmt_fraction_latex(a2)})({fmt_fraction_latex(x_sol)}) + ({fmt_fraction_latex(b2)})({fmt_fraction_latex(y_sol)}) = {fmt_fraction_latex(c2)} \quad \checkmark",
+        type="equation"
+    ))
+
+    final_latex = rf"{x_var} = {fmt_fraction_latex(x_sol)}, \quad {y_var} = {fmt_fraction_latex(y_sol)}"
+    steps.append(MathStep(
+        description="Final Solution",
+        latex=final_latex,
+        type="equation"
+    ))
+
+    sol_dict = {x_var: x_sol, y_var: y_sol}
+    return sol_dict, steps, final_latex
+
+def solve_linear_system_general(eq_strs: List[str]) -> Tuple[Optional[Dict[str, Fraction]], List[MathStep], str]:
+    parsed_diffs = []
+    all_vars_set = set()
+    for eq in eq_strs:
+        diff, vs, _, _ = parse_linear_equation(eq)
+        parsed_diffs.append(diff)
+        all_vars_set.update(vs)
+
+    vars_list = detect_all_variables(" ".join(eq_strs))
+    if not vars_list:
+        vars_list = sorted(list(all_vars_set))
+
+    m = len(parsed_diffs)
+    n = len(vars_list)
+    steps = []
+
+    eq_lines = []
+    for idx, diff in enumerate(parsed_diffs, 1):
+        lhs = diff.to_latex(vars_list, include_const=False)
+        rhs = fmt_fraction_latex(-diff.const)
+        eq_lines.append(rf"{lhs} = {rhs} & \text{{({idx})}}")
+    sys_latex = r"\begin{cases} " + r" \\ ".join(eq_lines) + r" \end{cases}"
+    steps.append(MathStep(
+        description=f"Formulate system of {m} equations in {n} unknowns: {', '.join(vars_list)}",
+        latex=sys_latex,
+        type="equation"
+    ))
+
+    aug = []
+    for diff in parsed_diffs:
+        row = [diff.coeffs.get(v, Fraction(0)) for v in vars_list] + [-diff.const]
+        aug.append(row)
+
+    steps.append(MathStep(
+        description="Represent the system as an augmented matrix [A | b]",
+        latex=matrix_to_latex_aug(aug, n),
+        type="matrix"
+    ))
+
+    pivot_row = 0
+    pivot_cols = []
+    for col in range(n):
+        if pivot_row >= m:
+            break
+        best_r = None
+        for r in range(pivot_row, m):
+            if aug[r][col] != 0:
+                if best_r is None or abs(aug[r][col]) == 1:
+                    best_r = r
+                    if abs(aug[r][col]) == 1:
+                        break
+        if best_r is None:
+            continue
+
+        if best_r != pivot_row:
+            aug[pivot_row], aug[best_r] = aug[best_r], aug[pivot_row]
+            steps.append(MathStep(
+                description=rf"Swap Row {pivot_row + 1} $\leftrightarrow$ Row {best_r + 1} to position pivot",
+                latex=matrix_to_latex_aug(aug, n),
+                type="matrix"
+            ))
+
+        pv = aug[pivot_row][col]
+        if pv != 1:
+            aug[pivot_row] = [val / pv for val in aug[pivot_row]]
+            steps.append(MathStep(
+                description=rf"Normalize Row {pivot_row + 1}: divide by pivot {fmt_fraction_latex(pv)}",
+                latex=matrix_to_latex_aug(aug, n),
+                type="matrix"
+            ))
+
+        for r in range(m):
+            if r != pivot_row and aug[r][col] != 0:
+                factor = aug[r][col]
+                aug[r] = [aug[r][j] - factor * aug[pivot_row][j] for j in range(n + 1)]
+                steps.append(MathStep(
+                    description=rf"Eliminate {vars_list[col]} in Row {r + 1}: $R_{{{r+1}}} \leftarrow R_{{{r+1}}} - \left({fmt_fraction_latex(factor)}\right) R_{{{pivot_row+1}}}$",
+                    latex=matrix_to_latex_aug(aug, n),
+                    type="matrix"
+                ))
+
+        pivot_cols.append((pivot_row, col))
+        pivot_row += 1
+
+    for r in range(m):
+        if all(aug[r][c] == 0 for c in range(n)):
+            if aug[r][n] != 0:
+                steps.append(MathStep(
+                    description=rf"Row {r + 1} yields a contradiction: $0 = {fmt_fraction_latex(aug[r][n])}$",
+                    latex=rf"0 = {fmt_fraction_latex(aug[r][n])} \implies \text{{No solution (inconsistent system)}}",
+                    type="equation"
+                ))
+                return None, steps, r"\text{No solution}"
+
+    free_cols = [c for c in range(n) if not any(pc == c for pr, pc in pivot_cols)]
+    if free_cols:
+        param_letters = ['t', 's', 'u', 'v', 'w']
+        param_map = {c: param_letters[i % len(param_letters)] + (str(i // len(param_letters)) if i >= len(param_letters) else '') for i, c in enumerate(free_cols)}
+        
+        sol_parts = []
+        for pr, pc in pivot_cols:
+            var_name = vars_list[pc]
+            val = aug[pr][n]
+            terms = [fmt_fraction_latex(val)] if val != 0 else []
+            for fc in free_cols:
+                coeff = -aug[pr][fc]
+                if coeff != 0:
+                    p_name = param_map[fc]
+                    c_str = p_name if coeff == 1 else (f"-{p_name}" if coeff == -1 else f"{fmt_fraction_latex(coeff)}{p_name}")
+                    terms.append(c_str if not terms else (f"+ {c_str}" if coeff > 0 else f"- {c_str[1:]}"))
+            sol_str = " ".join(terms) if terms else "0"
+            sol_parts.append(rf"{var_name} = {sol_str}")
+
+        for fc in free_cols:
+            sol_parts.append(rf"{vars_list[fc]} = {param_map[fc]}")
+
+        final_latex = ", \\quad ".join(sol_parts) + rf", \quad {', '.join(param_map.values())} \in \mathbb{{R}}"
+        steps.append(MathStep(
+            description="System has infinitely many solutions; expressed in parametric form",
+            latex=final_latex,
+            type="equation"
+        ))
+        return None, steps, final_latex
+
+    sol_dict = {}
+    sol_parts = []
+    for pr, pc in pivot_cols:
+        v_name = vars_list[pc]
+        v_val = aug[pr][n]
+        sol_dict[v_name] = v_val
+        sol_parts.append(rf"{v_name} = {fmt_fraction_latex(v_val)}")
+
+    final_latex = ", \\quad ".join(sol_parts)
+    steps.append(MathStep(
+        description="Extract unique solution values",
+        latex=final_latex,
+        type="equation"
+    ))
+    return sol_dict, steps, final_latex
+
+def solve_single_multivar_equation(
+    eq_str: str,
+    target_var: Optional[str] = None
+) -> Tuple[str, List[MathStep]]:
+    diff, vars_present, lhs_str, rhs_str = parse_linear_equation(eq_str)
+    all_vars = sorted(list(vars_present))
+    if not all_vars:
+        return r"\text{No variables found}", []
+        
+    if not target_var or target_var.lower() not in diff.coeffs:
+        if 'y' in diff.coeffs and len(diff.coeffs) > 1:
+            target = 'y'
+        elif 'z' in diff.coeffs:
+            target = 'z'
+        else:
+            target = all_vars[-1]
+    else:
+        target = target_var.lower()
+
+    steps = []
+    steps.append(MathStep(
+        description=f"Write down the equation: {eq_str}",
+        latex=f"{lhs_str} = {rhs_str}",
+        type="equation"
+    ))
+
+    t_coeff = diff.coeffs.get(target, Fraction(0))
+    if t_coeff == 0:
+        return f"{target} does not appear in equation", steps
+
+    other_vars = [v for v in all_vars if v != target]
+    rhs_terms = []
+    
+    neg_const = -diff.const
+    if neg_const != 0:
+        rhs_terms.append(fmt_fraction_latex(neg_const))
+        
+    for v in other_vars:
+        c = -diff.coeffs.get(v, Fraction(0))
+        if c != 0:
+            c_str = v if c == 1 else (f"-{v}" if c == -1 else f"{fmt_fraction_latex(c)}{v}")
+            if not rhs_terms:
+                rhs_terms.append(c_str)
+            else:
+                sign = " + " if c > 0 else " - "
+                rhs_terms.append(f"{sign}{c_str if c > 0 else c_str[1:]}")
+                
+    rhs_expr_str = "".join(rhs_terms) if rhs_terms else "0"
+    coeff_t_str = target if t_coeff == 1 else (f"-{target}" if t_coeff == -1 else f"{fmt_fraction_latex(t_coeff)}{target}")
+    
+    steps.append(MathStep(
+        description=f"Isolate terms containing {target}",
+        latex=rf"{coeff_t_str} = {rhs_expr_str}",
+        type="equation"
+    ))
+
+    final_rhs_terms = []
+    final_const = neg_const / t_coeff
+    if final_const != 0:
+        final_rhs_terms.append(fmt_fraction_latex(final_const))
+        
+    for v in other_vars:
+        c = (-diff.coeffs.get(v, Fraction(0))) / t_coeff
+        if c != 0:
+            c_str = v if c == 1 else (f"-{v}" if c == -1 else f"{fmt_fraction_latex(c)}{v}")
+            if not final_rhs_terms:
+                final_rhs_terms.append(c_str)
+            else:
+                sign = " + " if c > 0 else " - "
+                final_rhs_terms.append(f"{sign}{c_str if c > 0 else c_str[1:]}")
+                
+    final_rhs = "".join(final_rhs_terms) if final_rhs_terms else "0"
+    final_latex = rf"{target} = {final_rhs}"
+    
+    steps.append(MathStep(
+        description=f"Divide both sides by {fmt_fraction_latex(t_coeff)} to solve for {target}",
+        latex=final_latex,
+        type="equation"
+    ))
+    return final_latex, steps
+
+def solve_nonlinear_system_2var(
+    eq1_str: str,
+    eq2_str: str,
+    allow_complex: bool = True
+) -> Tuple[Optional[List[Dict[str, Union[float, complex]]]], List[MathStep], str]:
+    vars1 = detect_all_variables(eq1_str)
+    vars2 = detect_all_variables(eq2_str)
+    all_vars = sorted(list(set(vars1 + vars2)))
+    if len(all_vars) != 2:
+        return None, [], "Requires 2 variables"
+
+    x_var, y_var = all_vars[0], all_vars[1]
+    steps = []
+
+    steps.append(MathStep(
+        description="System of Equations with Non-linear Terms",
+        latex=rf"\begin{{cases}} {eq1_str} \\ {eq2_str} \end{{cases}}",
+        type="equation"
+    ))
+
+    lin_info = None
+    for idx, (eq, other_eq, other_num) in enumerate([(eq1_str, eq2_str, 2), (eq2_str, eq1_str, 1)], 1):
+        try:
+            diff, vs, _, _ = parse_linear_equation(eq)
+            if y_var in diff.coeffs and diff.coeffs[y_var] != 0:
+                lin_info = (idx, eq, y_var, x_var, diff, other_eq, other_num)
+                break
+            elif x_var in diff.coeffs and diff.coeffs[x_var] != 0:
+                lin_info = (idx, eq, x_var, y_var, diff, other_eq, other_num)
+                break
+        except Exception:
+            pass
+
+    if not lin_info:
+        steps.append(MathStep("Non-linear system without a simple linear relation", r"\text{General non-linear system}", "equation"))
+        return None, steps, r"\text{Nonlinear system}"
+
+    eq_num, lin_eq, iso_var, sub_var, diff, nonlin_eq, other_num = lin_info
+    iso_c = diff.coeffs[iso_var]
+    other_c = diff.coeffs.get(sub_var, Fraction(0))
+    const_c = diff.const
+
+    k_val = -const_c / iso_c
+    m_val = -other_c / iso_c
+    
+    m_str = sub_var if m_val == 1 else (f"-{sub_var}" if m_val == -1 else f"{fmt_fraction_latex(m_val)}{sub_var}")
+    if m_val != 0:
+        iso_latex = f"{m_str} + {fmt_fraction_latex(k_val)}" if k_val > 0 else (f"{m_str} - {fmt_fraction_latex(abs(k_val))}" if k_val < 0 else m_str)
+    else:
+        iso_latex = fmt_fraction_latex(k_val)
+
+    steps.append(MathStep(
+        description=f"Isolate {iso_var} in Equation ({eq_num})",
+        latex=rf"{iso_var} = {iso_latex}",
+        type="equation"
+    ))
+
+    pattern = rf'\b{iso_var}\b'
+    subbed_eq = re.sub(pattern, f"({iso_latex})", nonlin_eq)
+    
+    steps.append(MathStep(
+        description=f"Substitute {iso_var} = {iso_latex} into Equation ({other_num})",
+        latex=rf"{subbed_eq}",
+        type="equation"
+    ))
+
+    try:
+        sub_sol_str, sub_steps = solve_algebra_pure(subbed_eq, allow_complex=allow_complex)
+        steps.extend(sub_steps)
+    except Exception as ex:
+        return None, steps, f"Error solving substitution: {ex}"
+
+    root_vals = []
+    for match in re.finditer(rf'{sub_var}\s*=\s*([+-]?\d+(?:\.\d+)?|[+-]?\d+\/\d+)', sub_sol_str):
+        val_str = match.group(1)
+        try:
+            root_vals.append(float(Fraction(val_str)))
+        except Exception:
+            try:
+                root_vals.append(float(val_str))
+            except Exception:
+                pass
+
+    if not root_vals:
+        return None, steps, sub_sol_str
+
+    points = []
+    sol_pairs = []
+    for r in sorted(list(set(root_vals))):
+        iso_val = float(k_val) + float(m_val) * r
+        r_f = int(r) if abs(r - round(r)) < 1e-9 else round(r, 4)
+        iso_f = int(iso_val) if abs(iso_val - round(iso_val)) < 1e-9 else round(iso_val, 4)
+        
+        pt_dict = {sub_var: r_f, iso_var: iso_f}
+        points.append(pt_dict)
+        sol_pairs.append(rf"({x_var}, {y_var}) = ({pt_dict[x_var]}, {pt_dict[y_var]})")
+
+    final_latex = ", \\quad ".join(sol_pairs)
+    steps.append(MathStep(
+        description="Calculate corresponding coordinate pairs and state final solution",
+        latex=final_latex,
+        type="equation"
+    ))
+    return points, steps, final_latex
+
+def solve_system_of_equations(
+    equations: Union[str, List[str]],
+    method: str = "auto",
+    allow_complex: bool = True,
+    target_var: Optional[str] = None
+) -> Tuple[Union[Dict[str, Union[float, Fraction]], str], List[MathStep]]:
+    """
+    Solves multi-variable equations and systems of equations step-by-step.
+    Supports 2-variable systems (substitution, elimination, matrix),
+    3+ variable systems (Gauss-Jordan augmented matrix),
+    non-linear systems, and single literal equations.
+    """
+    eq_list = split_equations(equations)
+    if not eq_list:
+        return r"\text{No equations provided}", []
+
+    if len(eq_list) == 1:
+        vars_found = detect_all_variables(eq_list[0])
+        if len(vars_found) > 1:
+            ans, steps = solve_single_multivar_equation(eq_list[0], target_var=target_var)
+            return ans, steps
+        else:
+            ans, steps = solve_algebra_pure(eq_list[0], allow_complex=allow_complex)
+            return ans, steps
+
+    if len(eq_list) == 2:
+        is_linear_1 = False
+        is_linear_2 = False
+        try:
+            _, _, _, _ = parse_linear_equation(eq_list[0])
+            is_linear_1 = True
+        except Exception:
+            pass
+        try:
+            _, _, _, _ = parse_linear_equation(eq_list[1])
+            is_linear_2 = True
+        except Exception:
+            pass
+
+        if is_linear_1 and is_linear_2:
+            sol_dict, steps, final_latex = solve_2x2_system(eq_list[0], eq_list[1], method=method)
+            return sol_dict if sol_dict is not None else final_latex, steps
+        else:
+            points, steps, final_latex = solve_nonlinear_system_2var(eq_list[0], eq_list[1], allow_complex=allow_complex)
+            return points if points is not None else final_latex, steps
+
+    sol_dict, steps, final_latex = solve_linear_system_general(eq_list)
+    return sol_dict if sol_dict is not None else final_latex, steps
+
+def solve_universal_system(
+    equations: Union[str, List[str]],
+    unknowns: Optional[List[str]] = None,
+    **kwargs
+) -> Tuple[Dict[str, float], List[MathStep]]:
+    """
+    Universal system of equations solver adapter. Returns solution dictionary of floats and steps.
+    """
+    sol, steps = solve_system_of_equations(equations, method="auto")
+    sol_dict: Dict[str, float] = {}
+    if isinstance(sol, dict):
+        for k, v in sol.items():
+            sol_dict[k] = float(v)
+    elif isinstance(sol, str):
+        for m in re.finditer(r'([a-zA-Z])\s*=\s*([+-]?\d+(?:\.\d+)?)', sol):
+            sol_dict[m.group(1)] = float(m.group(2))
+    return sol_dict, steps
+
+def solve_equation(
+    equation: Union[str, List[str]],
+    type_of_equation: str = 'one_variable',
+    allow_complex: bool = True,
+    target_var: Optional[str] = None
+) -> Tuple[Union[float, complex, Tuple, List, Dict, str], List[MathStep]]:
+    steps = []
+
+    # Check if multi-variable equation or system of equations
+    is_multi = (
+        type_of_equation in [
+            'many_variables', 'many_vars', 'multivariable', 'multi_variable',
+            'system', 'systems', 'system_of_equations', 'linear_system', 'many_vars_equation'
+        ]
+        or isinstance(equation, (list, tuple))
+        or (type_of_equation in ['auto', 'one_variable'] and is_many_vars_system(equation))
+    )
+
+    if is_multi:
+        return solve_system_of_equations(equation, method='auto', allow_complex=allow_complex, target_var=target_var)
+    elif type_of_equation in ['one_variable', 'auto']:
+        eq_str = str(equation)
         # Fast path using parse_polynomial
-        a, b, c, d = parse_polynomial(equation)
+        a, b, c, d = parse_polynomial(eq_str)
         
         if a != 0:
-            return rational_root_theorem_solver(equation, allow_complex=allow_complex)
+            return rational_root_theorem_solver(eq_str, allow_complex=allow_complex)
         elif b != 0:
-            return quadratic_equation_solver(equation, allow_complex=allow_complex)
+            return quadratic_equation_solver(eq_str, allow_complex=allow_complex)
         else:
             # Linear equation: cx + d = 0
             var_coeff = c
             const_term = d
             
-            steps.append(MathStep(f"Original Equation: {equation}", f"{equation}", "equation"))
+            steps.append(MathStep(f"Original Equation: {eq_str}", f"{eq_str}", "equation"))
             v_str = fmt_num(var_coeff)
             c_str = fmt_num(const_term)
             
@@ -678,6 +1612,7 @@ def solve_equation(equation: str, type_of_equation: str = 'one_variable', allow_
             return sol, steps
     else:
         raise Exception('Invalid equation type')
+
 
 
 # ==============================================================================
@@ -1037,6 +1972,22 @@ def solve_algebra_pure(input_str: str, allow_complex: bool = True) -> Tuple[str,
     Pure Python algebraic equation solver. Generates full step-by-step mathematical reasoning.
     Zero external dependencies.
     """
+    if is_many_vars_system(input_str):
+        sol_res, steps = solve_system_of_equations(input_str, allow_complex=allow_complex)
+        if isinstance(sol_res, str):
+            final_str = sol_res
+        elif isinstance(sol_res, dict):
+            final_str = ", \\quad ".join([f"{v} = {fmt_fraction_latex(val)}" for v, val in sol_res.items()])
+        elif isinstance(sol_res, list):
+            final_str = ", \\quad ".join([
+                rf"({', '.join(sorted(pt.keys()))}) = ({', '.join(str(pt[k]) for k in sorted(pt.keys()))})"
+                if isinstance(pt, dict) else str(pt)
+                for pt in sol_res
+            ])
+        else:
+            final_str = str(sol_res)
+        return final_str, steps
+
     poly, var, lhs_str, rhs_str = parse_equation_to_poly(input_str)
     steps = []
     

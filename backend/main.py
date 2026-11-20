@@ -97,13 +97,21 @@ if not os.path.exists(MEDIA_DIR):
 # Secure CORS origins
 ALLOWED_ORIGINS = [
     "http://localhost:5173",
+    "https://localhost:5173",
     "http://127.0.0.1:5173",
+    "https://127.0.0.1:5173",
     "http://localhost:3000",
+    "https://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://127.0.0.1:3000",
     "http://localhost:3001",
+    "https://localhost:3001",
     "http://127.0.0.1:3001",
+    "https://127.0.0.1:3001",
     "http://localhost:4000",
+    "https://localhost:4000",
     "http://127.0.0.1:4000",
+    "https://127.0.0.1:4000",
 ]
 if os.environ.get("ALLOWED_ORIGINS"):
     ALLOWED_ORIGINS.extend([origin.strip() for origin in os.environ.get("ALLOWED_ORIGINS").split(",") if origin.strip()])
@@ -741,7 +749,7 @@ async def auth_me(
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
 STRIPE_PUBLISHABLE_KEY = os.getenv("STRIPE_PUBLISHABLE_KEY", "").strip()
 STRIPE_WEBHOOK_SECRET = os.getenv("STRIPE_WEBHOOK_SECRET", "").strip()
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173").rstrip("/")
+FRONTEND_URL = os.getenv("FRONTEND_URL", "https://localhost:3001").rstrip("/")
 
 if STRIPE_SECRET_KEY:
     stripe.api_key = STRIPE_SECRET_KEY
@@ -1832,9 +1840,10 @@ async def get_media(file_path: str, authorization: Optional[str] = Header(None))
     path_parts = rel_path.split(os.sep)
     is_low_quality = any(part == "480p15" for part in path_parts)
     is_image = any(full_path.lower().endswith(ext) for ext in [".png", ".jpg", ".jpeg", ".svg"])
+    is_audio_or_sub = any(full_path.lower().endswith(ext) for ext in [".mp3", ".wav", ".srt"])
     
-    # Low quality (480p15) and static image previews are accessible to guests; higher qualities require authentication
-    if not is_low_quality and not is_image and not user:
+    # Low quality (480p15), audio streams, subtitles, and static previews are accessible to guests; higher qualities require authentication
+    if not is_low_quality and not is_image and not is_audio_or_sub and not user:
         raise HTTPException(status_code=401, detail="Authentication token required to view high quality media")
         
     return FileResponse(full_path)
@@ -2864,6 +2873,87 @@ def generate_multi_methods(input_str: str, equation_type: str, allow_complex: bo
 
     # 1. ALGEBRA & POLYNOMIALS
     if equation_type == "Algebra" and not any(t in input_str.lower() for t in ['sin', 'cos', 'tan', 'sec', 'csc', 'cot', 'arcsin', 'arccos', 'arctan', 'asin', 'acos', 'atan']):
+        if algebra.is_many_vars_system(input_str):
+            eqs = algebra.split_equations(input_str)
+            if len(eqs) == 2:
+                # Method 1: Substitution Method
+                try:
+                    _, s_sub, f_sub = algebra.solve_2x2_system(eqs[0], eqs[1], method="substitution")
+                    methods.append(MethodSolutionModel(
+                        methodId="multivar-substitution",
+                        methodName="Method 1: Substitution Method",
+                        badgeTag="Algebraic Substitution",
+                        techniqueSummary="Isolates one variable in terms of the other and substitutes it into the remaining equation to reduce dimensionality.",
+                        formulaLatex=r"y = f(x) \implies A x + B f(x) = C",
+                        steps=to_step_models(s_sub),
+                        finalResultLatex=f_sub,
+                        prosAndCons=MethodProsCons(
+                            pros="Highly intuitive and straightforward when one variable already has coefficient 1 or -1.",
+                            cons="Can lead to cumbersome algebraic fractions if all variable coefficients are large primes."
+                        )
+                    ))
+                except Exception:
+                    pass
+
+                # Method 2: Elimination (Addition) Method
+                try:
+                    _, s_elim, f_elim = algebra.solve_2x2_system(eqs[0], eqs[1], method="elimination")
+                    methods.append(MethodSolutionModel(
+                        methodId="multivar-elimination",
+                        methodName="Method 2: Elimination (Addition) Method",
+                        badgeTag="Linear Elimination",
+                        techniqueSummary="Scales equations by constant multipliers so that adding them eliminates one variable completely.",
+                        formulaLatex=r"m_1 E_1 + m_2 E_2 \implies (m_1 B_1 + m_2 B_2) y = m_1 C_1 + m_2 C_2",
+                        steps=to_step_models(s_elim),
+                        finalResultLatex=f_elim,
+                        prosAndCons=MethodProsCons(
+                            pros="Avoids intermediate fraction manipulation by working directly with integer multiples.",
+                            cons="Requires finding least common multiples (LCM) of variable coefficients."
+                        )
+                    ))
+                except Exception:
+                    pass
+
+                # Method 3: Matrix & Cramer's Rule
+                try:
+                    _, s_mat, f_mat = algebra.solve_2x2_system(eqs[0], eqs[1], method="matrix")
+                    methods.append(MethodSolutionModel(
+                        methodId="multivar-matrix",
+                        methodName="Method 3: Matrix / Cramer's Rule",
+                        badgeTag="Matrix Determinants",
+                        techniqueSummary="Expresses the linear system in matrix form AX = B and solves directly via determinants using Cramer's Rule.",
+                        formulaLatex=r"x = \frac{\det(A_x)}{\det(A)}, \quad y = \frac{\det(A_y)}{\det(A)}",
+                        steps=to_step_models(s_mat),
+                        finalResultLatex=f_mat,
+                        prosAndCons=MethodProsCons(
+                            pros="Direct closed-form formula without manual multi-step back-substitution.",
+                            cons="Requires computing matrix determinants and only applies to square systems with non-zero determinant."
+                        )
+                    ))
+                except Exception:
+                    pass
+
+                return methods
+            else:
+                try:
+                    _, s_gen, f_gen = algebra.solve_linear_system_general(eqs)
+                    methods.append(MethodSolutionModel(
+                        methodId="multivar-gauss-jordan",
+                        methodName="Method 1: Gauss-Jordan Elimination (RREF)",
+                        badgeTag="Augmented Matrix",
+                        techniqueSummary="Transforms the augmented matrix [A | b] systematically into Reduced Row Echelon Form via row operations.",
+                        formulaLatex=r"[A \mid b] \xrightarrow{\text{Row Ops}} [I \mid x^*]",
+                        steps=to_step_models(s_gen),
+                        finalResultLatex=f_gen,
+                        prosAndCons=MethodProsCons(
+                            pros="Completely general and handles any number of equations and unknowns (unique, infinite, or inconsistent).",
+                            cons="Requires multiple matrix row operations and careful bookkeeping of fractions."
+                        )
+                    ))
+                except Exception:
+                    pass
+                return methods
+
         try:
             poly_obj, var_x, _, _ = algebra.parse_equation_to_poly(input_str)
             deg_val = poly_obj.degree
@@ -3625,6 +3715,13 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
         expected_file = os.path.join(MEDIA_DIR, "videos", "video", quality_dir, f"{video_id}.mp4")
         if not os.path.exists(expected_file) and os.path.exists(default_file):
             os.rename(default_file, expected_file)
+
+        if os.path.exists(expected_file):
+            try:
+                from voice import add_voice_to_video_file
+                await asyncio.to_thread(add_voice_to_video_file, expected_file, input_str, op, request.method_name or "")
+            except Exception:
+                pass
             
         web_path = f"/api/media/videos/video/{quality_dir}/{video_id}.mp4"
         if user:
@@ -3957,30 +4054,32 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
                 clean_fn = input_str.split('=')[0].strip() if '=' in input_str else input_str
                 roots_found = None
                 vertex_found = None
-                try:
-                    poly_obj, var_x, _, _ = algebra.parse_equation_to_poly(input_str)
-                    clean_fn = to_string(poly_obj.to_node()).replace('**', '^') if hasattr(poly_obj, 'to_node') else input_str
-                    if poly_obj.degree == 2:
-                        a_c = poly_obj.coeffs.get(2, 0)
-                        b_c = poly_obj.coeffs.get(1, 0)
-                        c_c = poly_obj.coeffs.get(0, 0)
-                        if a_c != 0:
-                            vx = -b_c / (2 * a_c)
-                            vy = a_c * vx * vx + b_c * vx + c_c
-                            vertex_found = {"x": round(vx, 2), "y": round(vy, 2)}
-                            disc = b_c * b_c - 4 * a_c * c_c
-                            if disc >= 0:
-                                roots_found = [round((-b_c - disc**0.5) / (2 * a_c), 2), round((-b_c + disc**0.5) / (2 * a_c), 2)]
-                    elif poly_obj.degree == 1:
-                        a_c = poly_obj.coeffs.get(1, 0)
-                        c_c = poly_obj.coeffs.get(0, 0)
-                        if a_c != 0:
-                            roots_found = [round(-c_c / a_c, 2)]
-                except Exception:
-                    clean_fn = input_str.split('=')[0].strip() if '=' in input_str else input_str
+                is_multi_sys = algebra.is_many_vars_system(input_str)
+                if not is_multi_sys:
+                    try:
+                        poly_obj, var_x, _, _ = algebra.parse_equation_to_poly(input_str)
+                        clean_fn = to_string(poly_obj.to_node()).replace('**', '^') if hasattr(poly_obj, 'to_node') else input_str
+                        if poly_obj.degree == 2:
+                            a_c = poly_obj.coeffs.get(2, 0)
+                            b_c = poly_obj.coeffs.get(1, 0)
+                            c_c = poly_obj.coeffs.get(0, 0)
+                            if a_c != 0:
+                                vx = -b_c / (2 * a_c)
+                                vy = a_c * vx * vx + b_c * vx + c_c
+                                vertex_found = {"x": round(vx, 2), "y": round(vy, 2)}
+                                disc = b_c * b_c - 4 * a_c * c_c
+                                if disc >= 0:
+                                    roots_found = [round((-b_c - disc**0.5) / (2 * a_c), 2), round((-b_c + disc**0.5) / (2 * a_c), 2)]
+                        elif poly_obj.degree == 1:
+                            a_c = poly_obj.coeffs.get(1, 0)
+                            c_c = poly_obj.coeffs.get(0, 0)
+                            if a_c != 0:
+                                roots_found = [round(-c_c / a_c, 2)]
+                    except Exception:
+                        clean_fn = input_str.split('=')[0].strip() if '=' in input_str else input_str
 
                 graph_data = GraphData(
-                    showGraph=True,
+                    showGraph=not is_multi_sys,
                     functionExpr=clean_fn,
                     functionLabel=f"f(x) = {clean_fn}",
                     roots=roots_found,
@@ -4197,6 +4296,62 @@ def get_word_problem_presets():
             "question": "A school theater sold 50 tickets for a total of $310. Student tickets cost $5 each and adult tickets cost $8 each. How many of each ticket were sold?",
             "difficulty": "Intermediate",
             "tag": "2x2 Linear System"
+        },
+        {
+            "id": "optimization_numbers",
+            "category": "Optimization & Calculus",
+            "title": "Minimal Product of Two Numbers",
+            "question": "Two numbers are given, one of which is 8 greater than the other. Find the two numbers whose product is minimal.",
+            "difficulty": "Intermediate",
+            "tag": "Optimization / Vertex"
+        },
+        {
+            "id": "optimization_box_volume",
+            "category": "Calculus & Extremum",
+            "title": "Open-Topped Box Volume Maximization",
+            "question": "A carpenter wishes to build an open-topped box (without a lid) with a square base. The total surface area of the material used to construct the box (the bottom and the four side faces) is limited to exactly 108 cm². Find the dimensions of the box (the side length of the base and the height) that will result in the maximum volume. What is the maximum volume that can be obtained?",
+            "difficulty": "Advanced",
+            "tag": "dV/dx = 0 / Extremum"
+        },
+        {
+            "id": "physics_projectile_motion",
+            "category": "Physics & Kinematics",
+            "title": "Vertical Projectile Maximum Height",
+            "question": "A ball is thrown upward with initial velocity 20 m/s from a height of 5 meters. Find the maximum height reached.",
+            "difficulty": "Intermediate",
+            "tag": "h(t) = -0.5gt^2 + v0t"
+        },
+        {
+            "id": "finance_dual_investment",
+            "category": "Financial Mathematics",
+            "title": "Dual Investment Allocation",
+            "question": "An investor invests $5000 in two accounts, one yielding 4% interest and the other 6%. The total annual interest earned is $260. How much is invested at each rate?",
+            "difficulty": "Intermediate",
+            "tag": "x + y = P, r1*x + r2*y = I"
+        },
+        {
+            "id": "geometry_cylinder_volume",
+            "category": "3D Geometry & Solids",
+            "title": "Cylinder Volume & Total Surface Area",
+            "question": "A cylinder has a radius of 4 cm and a height of 10 cm. Find its volume and total surface area.",
+            "difficulty": "Intermediate",
+            "tag": "V = pi*r^2*h"
+        },
+        {
+            "id": "sequences_arithmetic_progression",
+            "category": "Discrete Sequences",
+            "title": "Arithmetic Sequence Terms",
+            "question": "The 3rd term of an arithmetic sequence is 10 and the 8th term is 25. Find the first term and the common difference.",
+            "difficulty": "Intermediate",
+            "tag": "an = a1 + (n-1)d"
+        },
+        {
+            "id": "number_theory_consecutive_integers",
+            "category": "Number Theory",
+            "title": "Sum of Consecutive Integers",
+            "question": "Find 3 consecutive integers whose sum is 72.",
+            "difficulty": "Basic",
+            "tag": "x + (x+1) + (x+2) = S"
         }
     ]
 
@@ -4233,6 +4388,64 @@ async def render_word_problem_manim_api(request: WordProblemVideoRenderRequest, 
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Manim render error: {str(e)}")
+
+
+@app.post("/api/word-problem/video/audio")
+async def generate_word_problem_audio_api(request: WordProblemVideoRenderRequest, raw_req: Request):
+    """Synthesizes high-fidelity voiceover audio for word problem scenes."""
+    client_ip = get_client_ip(raw_req)
+    is_limited, retry_after = limiter.check_rate_limit(f"wp_audio:{client_ip}", max_requests=12, window_seconds=60)
+    if is_limited:
+        raise HTTPException(status_code=429, detail=f"Audio rendering rate limit reached. Please wait {retry_after} seconds.")
+    
+    request.title = sanitize_input_text(request.title, max_len=200, field_name="Title")
+    if len(request.scenes) > 25:
+        raise HTTPException(status_code=400, detail="Maximum 25 scenes allowed per render.")
+
+    try:
+        from voice import build_manim_voiceover_and_srt
+        import tempfile
+        import shutil
+
+        temp_dir = tempfile.mkdtemp(prefix="audio_api_")
+        audio_filename = f"audio_{uuid.uuid4().hex[:8]}.mp3"
+        dest_dir = os.path.join(MEDIA_DIR, "audio")
+        os.makedirs(dest_dir, exist_ok=True)
+        dest_path = os.path.join(dest_dir, audio_filename)
+
+        loop = asyncio.get_event_loop()
+        def synthesize_job():
+            master_audio, srt_file, durations = build_manim_voiceover_and_srt(
+                scenes=request.scenes,
+                title=request.title,
+                temp_dir=temp_dir,
+                intro_delay=0.6,
+                transition_dur=0.6,
+                outro_dur=1.2
+            )
+            if os.path.exists(master_audio):
+                shutil.copy2(master_audio, dest_path)
+                return True, durations
+            return False, []
+
+        ok, scene_durations = await loop.run_in_executor(None, synthesize_job)
+        try:
+            shutil.rmtree(temp_dir, ignore_errors=True)
+        except Exception:
+            pass
+
+        if ok and os.path.exists(dest_path):
+            return {
+                "success": True,
+                "audio_url": f"/api/media/audio/{audio_filename}",
+                "scene_durations": scene_durations
+            }
+        raise HTTPException(status_code=500, detail="Could not generate voice audio.")
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Audio generation error: {str(e)}")
+
 
 # =============================================================================
 # GEOMETRY SOLVER & AI TEACHER PIPELINE
@@ -4337,6 +4550,23 @@ def get_geometry_presets():
             ),
             "difficulty": "Advanced",
             "tags": ["Complex Numbers", "Argand Plane", "Roots of Unity", "Square"]
+        },
+        {
+            "id": "bagrut_582_3d_plane_orthocenter",
+            "category": "Bagrut 582 (3D Analytic Geometry)",
+            "title": "3D Plane Equation, Projection & Orthocenter Proof",
+            "question": (
+                "In a three-dimensional Cartesian coordinate system, the plane Pi intersects the coordinate axes at points A(6, 0, 0), B(0, 3, 0), and C(0, 0, 2). Let O(0, 0, 0) denote the origin.\n"
+                "Questions\n"
+                "Plane Equation: Find the standard Cartesian equation of the plane Pi in the form Ax + By + Cz + D = 0.\n"
+                "Distance to the Plane: Calculate the shortest distance from the origin O to the plane Pi.\n"
+                "Orthogonal Projection: Let H be the projection of the origin O onto the plane Pi. Find the coordinates of H.\n"
+                "Geometric Property:\n"
+                "Show that vecOH · vecBC = 0, vecOH · vecAC = 0, and vecOH · vecAB = 0.\n"
+                "Prove that H is the orthocenter (intersection of the altitudes) of triangle ABC."
+            ),
+            "difficulty": "Advanced",
+            "tags": ["3D Geometry", "Plane Equation", "Distance to Plane", "Orthogonal Projection", "Orthocenter", "Dot Product"]
         }
     ]
 
@@ -4504,6 +4734,8 @@ class VectorSolveApiRequest(BaseModel):
     v: Optional[str] = None
     w: Optional[str] = None
     scalar_c: Optional[float] = None
+    scalar_d: Optional[float] = None
+    expression: Optional[str] = None
 
 @app.post("/api/vector/solve")
 async def solve_vector_api(request: VectorSolveApiRequest):
@@ -4516,7 +4748,9 @@ async def solve_vector_api(request: VectorSolveApiRequest):
             u_str=request.u,
             v_str=request.v,
             w_str=request.w,
-            scalar_c=request.scalar_c
+            scalar_c=request.scalar_c,
+            scalar_d=request.scalar_d,
+            expression=request.expression
         )
         return res
     except Exception as e:
@@ -4531,7 +4765,24 @@ def get_vector_presets_api():
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=4000, reload=True)
+    
+    cert_path = os.getenv("SSL_CERTFILE", os.path.join(BASE_DIR, "certs", "cert.pem"))
+    key_path = os.getenv("SSL_KEYFILE", os.path.join(BASE_DIR, "certs", "key.pem"))
+    
+    if not (os.path.exists(cert_path) and os.path.exists(key_path)):
+        root_cert = os.path.abspath(os.path.join(BASE_DIR, "..", "certs", "cert.pem"))
+        root_key = os.path.abspath(os.path.join(BASE_DIR, "..", "certs", "key.pem"))
+        if os.path.exists(root_cert) and os.path.exists(root_key):
+            cert_path, key_path = root_cert, root_key
+
+    ssl_kwargs = {}
+    if os.getenv("BACKEND_USE_HTTPS", "false").lower() in ("true", "1") and os.path.exists(cert_path) and os.path.exists(key_path):
+        ssl_kwargs = {"ssl_certfile": cert_path, "ssl_keyfile": key_path}
+        print(f"🔒 Running FastAPI over HTTPS on https://0.0.0.0:4000")
+    else:
+        print(f"⚡ Running FastAPI on port 4000 (proxied via frontend HTTPS)")
+
+    uvicorn.run("main:app", host="0.0.0.0", port=4000, reload=True, **ssl_kwargs)
 
 
 

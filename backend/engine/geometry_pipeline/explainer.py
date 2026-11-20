@@ -8,7 +8,37 @@ def generate_teacher_insights(model: GeometryProblemModel, calc_context: Dict[st
     """
     shape_type = calc_context.get("shape_type", "trapezoid").lower()
 
-    if "right_triangle" in shape_type:
+    if "3d_cartesian_plane" in shape_type or "coordinate_plane" in shape_type:
+        overview = (
+            "3D Analytic Geometry (Bagrut 582 standard) translates spatial solid figures into algebraic equations. "
+            "In this problem, the plane Pi is formed by axes intercepts A(6,0,0), B(0,3,0), and C(0,0,2). "
+            "Because coordinate axes OX, OY, OZ are mutually perpendicular at origin O (forming a tri-rectangular tetrahedron OABC), "
+            "the orthogonal projection H of origin O onto base ABC is guaranteed to be the orthocenter (intersection of altitudes) of triangle ABC!"
+        )
+        socratic_prompts = [
+            "Why does the intercept equation x/a + y/b + z/c = 1 immediately yield the normal vector (bc, ac, ab)?",
+            "How does the Theorem of Three Perpendiculars prove that AH is perpendicular to side BC?",
+            "What would happen to the distance d(O, Pi) if all intercept coordinates were doubled?"
+        ]
+        key_theorems = [
+            "Intercept Form of a Plane: x/a + y/b + z/c = 1",
+            "Orthogonal Point-to-Plane Distance: d = |D| / ||n||",
+            "Theorem of Three Perpendiculars: OA ⊥ plane(OBC) and OH ⊥ plane(ABC) ⇒ AH ⊥ BC",
+            "Tri-rectangular Tetrahedron Orthocenter Theorem: Foot of altitude from right apex is the orthocenter of opposite face",
+            "Inner Product Orthogonality Criterion: u · v = 0 ⇔ u ⊥ v"
+        ]
+        common_mistakes = [
+            "Forgetting to clear denominators properly when converting intercept form to standard Cartesian form Ax + By + Cz + D = 0.",
+            "Confusing distance d(O, Pi) with the length of a side or segment OA.",
+            "Not stating that vec(OH) is orthogonal to every vector in the plane because OH is perpendicular to the entire plane Pi."
+        ]
+        exam_tips = [
+            "When given intercepts on the coordinate axes, always use the intercept form x/a + y/b + z/c = 1 for a 10-second plane equation derivation!",
+            "To prove a point is the orthocenter, show that two independent displacement vectors AH and BH are orthogonal to opposite sides BC and AC using dot products.",
+            "Remember that ||OH|| must exactly equal the shortest distance d calculated via the distance formula."
+        ]
+
+    elif "right_triangle" in shape_type:
         overview = (
             "Right triangles form the cornerstone of Euclidean geometry and trigonometry. "
             "In this problem, the fundamental link between the legs (a, b), the hypotenuse (c), "

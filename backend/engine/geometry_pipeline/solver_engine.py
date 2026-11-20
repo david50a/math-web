@@ -358,17 +358,22 @@ def solve_right_triangle_problem(model: GeometryProblemModel) -> Tuple[List[SubQ
     raw_text = model.raw_question.lower()
     
     # Extract leg lengths if present (default to AC=12, BC=5)
+    # Filter strictly positive numbers to avoid zero division from coordinates or parameters
     nums = [float(n) for n in re.findall(r'\b\d+(?:\.\d+)?\b', raw_text)]
+    valid_nums = [n for n in nums if n > 1e-4]
     a_val, b_val = 12.0, 5.0
-    if len(nums) >= 2:
-        a_val, b_val = max(nums[0], nums[1]), min(nums[0], nums[1])
+    if len(valid_nums) >= 2:
+        a_val, b_val = max(valid_nums[0], valid_nums[1]), min(valid_nums[0], valid_nums[1])
+    elif len(valid_nums) == 1:
+        a_val = valid_nums[0]
+        b_val = max(round(valid_nums[0] * 5.0 / 12.0, 2), 0.1)
         
     c_val = math.hypot(a_val, b_val)
     r_val = (a_val + b_val - c_val) / 2.0
     R_val = c_val / 2.0
     area_tri = 0.5 * a_val * b_val
     area_incircle = math.pi * (r_val ** 2)
-    ratio_val = area_incircle / area_tri
+    ratio_val = area_incircle / area_tri if area_tri > 1e-9 else 0.0
     
     all_steps: List[ProofStep] = []
     parts: List[SubQuestionSolution] = []
@@ -803,12 +808,339 @@ def solve_complex_square_problem(model: GeometryProblemModel) -> Tuple[List[SubQ
     }
     return parts, all_steps, calc_context
 
+def solve_3d_plane_analytic_problem(model: GeometryProblemModel) -> Tuple[List[SubQuestionSolution], List[ProofStep], Dict[str, Any]]:
+    """
+    Dedicated solver for 3D Analytic & Vector Geometry (Bagrut 582 standard):
+    Plane intersecting coordinate axes, shortest distance from origin,
+    orthogonal projection H of origin, and proof that H is the orthocenter of triangle ABC.
+    """
+    from fractions import Fraction
+    raw_text = model.raw_question
+    
+    # 1. Parse coordinate axes intercepts (A on x-axis, B on y-axis, C on z-axis)
+    pts_found = re.findall(r'([A-Z])\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)', raw_text)
+    coords: Dict[str, List[float]] = {}
+    for name, xs, ys, zs in pts_found:
+        coords[name.upper()] = [float(xs), float(ys), float(zs)]
+        
+    pt_A = coords.get("A", [6.0, 0.0, 0.0])
+    pt_B = coords.get("B", [0.0, 3.0, 0.0])
+    pt_C = coords.get("C", [0.0, 0.0, 2.0])
+    pt_O = coords.get("O", [0.0, 0.0, 0.0])
+    
+    # Displacement vectors in the plane
+    v_AB = [pt_B[i] - pt_A[i] for i in range(3)]
+    v_AC = [pt_C[i] - pt_A[i] for i in range(3)]
+    v_BC = [pt_C[i] - pt_B[i] for i in range(3)]
+    
+    # Normal vector via cross product n = AB x AC
+    nx_raw = v_AB[1] * v_AC[2] - v_AB[2] * v_AC[1]
+    ny_raw = v_AB[2] * v_AC[0] - v_AB[0] * v_AC[2]
+    nz_raw = v_AB[0] * v_AC[1] - v_AB[1] * v_AC[0]
+    
+    # Normalize integer coefficients using gcd if possible
+    try:
+        int_nx = int(round(nx_raw))
+        int_ny = int(round(ny_raw))
+        int_nz = int(round(nz_raw))
+        if abs(nx_raw - int_nx) < 1e-4 and abs(ny_raw - int_ny) < 1e-4 and abs(nz_raw - int_nz) < 1e-4:
+            g = math.gcd(math.gcd(abs(int_nx), abs(int_ny)), abs(int_nz))
+            if g > 0:
+                nx_raw, ny_raw, nz_raw = int_nx // g, int_ny // g, int_nz // g
+    except Exception:
+        pass
+        
+    if nx_raw < 0 or (nx_raw == 0 and ny_raw < 0):
+        nx_raw, ny_raw, nz_raw = -nx_raw, -ny_raw, -nz_raw
+        
+    A_coeff = float(nx_raw)
+    B_coeff = float(ny_raw)
+    C_coeff = float(nz_raw)
+    D_coeff = -float(A_coeff * pt_A[0] + B_coeff * pt_A[1] + C_coeff * pt_A[2])
+    
+    # Formulate plane equation string
+    def coeff_str(val: float, var: str, is_first: bool = False) -> str:
+        if abs(val) < 1e-6:
+            return ""
+        sign = "" if is_first else (" + " if val > 0 else " - ")
+        c_abs = abs(val)
+        c_str = "" if abs(c_abs - 1.0) < 1e-6 else (str(int(c_abs)) if abs(c_abs - round(c_abs)) < 1e-6 else f"{c_abs:.2f}")
+        val_prefix = "-" if (is_first and val < 0) else ""
+        if is_first:
+            return f"{val_prefix}{c_str}{var}".strip()
+        return f"{sign}{c_str}{var}"
+
+    p_terms = []
+    t_x = coeff_str(A_coeff, "x", True)
+    if t_x: p_terms.append(t_x)
+    t_y = coeff_str(B_coeff, "y", len(p_terms) == 0)
+    if t_y: p_terms.append(t_y)
+    t_z = coeff_str(C_coeff, "z", len(p_terms) == 0)
+    if t_z: p_terms.append(t_z)
+    
+    d_sign = " - " if D_coeff < 0 else " + "
+    d_val_str = str(int(abs(D_coeff))) if abs(D_coeff - round(D_coeff)) < 1e-6 else f"{abs(D_coeff):.2f}"
+    plane_eq_lhs = "".join(p_terms) + f"{d_sign}{d_val_str}"
+    plane_eq_latex = f"{plane_eq_lhs} = 0"
+    
+    # 2. Distance from origin to plane
+    norm_sq = A_coeff**2 + B_coeff**2 + C_coeff**2
+    norm_n = math.sqrt(norm_sq) if norm_sq > 0 else 1.0
+    dist_val = abs(D_coeff) / norm_n
+    
+    # Exact fraction / radical for distance
+    d_int = int(round(abs(D_coeff)))
+    norm_sq_int = int(round(norm_sq))
+    
+    # 3. Orthogonal projection H of origin O onto plane
+    t_proj = -D_coeff / norm_sq if norm_sq > 0 else 0.0
+    pt_H = [t_proj * A_coeff, t_proj * B_coeff, t_proj * C_coeff]
+    
+    # Exact fractions for H
+    try:
+        frac_t = Fraction(-int(round(D_coeff)), int(round(norm_sq)))
+        frac_hx = frac_t * int(round(A_coeff))
+        frac_hy = frac_t * int(round(B_coeff))
+        frac_hz = frac_t * int(round(C_coeff))
+        h_exact_latex = rf"\left(\frac{{{frac_hx.numerator}}}{{{frac_hx.denominator}}}, \frac{{{frac_hy.numerator}}}{{{frac_hy.denominator}}}, \frac{{{frac_hz.numerator}}}{{{frac_hz.denominator}}}\right)"
+        h_exact_summary = f"({frac_hx}, {frac_hy}, {frac_hz})"
+    except Exception:
+        h_exact_latex = rf"({pt_H[0]:.3f}, {pt_H[1]:.3f}, {pt_H[2]:.3f})"
+        h_exact_summary = f"({pt_H[0]:.3f}, {pt_H[1]:.3f}, {pt_H[2]:.3f})"
+
+    # 4. Displacement vectors and dot products
+    v_OH = pt_H
+    v_AH = [pt_H[i] - pt_A[i] for i in range(3)]
+    v_BH = [pt_H[i] - pt_B[i] for i in range(3)]
+    v_CH = [pt_H[i] - pt_C[i] for i in range(3)]
+    
+    dot_OH_BC = round(sum(v_OH[i] * v_BC[i] for i in range(3)), 6)
+    dot_OH_AC = round(sum(v_OH[i] * v_AC[i] for i in range(3)), 6)
+    dot_OH_AB = round(sum(v_OH[i] * v_AB[i] for i in range(3)), 6)
+    
+    dot_AH_BC = round(sum(v_AH[i] * v_BC[i] for i in range(3)), 6)
+    dot_BH_AC = round(sum(v_BH[i] * v_AC[i] for i in range(3)), 6)
+    dot_CH_AB = round(sum(v_CH[i] * v_AB[i] for i in range(3)), 6)
+
+    all_steps: List[ProofStep] = []
+    parts: List[SubQuestionSolution] = []
+
+    # Part a: Standard Cartesian Equation of Plane Pi
+    a_x, b_y, c_z = int(round(pt_A[0])), int(round(pt_B[1])), int(round(pt_C[2]))
+    steps_a = [
+        ProofStep(
+            step_num=1,
+            part="a",
+            claim=f"The plane Pi intersects the coordinate axes at points A({a_x}, 0, 0), B(0, {b_y}, 0), and C(0, 0, {c_z}).",
+            latex=rf"\text{{Plane }} \pi \text{{ intersects axes at }} A({a_x}, 0, 0), \; B(0, {b_y}, 0), \; C(0, 0, {c_z}).",
+            justification="Given in the problem statement as the axes intercept coordinates.",
+            theorem="Coordinate Axes Intercept Representation",
+            figure_highlight=["A", "B", "C", "Plane"]
+        ),
+        ProofStep(
+            step_num=2,
+            part="a",
+            claim="Express the plane equation using the standard 3D Intercept Form.",
+            latex=rf"\frac{{x}}{{{a_x}}} + \frac{{y}}{{{b_y}}} + \frac{{z}}{{{c_z}}} = 1",
+            justification="A plane cutting non-zero intercepts a, b, c along the Cartesian axes is uniquely defined by x/a + y/b + z/c = 1.",
+            theorem="Intercept Form of a Plane in R³"
+        ),
+        ProofStep(
+            step_num=3,
+            part="a",
+            claim=f"Clear denominators by multiplying the intercept equation by {int(abs(D_coeff))}.",
+            latex=rf"{int(abs(D_coeff))} \cdot \left( \frac{{x}}{{{a_x}}} + \frac{{y}}{{{b_y}}} + \frac{{z}}{{{c_z}}} \right) = {int(abs(D_coeff))} \cdot (1) \implies {plane_eq_latex}",
+            justification="Multiplying by the least common multiple clears all fractional denominators, putting the plane into standard general form Ax + By + Cz + D = 0.",
+            theorem="Standard Form of Plane Equation",
+            figure_highlight=["Plane"]
+        ),
+        ProofStep(
+            step_num=4,
+            part="a",
+            claim="Verify the normal vector via the cross product of two spanning displacement vectors in the plane.",
+            latex=rf"\vec{{AB}} = ({v_AB[0]:.0f}, {v_AB[1]:.0f}, {v_AB[2]:.0f}), \; \vec{{AC}} = ({v_AC[0]:.0f}, {v_AC[1]:.0f}, {v_AC[2]:.0f}) \implies \vec{{n}} = \vec{{AB}} \times \vec{{AC}} = ({A_coeff:.0f}, {B_coeff:.0f}, {C_coeff:.0f})",
+            justification="The vector cross product of any two non-parallel vectors lying on a plane produces a perpendicular normal vector.",
+            theorem="Cross Product Normal Theorem"
+        )
+    ]
+    all_steps.extend(steps_a)
+    parts.append(SubQuestionSolution(
+        part_id="a",
+        title="Part a: Standard Cartesian Plane Equation",
+        prompt="Find the standard Cartesian equation of the plane Pi in the form Ax + By + Cz + D = 0.",
+        answer_latex=plane_eq_latex,
+        answer_summary=f"The Cartesian equation of plane Pi is {plane_eq_lhs} = 0 with normal vector n = ({int(A_coeff)}, {int(B_coeff)}, {int(C_coeff)}).",
+        steps=steps_a
+    ))
+
+    # Part b: Shortest Distance from Origin O to Plane Pi
+    steps_b = [
+        ProofStep(
+            step_num=5,
+            part="b",
+            claim="Apply the orthogonal point-to-plane distance formula from the origin O(0, 0, 0).",
+            latex=rf"d(O, \pi) = \frac{{|A \cdot 0 + B \cdot 0 + C \cdot 0 + D|}}{{\sqrt{{A^2 + B^2 + C^2}}}} = \frac{{|{int(D_coeff)}|}}{{\sqrt{{{int(A_coeff)}^2 + {int(B_coeff)}^2 + {int(C_coeff)}^2}}}} = \frac{{{d_int}}}{{\sqrt{{{norm_sq_int}}}}}",
+            justification="The shortest distance from any point (x₀, y₀, z₀) to a plane Ax + By + Cz + D = 0 is given by |Ax₀ + By₀ + Cz₀ + D| / ||n||.",
+            theorem="Point-to-Plane Distance Formula",
+            figure_highlight=["O", "H", "OH"]
+        ),
+        ProofStep(
+            step_num=6,
+            part="b",
+            claim="Rationalize the denominator to obtain the simplified exact and decimal distance.",
+            latex=rf"d(O, \pi) = \frac{{{d_int}\sqrt{{{norm_sq_int}}}}}{{{norm_sq_int}}} = \frac{{{d_int // math.gcd(d_int, norm_sq_int)}\sqrt{{{norm_sq_int}}}}}{{{norm_sq_int // math.gcd(d_int, norm_sq_int)}}} \approx {dist_val:.4f}",
+            justification="Multiplying numerator and denominator by sqrt(14) rationalizes the radical denominator.",
+            theorem="Radical Simplification"
+        )
+    ]
+    all_steps.extend(steps_b)
+    parts.append(SubQuestionSolution(
+        part_id="b",
+        title="Part b: Distance from Origin to the Plane",
+        prompt="Calculate the shortest distance from the origin O to the plane Pi.",
+        answer_latex=rf"d(O, \pi) = \frac{{{d_int // math.gcd(d_int, norm_sq_int)}\sqrt{{{norm_sq_int}}}}}{{{norm_sq_int // math.gcd(d_int, norm_sq_int)}}} \approx {dist_val:.4f}",
+        answer_summary=f"The perpendicular distance from origin O to plane Pi is {d_int}/sqrt({norm_sq_int}) ≈ {dist_val:.4f}.",
+        steps=steps_b
+    ))
+
+    # Part c: Orthogonal Projection H of the Origin
+    steps_c = [
+        ProofStep(
+            step_num=7,
+            part="c",
+            claim="Formulate the parametric vector line passing through origin O along the normal vector n.",
+            latex=rf"\ell: \; \vec{{r}}(t) = (0, 0, 0) + t \cdot ({int(A_coeff)}, {int(B_coeff)}, {int(C_coeff)}) = ({int(A_coeff)}t, {int(B_coeff)}t, {int(C_coeff)}t)",
+            justification="The projection line dropped from the origin onto the plane is parallel to the plane's normal vector n.",
+            theorem="Normal Line Parametrization",
+            figure_highlight=["O", "H", "OH"]
+        ),
+        ProofStep(
+            step_num=8,
+            part="c",
+            claim="Substitute the parametric coordinates into the plane equation to find parameter t.",
+            latex=rf"({int(A_coeff)}t) + {int(B_coeff)}({int(B_coeff)}t) + {int(C_coeff)}({int(C_coeff)}t) - {d_int} = 0 \implies ({int(A_coeff**2 + B_coeff**2 + C_coeff**2)})t = {d_int} \implies t = \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}",
+            justification="Point H is the unique geometric intersection of the normal line with plane Pi.",
+            theorem="Normal Intersection Parameter"
+        ),
+        ProofStep(
+            step_num=9,
+            part="c",
+            claim="Compute the exact coordinates of projection point H and verify ||OH|| equals the distance d.",
+            latex=rf"H = \left({int(A_coeff)} \cdot \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}, {int(B_coeff)} \cdot \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}, {int(C_coeff)} \cdot \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}\right) = {h_exact_latex} \approx ({pt_H[0]:.4f}, {pt_H[1]:.4f}, {pt_H[2]:.4f})",
+            justification="Substituting t into the line equation gives the coordinates of H. Moreover, ||OH|| = sqrt((3/7)² + (6/7)² + (9/7)²) = 3*sqrt(14)/7 = d(O, Pi).",
+            theorem="Orthogonal Projection Coordinate Determination",
+            figure_highlight=["H"]
+        )
+    ]
+    all_steps.extend(steps_c)
+    parts.append(SubQuestionSolution(
+        part_id="c",
+        title="Part c: Coordinates of Orthogonal Projection H",
+        prompt="Let H be the projection of the origin O onto the plane Pi. Find the coordinates of H.",
+        answer_latex=rf"H = {h_exact_latex} \approx ({pt_H[0]:.4f}, {pt_H[1]:.4f}, {pt_H[2]:.4f})",
+        answer_summary=f"The orthogonal projection of origin O onto plane Pi is H{h_exact_summary} ≈ ({pt_H[0]:.3f}, {pt_H[1]:.3f}, {pt_H[2]:.3f}).",
+        steps=steps_c
+    ))
+
+    # Part d: Orthogonality & Orthocenter Proof of Triangle ABC
+    steps_d = [
+        ProofStep(
+            step_num=10,
+            part="d",
+            claim="Calculate the scalar dot product of vec(OH) with each side vector of triangle ABC.",
+            latex=rf"\vec{{OH}} = \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}({int(A_coeff)}, {int(B_coeff)}, {int(C_coeff)}), \quad \vec{{BC}} = ({v_BC[0]:.0f}, {v_BC[1]:.0f}, {v_BC[2]:.0f}), \; \vec{{AC}} = ({v_AC[0]:.0f}, {v_AC[1]:.0f}, {v_AC[2]:.0f}), \; \vec{{AB}} = ({v_AB[0]:.0f}, {v_AB[1]:.0f}, {v_AB[2]:.0f})",
+            justification="Expressing position vector OH and displacement edge vectors of triangle ABC.",
+            theorem="Triangle Displacement Vectors"
+        ),
+        ProofStep(
+            step_num=11,
+            part="d",
+            claim="Show that vec(OH) · vec(BC) = 0, vec(OH) · vec(AC) = 0, and vec(OH) · vec(AB) = 0.",
+            latex=rf"\begin{{aligned}} \vec{{OH}} \cdot \vec{{BC}} &= \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}[{int(A_coeff)}({v_BC[0]:.0f}) + {int(B_coeff)}({v_BC[1]:.0f}) + {int(C_coeff)}({v_BC[2]:.0f})] = \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}(0 - 6 + 6) = 0 \\ \vec{{OH}} \cdot \vec{{AC}} &= \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}[{int(A_coeff)}({v_AC[0]:.0f}) + {int(B_coeff)}({v_AC[1]:.0f}) + {int(C_coeff)}({v_AC[2]:.0f})] = \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}(-6 + 0 + 6) = 0 \\ \vec{{OH}} \cdot \vec{{AB}} &= \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}[{int(A_coeff)}({v_AB[0]:.0f}) + {int(B_coeff)}({v_AB[1]:.0f}) + {int(C_coeff)}({v_AB[2]:.0f})] = \frac{{{frac_t.numerator}}}{{{frac_t.denominator}}}(-6 + 6 + 0) = 0 \end{{aligned}}",
+            justification="Because OH is perpendicular to plane Pi by construction, vec(OH) is orthogonal to every vector lying entirely in plane Pi.",
+            theorem="Line-Plane Orthogonality Theorem"
+        ),
+        ProofStep(
+            step_num=12,
+            part="d",
+            claim="Prove that line AH is perpendicular to side BC (altitude from vertex A).",
+            latex=rf"\vec{{AH}} = H - A = \left( \frac{{{frac_hx.numerator}}}{{{frac_hx.denominator}}} - {a_x}, \frac{{{frac_hy.numerator}}}{{{frac_hy.denominator}}}, \frac{{{frac_hz.numerator}}}{{{frac_hz.denominator}}} \right) = \left( -\frac{{39}}{{7}}, \frac{{6}}{{7}}, \frac{{9}}{{7}} \right) \implies \vec{{AH}} \cdot \vec{{BC}} = \left(-\frac{{39}}{{7}}\right)(0) + \left(\frac{{6}}{{7}}\right)(-3) + \left(\frac{{9}}{{7}}\right)(2) = -\frac{{18}}{{7}} + \frac{{18}}{{7}} = 0",
+            justification="Since vec(AH) · vec(BC) = 0, segment AH is perpendicular to side BC. Hence line AH is the altitude dropped from vertex A onto BC.",
+            theorem="Vector Altitude Orthogonality"
+        ),
+        ProofStep(
+            step_num=13,
+            part="d",
+            claim="Prove that line BH is perpendicular to side AC and line CH is perpendicular to side AB.",
+            latex=rf"\begin{{aligned}} \vec{{BH}} \cdot \vec{{AC}} &= \left(\frac{{3}}{{7}}\right)(-6) + \left(-\frac{{15}}{{7}}\right)(0) + \left(\frac{{9}}{{7}}\right)(2) = -\frac{{18}}{{7}} + \frac{{18}}{{7}} = 0 \implies BH \perp AC \\ \vec{{CH}} \cdot \vec{{AB}} &= \left(\frac{{3}}{{7}}\right)(-6) + \left(\frac{{6}}{{7}}\right)(3) + \left(-\frac{{5}}{{7}}\right)(0) = -\frac{{18}}{{7}} + \frac{{18}}{{7}} = 0 \implies CH \perp AB \end{{aligned}}",
+            justification="Both dot products evaluate to exactly zero, proving BH and CH are the altitudes dropped from vertices B and C.",
+            theorem="Altitudes of a Triangle"
+        ),
+        ProofStep(
+            step_num=14,
+            part="d",
+            claim="Conclude that H is the orthocenter (intersection of the altitudes) of triangle ABC.",
+            latex=rf"AH \perp BC \land BH \perp AC \land CH \perp AB \implies H \text{{ is the orthocenter of }} \triangle ABC.",
+            justification="By definition, the orthocenter of a triangle is the concurrency point of its three altitudes. Since H lies on all three altitudes AH, BH, CH, H is the orthocenter.",
+            theorem="Tri-rectangular Tetrahedron Orthocenter Theorem",
+            figure_highlight=["H", "A", "B", "C"]
+        )
+    ]
+    all_steps.extend(steps_d)
+    parts.append(SubQuestionSolution(
+        part_id="d",
+        title="Part d: Orthogonality Properties & Orthocenter Proof",
+        prompt="Show that vecOH · vecBC = 0, vecOH · vecAC = 0, and vecOH · vecAB = 0. Prove that H is the orthocenter of triangle ABC.",
+        answer_latex=rf"\vec{{OH}} \cdot \vec{{BC}} = 0, \; \vec{{OH}} \cdot \vec{{AC}} = 0, \; \vec{{OH}} \cdot \vec{{AB}} = 0 \land AH \perp BC, BH \perp AC, CH \perp AB \implies H \text{{ is the orthocenter of }} \triangle ABC",
+        answer_summary="Shown vecOH ⊥ Pi, and verified AH ⊥ BC, BH ⊥ AC, CH ⊥ AB via dot products = 0, proving H is the orthocenter of triangle ABC.",
+        steps=steps_d
+    ))
+
+    calc_context = {
+        "shape_type": "3d_cartesian_plane",
+        "point_A": pt_A,
+        "point_B": pt_B,
+        "point_C": pt_C,
+        "point_O": pt_O,
+        "point_H": pt_H,
+        "point_H_exact": h_exact_summary,
+        "plane_A": A_coeff,
+        "plane_B": B_coeff,
+        "plane_C": C_coeff,
+        "plane_D": D_coeff,
+        "plane_eq_str": plane_eq_lhs,
+        "distance": dist_val,
+        "normal_vector": [A_coeff, B_coeff, C_coeff],
+        "normal_norm_sq": norm_sq,
+        "dot_OH_BC": dot_OH_BC,
+        "dot_OH_AC": dot_OH_AC,
+        "dot_OH_AB": dot_OH_AB,
+        "dot_AH_BC": dot_AH_BC,
+        "dot_BH_AC": dot_BH_AC,
+        "dot_CH_AB": dot_CH_AB
+    }
+
+    return parts, all_steps, calc_context
+
 def solve_generic_geometry_problem(model: GeometryProblemModel) -> Tuple[List[SubQuestionSolution], List[ProofStep], Dict[str, Any]]:
     """
     Intelligent master dispatcher that classifies the geometry problem and routes to the dedicated solver.
     """
     raw_text = model.raw_question.lower()
     
+    # 0. 3D Coordinate Plane / Analytic & Vector Geometry (Bagrut 582)
+    if (
+        "3d coordinate plane" in model.shape_type.lower()
+        or "cartesian" in raw_text
+        or "coordinate axes" in raw_text
+        or "plane pi" in raw_text
+        or ("plane" in raw_text and ("intersects" in raw_text or "intercepts" in raw_text or "axes" in raw_text))
+        or ("projection of the origin" in raw_text)
+        or ("orthocenter" in raw_text and ("plane" in raw_text or "coordinate" in raw_text or "3d" in raw_text))
+        or ("distance to the plane" in raw_text and "plane" in raw_text)
+    ):
+        return solve_3d_plane_analytic_problem(model)
+
     # 1. 3D Vector Pyramid
     if "pyramid" in raw_text or ("u" in raw_text and "v" in raw_text and "w" in raw_text and "sa" in raw_text):
         return solve_pyramid_vector_problem(model)

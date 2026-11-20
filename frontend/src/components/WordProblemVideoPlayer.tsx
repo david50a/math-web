@@ -20,7 +20,8 @@ import {
   FileVideo,
   FileText,
   ArrowRight,
-  BookOpen
+  BookOpen,
+  Loader2
 } from "lucide-react";
 import { VideoScript, VideoScene, WordProblemPipelineResponse, ThemeType } from "../types";
 import { KatexMath } from "./Whiteboard";
@@ -53,6 +54,7 @@ export default function WordProblemVideoPlayer({
   const [recordingProgress, setRecordingProgress] = useState<number>(0);
   const [isManimRendering, setIsManimRendering] = useState<boolean>(false);
   const [manimVideoUrl, setManimVideoUrl] = useState<string | null>(null);
+  const [manimStatusMsg, setManimStatusMsg] = useState<string>("");
 
   // Time & Animation refs
   const currentTimeRef = useRef<number>(0);
@@ -177,9 +179,9 @@ export default function WordProblemVideoPlayer({
   const toggleFullscreen = () => {
     if (!containerRef.current) return;
     if (!document.fullscreenElement) {
-      containerRef.current.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => {});
+      containerRef.current.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => { });
     } else {
-      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => {});
+      document.exitFullscreen().then(() => setIsFullscreen(false)).catch(() => { });
     }
   };
 
@@ -840,28 +842,859 @@ export default function WordProblemVideoPlayer({
     }
 
     // ──────────────────────────────────────────────────────────────────────────
-    // VISUAL RENDERER: GENERIC WORD PROBLEM
+    // VISUAL RENDERER: EXTREMUM GRAPH (Function, Derivative & Tangent Line)
     // ──────────────────────────────────────────────────────────────────────────
-    else {
-      ctx.fillStyle = "rgba(56, 189, 248, 0.15)";
-      ctx.strokeStyle = "#38bdf8";
+    else if (scene.visual_type === "extremum_graph") {
+      const p = scene.visual_params;
+      const a3 = p.a3 !== undefined ? p.a3 : 0.0;
+      const a = p.a !== undefined ? p.a : (a3 !== 0 ? 0.0 : 1.0);
+      const b = p.b !== undefined ? p.b : (a3 !== 0 ? 27.0 : 8.0);
+      const c = p.c !== undefined ? p.c : 0.0;
+      const funcName = p.func_name || "f";
+      const evalY = (xv: number) => a3 * xv * xv * xv + a * xv * xv + b * xv + c;
+      const evalDeriv = (xv: number) => 3 * a3 * xv * xv + 2 * a * xv + b;
+      const xCrit = p.x_crit !== undefined ? p.x_crit : (a3 !== 0 ? (a3 < 0 && b > 0 ? Math.sqrt(b / (-3 * a3)) : 6.0) : -b / (2 * a));
+      const yCrit = p.y_crit !== undefined ? p.y_crit : evalY(xCrit);
+      const isMin = p.is_min !== undefined ? p.is_min : (a3 !== 0 ? false : a > 0);
+      const extremaType = p.extrema_type || (isMin ? "Global Minimum" : "Global Maximum");
+      const funcLatex = p.func_latex || `${funcName}(x) = ${a === 1 ? "" : a === -1 ? "-" : a}x² ${b >= 0 ? "+" : "-"} ${Math.abs(b)}x`;
+      const derivLatex = p.deriv_latex || `${funcName}'(x) = ${2 * a}x ${b >= 0 ? "+" : "-"} ${Math.abs(b)}`;
+
+      // Coordinate Viewport Configuration
+      const originX = width * 0.48;
+      const originY = height * 0.54;
+      const plotW = Math.min(width * 0.72, 640);
+      const plotH = Math.min(height * 0.52, 270);
+
+      const spanX = Math.max(7, Math.abs(xCrit) * 2.5);
+      const xMin = xCrit - spanX;
+      const xMax = xCrit + spanX;
+      const spanY = Math.max(14, Math.abs(yCrit) * 1.8);
+
+      // Coordinate transformation functions
+      const toPxX = (x: number) => originX + ((x - xCrit) / spanX) * (plotW * 0.45);
+      const toPxY = (y: number) => {
+        const offset = isMin ? (plotH * 0.28) : -(plotH * 0.28);
+        return originY - ((y - yCrit) / spanY) * (plotH * 0.45) + offset;
+      };
+
+      // 1. Grid Background & Numerical Axes
+      ctx.save();
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      ctx.lineWidth = 1;
+      const stepX = Math.max(1, Math.round(spanX / 4));
+      for (let gx = Math.floor(xMin); gx <= Math.ceil(xMax); gx += stepX) {
+        const px = toPxX(gx);
+        ctx.beginPath();
+        ctx.moveTo(px, originY - plotH * 0.48);
+        ctx.lineTo(px, originY + plotH * 0.48);
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(148, 163, 184, 0.4)";
+        ctx.font = "9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`${gx}`, px, toPxY(0) + 12);
+      }
+
+      // X-Axis (y = 0)
+      const zeroY = toPxY(0);
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(width * 0.15, height * 0.25, width * 0.7, height * 0.45, 16);
+      ctx.moveTo(originX - plotW * 0.46, zeroY);
+      ctx.lineTo(originX + plotW * 0.46, zeroY);
+      ctx.stroke();
+      // Arrow
+      ctx.fillStyle = "rgba(148, 163, 184, 0.7)";
+      ctx.beginPath();
+      ctx.moveTo(originX + plotW * 0.46, zeroY);
+      ctx.lineTo(originX + plotW * 0.46 - 8, zeroY - 4);
+      ctx.lineTo(originX + plotW * 0.46 - 8, zeroY + 4);
+      ctx.fill();
+      ctx.font = "italic 11px sans-serif";
+      ctx.fillText("x", originX + plotW * 0.46 + 10, zeroY + 4);
+
+      // Y-Axis (x = 0)
+      const zeroX = toPxX(0);
+      ctx.beginPath();
+      ctx.moveTo(zeroX, originY + plotH * 0.46);
+      ctx.lineTo(zeroX, originY - plotH * 0.46);
+      ctx.stroke();
+      // Arrow
+      ctx.beginPath();
+      ctx.moveTo(zeroX, originY - plotH * 0.46);
+      ctx.lineTo(zeroX - 4, originY - plotH * 0.46 + 8);
+      ctx.lineTo(zeroX + 4, originY - plotH * 0.46 + 8);
+      ctx.fill();
+      ctx.fillText(`${funcName}(x)`, zeroX + 8, originY - plotH * 0.46 + 4);
+
+      // 2. Plot Objective Function Curve f(x)
+      ctx.shadowColor = "#38bdf8";
+      ctx.shadowBlur = 12;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      const numPoints = 80;
+      let first = true;
+      for (let i = 0; i <= numPoints; i++) {
+        const xVal = xMin + (i / numPoints) * (xMax - xMin);
+        const yVal = evalY(xVal);
+        const px = toPxX(xVal);
+        const py = toPxY(yVal);
+        if (first) {
+          ctx.moveTo(px, py);
+          first = false;
+        } else {
+          ctx.lineTo(px, py);
+        }
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0; // reset glow
+
+      // Function Curve Callout Tag
+      const tagX = toPxX(xCrit + spanX * 0.45);
+      const tagY = toPxY(evalY(xCrit + spanX * 0.45));
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(tagX - 5, tagY - 24, 130, 24, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(funcLatex.slice(0, 16), tagX + 60, tagY - 8);
+
+      // 3. Plot Derivative Curve f'(x) (Amber Line)
+      if (p.show_derivative !== false) {
+        ctx.save();
+        ctx.strokeStyle = "#fbbf24";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+
+        ctx.beginPath();
+        if (a3 !== 0) {
+          const numDPts = 60;
+          for (let di = 0; di <= numDPts; di++) {
+            const dx = xMin + (di / numDPts) * (xMax - xMin);
+            const dy = evalDeriv(dx);
+            const dpx = toPxX(dx);
+            const dpy = toPxY(dy);
+            if (di === 0) ctx.moveTo(dpx, dpy);
+            else ctx.lineTo(dpx, dpy);
+          }
+        } else {
+          const dY1 = evalDeriv(xMin);
+          const dY2 = evalDeriv(xMax);
+          ctx.moveTo(toPxX(xMin), toPxY(dY1));
+          ctx.lineTo(toPxX(xMax), toPxY(dY2));
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Stationary Point Indicator at zero crossing (xCrit, 0)
+        const zeroPtX = toPxX(xCrit);
+        const zeroPtY = toPxY(0);
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(zeroPtX, zeroPtY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+        ctx.strokeStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.roundRect(zeroPtX - 65, zeroPtY - 32, 130, 22, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fbbf24";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(`${funcName}'(x) = 0 Stationary Point`, zeroPtX, zeroPtY - 18);
+        ctx.restore();
+      }
+
+      // 4. Animated Tangent Scanner (Sweeping toward extremum)
+      if (p.show_tangent !== false) {
+        // Probe sweeps from left toward the critical point as scene plays
+        const probeProgress = Math.min(1.0, sceneProgress * 1.3);
+        const sweepStart = xCrit - spanX * 0.45;
+        const currentProbeX = sweepStart + (xCrit - sweepStart) * probeProgress;
+        const currentProbeY = evalY(currentProbeX);
+        const currentSlope = evalDeriv(currentProbeX);
+
+        const probePxX = toPxX(currentProbeX);
+        const probePxY = toPxY(currentProbeY);
+
+        // Instantaneous Tangent Line
+        const isHorizontal = Math.abs(currentSlope) < 0.15;
+        ctx.strokeStyle = isHorizontal ? "#4ade80" : "#f59e0b";
+        ctx.lineWidth = 3;
+        const tLen = 65;
+        // Slope angle in canvas coordinates
+        const scaleAspect = (plotH * 0.45 / spanY) / (plotW * 0.45 / spanX);
+        const visualAngle = -Math.atan(currentSlope * scaleAspect);
+
+        ctx.beginPath();
+        ctx.moveTo(probePxX - Math.cos(visualAngle) * tLen, probePxY - Math.sin(visualAngle) * tLen);
+        ctx.lineTo(probePxX + Math.cos(visualAngle) * tLen, probePxY + Math.sin(visualAngle) * tLen);
+        ctx.stroke();
+
+        // Tangent Probe Contact Dot
+        ctx.fillStyle = isHorizontal ? "#4ade80" : "#ffffff";
+        ctx.beginPath();
+        ctx.arc(probePxX, probePxY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Tangent Slope Readout HUD
+        ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+        ctx.strokeStyle = isHorizontal ? "#4ade80" : "#f59e0b";
+        ctx.beginPath();
+        ctx.roundRect(probePxX - 70, probePxY + (isMin ? -46 : 24), 140, 24, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isHorizontal ? "#4ade80" : "#fef08a";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          isHorizontal ? "Slope m = 0 (Horizontal Tangent!)" : `Tangent Slope: m = ${currentSlope.toFixed(2)}`,
+          probePxX,
+          probePxY + (isMin ? -30 : 40)
+        );
+      }
+
+      // 5. Critical Extremum Vertex Callout & Radar Pulse
+      if (p.show_critical_point !== false) {
+        const vPxX = toPxX(xCrit);
+        const vPxY = toPxY(yCrit);
+
+        // Animated Concentric Pulse
+        const pulseR = 8 + (Math.sin(time * 5) + 1) * 7;
+        ctx.strokeStyle = "rgba(74, 222, 128, 0.4)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(vPxX, vPxY, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Central Vertex Dot
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(vPxX, vPxY, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Dashed Drop Lines to Axes
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(74, 222, 128, 0.5)";
+        ctx.lineWidth = 1.5;
+        // Drop to X-Axis
+        ctx.beginPath();
+        ctx.moveTo(vPxX, vPxY);
+        ctx.lineTo(vPxX, toPxY(0));
+        ctx.stroke();
+        // Drop to Y-Axis
+        ctx.beginPath();
+        ctx.moveTo(vPxX, vPxY);
+        ctx.lineTo(toPxX(0), vPxY);
+        ctx.stroke();
+        ctx.restore();
+
+        // Vertex Mathematical Badge
+        const cardX = vPxX + (vPxX > width * 0.5 ? -180 : 25);
+        const cardY = vPxY + (isMin ? -82 : 24);
+        ctx.fillStyle = "rgba(10, 16, 32, 0.95)";
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cardX, cardY, 170, 56, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#4ade80";
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText(`★ ${extremaType.toUpperCase()}`, cardX + 10, cardY + 16);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 10px monospace";
+        ctx.fillText(`Vertex: (${xCrit}, ${yCrit})`, cardX + 10, cardY + 32);
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "9px monospace";
+        ctx.fillText(`f'(${xCrit}) = 0 ➔ Slope Zero`, cardX + 10, cardY + 46);
+      }
+
+      // 6. Top Visual Explanation Header
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(width * 0.5 - 190, 18, 380, 48, 10);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = "#38bdf8";
-      ctx.font = "bold 14px monospace";
+      ctx.font = "bold 11px monospace";
       ctx.textAlign = "center";
-      ctx.fillText("MATHEMATICAL MODELING & PROOF CANVAS", width * 0.5, height * 0.35);
+      ctx.fillText(`CALCULUS OPTIMIZATION: ${extremaType.toUpperCase()}`, width * 0.5, 36);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(`${funcLatex}  |  Stationary: ${derivLatex} = 0 ⟹ x = ${xCrit}`, width * 0.5, 52);
 
+      ctx.restore();
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // VISUAL RENDERER: MIXTURE & CHEMICAL CONCENTRATION
+    // ──────────────────────────────────────────────────────────────────────────
+    else if (scene.visual_type === "mixture_beakers") {
+      const p = scene.visual_params;
+      const c1 = p.c1 || 20;
+      const v1 = p.v1 || 10;
+      const c2 = p.c2 || 50;
+      const v2 = p.v2 || 20;
+      const cFinal = p.c_final || 40;
+      const vTotal = p.v_total || 30;
+      const unit = p.unit || "L";
+
+      const beakerW = 90;
+      const beakerH = 130;
+      const beakerY = height * 0.44;
+
+      // Beaker 1 (Left - Solution A)
+      const b1X = width * 0.22 - beakerW / 2;
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(b1X, beakerY, beakerW, beakerH);
+      // Graduations
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.3)";
+      ctx.lineWidth = 1;
+      for (let g = 1; g <= 4; g++) {
+        ctx.beginPath();
+        ctx.moveTo(b1X, beakerY + (g * beakerH) / 5);
+        ctx.lineTo(b1X + 15, beakerY + (g * beakerH) / 5);
+        ctx.stroke();
+      }
+      // Fluid 1 (Emerald)
+      const fill1 = beakerH * 0.7;
+      ctx.fillStyle = "rgba(16, 185, 129, 0.75)";
+      ctx.fillRect(b1X + 3, beakerY + beakerH - fill1, beakerW - 6, fill1 - 3);
+
+      // Bubbling Solute Particles
       ctx.fillStyle = "#ffffff";
-      ctx.font = "12px sans-serif";
-      ctx.fillText(pipelineResponse.original_question.slice(0, 80) + "...", width * 0.5, height * 0.45);
+      for (let i = 0; i < 4; i++) {
+        const bx = b1X + 15 + ((i * 23 + time * 20) % (beakerW - 30));
+        const by = beakerY + beakerH - ((i * 19 + time * 25) % fill1);
+        ctx.beginPath();
+        ctx.arc(bx, by, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.fillStyle = "#4ade80";
-      ctx.font = "bold 14px monospace";
-      ctx.fillText(`Target Solution: ${pipelineResponse.final_answer}`, width * 0.5, height * 0.58);
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`Sol. A: ${c1}%`, b1X + beakerW / 2, beakerY - 12);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "10px monospace";
+      ctx.fillText(`${v1} ${unit}`, b1X + beakerW / 2, beakerY + beakerH + 18);
+
+      // Beaker 2 (Right - Solution B)
+      const b2X = width * 0.78 - beakerW / 2;
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3.5;
+      ctx.strokeRect(b2X, beakerY, beakerW, beakerH);
+      for (let g = 1; g <= 4; g++) {
+        ctx.beginPath();
+        ctx.moveTo(b2X + beakerW - 15, beakerY + (g * beakerH) / 5);
+        ctx.lineTo(b2X + beakerW, beakerY + (g * beakerH) / 5);
+        ctx.stroke();
+      }
+      // Fluid 2 (Violet)
+      const fill2 = beakerH * 0.7;
+      ctx.fillStyle = "rgba(168, 85, 247, 0.75)";
+      ctx.fillRect(b2X + 3, beakerY + beakerH - fill2, beakerW - 6, fill2 - 3);
+
+      for (let i = 0; i < 4; i++) {
+        const bx = b2X + 15 + ((i * 29 + time * 18) % (beakerW - 30));
+        const by = beakerY + beakerH - ((i * 21 + time * 22) % fill2);
+        ctx.beginPath();
+        ctx.arc(bx, by, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#c084fc";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(`Sol. B: ${c2}%`, b2X + beakerW / 2, beakerY - 12);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "10px monospace";
+      ctx.fillText(`${v2} ${unit}`, b2X + beakerW / 2, beakerY + beakerH + 18);
+
+      // Center Mixture Flask
+      const flaskW = 140;
+      const flaskH = 150;
+      const flaskX = width * 0.5 - flaskW / 2;
+      const flaskY = height * 0.42;
+
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(flaskX + 45, flaskY);
+      ctx.lineTo(flaskX + 45, flaskY + 35);
+      ctx.lineTo(flaskX, flaskY + flaskH);
+      ctx.lineTo(flaskX + flaskW, flaskY + flaskH);
+      ctx.lineTo(flaskX + flaskW - 45, flaskY + 35);
+      ctx.lineTo(flaskX + flaskW - 45, flaskY);
+      ctx.stroke();
+
+      // Fluid rising in center flask
+      const mixPct = Math.min(1.0, sceneProgress * 1.2);
+      const fluidH = (flaskH - 35) * 0.75 * mixPct;
+      ctx.fillStyle = "rgba(6, 182, 212, 0.85)";
+      ctx.beginPath();
+      ctx.moveTo(flaskX + 5, flaskY + flaskH);
+      ctx.lineTo(flaskX + flaskW - 5, flaskY + flaskH);
+      ctx.lineTo(flaskX + flaskW - 25, flaskY + flaskH - fluidH);
+      ctx.lineTo(flaskX + 25, flaskY + flaskH - fluidH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pouring streams in Scene 2/3
+      if (sceneProgress > 0.15 && sceneProgress < 0.95) {
+        ctx.strokeStyle = "rgba(16, 185, 129, 0.6)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(b1X + beakerW, beakerY + 10);
+        ctx.quadraticCurveTo(flaskX + 20, beakerY + 20, flaskX + 40, flaskY + 50);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(168, 85, 247, 0.6)";
+        ctx.beginPath();
+        ctx.moveTo(b2X, beakerY + 10);
+        ctx.quadraticCurveTo(flaskX + flaskW - 20, beakerY + 20, flaskX + flaskW - 40, flaskY + 50);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`Target Concentration: ${cFinal}%`, width * 0.5, flaskY + flaskH + 24);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "10px monospace";
+      ctx.fillText(`Combined Volume: ${vTotal} ${unit}`, width * 0.5, flaskY + flaskH + 38);
+
+      // Top Mass Conservation Bar
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(width * 0.5 - 160, 20, 320, 46, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText("ACTIVE CHEMICAL SOLUTE CONSERVATION", width * 0.5, 36);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "10px monospace";
+      ctx.fillText(`${c1}%(${v1}${unit}) + ${c2}%(${v2}${unit}) = ${cFinal}%(${vTotal}${unit})`, width * 0.5, 52);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // VISUAL RENDERER: AGE TIMELINE RELATIONSHIP
+    // ──────────────────────────────────────────────────────────────────────────
+    else if (scene.visual_type === "age_timeline") {
+      const p = scene.visual_params;
+      const person1 = p.person1 || "Father";
+      const age1 = p.age1 || 40;
+      const person2 = p.person2 || "Son";
+      const age2 = p.age2 || 10;
+      const diff = p.diff || 30;
+      const offsetK = p.offset_k || 5;
+      const multiplier = p.multiplier || 3;
+
+      const trackY = height * 0.52;
+      const startX = width * 0.16;
+      const endX = width * 0.84;
+      const trackW = endX - startX;
+
+      // Draw Timeline Axis Ruler
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(startX, trackY);
+      ctx.lineTo(endX, trackY);
+      ctx.stroke();
+
+      // Timeline Marks: Past, Present, Future
+      const pastX = startX + trackW * 0.18;
+      const presentX = startX + trackW * 0.45;
+      const futureX = startX + trackW * 0.82;
+
+      [
+        { x: pastX, label: `Past (-${offsetK}y)` },
+        { x: presentX, label: "Present (Today)" },
+        { x: futureX, label: `Future (+${offsetK}y)` }
+      ].forEach((m) => {
+        ctx.fillStyle = "#94a3b8";
+        ctx.beginPath();
+        ctx.arc(m.x, trackY, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(m.label, m.x, trackY + 22);
+      });
+
+      // Age Horizontal Comparison Bars
+      const barY1 = trackY - 80;
+      const barY2 = trackY - 35;
+      const maxAge = Math.max(age1 + offsetK, 60);
+      const scaleBar = (trackW * 0.6) / maxAge;
+
+      // Bar 1 (Person 1)
+      const b1W = age1 * scaleBar;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.75)";
+      ctx.fillRect(presentX - b1W / 2, barY1, b1W, 24);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`${person1}: ${age1} yrs`, presentX - b1W / 2 + 10, barY1 + 16);
+
+      // Bar 2 (Person 2)
+      const b2W = age2 * scaleBar;
+      ctx.fillStyle = "rgba(168, 85, 247, 0.75)";
+      ctx.fillRect(presentX - b1W / 2, barY2, b2W, 24);
+      ctx.fillText(`${person2}: ${age2} yrs`, presentX - b1W / 2 + 10, barY2 + 16);
+
+      // Invariance Dimension Caliper (Difference Gap Δ)
+      const gapX1 = presentX - b1W / 2 + b2W;
+      const gapX2 = presentX + b1W / 2;
+      ctx.strokeStyle = "#4ade80";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gapX1, barY2 + 12);
+      ctx.lineTo(gapX2, barY2 + 12);
+      ctx.stroke();
+
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`Δ = ${diff} yrs (Constant Age Gap)`, (gapX1 + gapX2) / 2, barY2 - 8);
+
+      // Future Ratio Callout Box
+      ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(width * 0.5 - 180, trackY + 50, 360, 48, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(`IN ${offsetK} YEARS: ${person1} (${age1 + offsetK}) = ${multiplier} × ${person2} (${age2 + offsetK})`, width * 0.5, trackY + 70);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "10px monospace";
+      ctx.fillText(`(${age2} + ${diff} + ${offsetK}) = ${multiplier}(${age2} + ${offsetK}) ➔ Confirmed!`, width * 0.5, trackY + 86);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // VISUAL RENDERER: MOTION CONVERGENCE (Head-to-Head Opposite Direction)
+    // ──────────────────────────────────────────────────────────────────────────
+    else if (scene.visual_type === "motion_convergence") {
+      const p = scene.visual_params;
+      const actor1 = p.actor1 || "Vehicle A";
+      const v1 = p.speed1 || 60;
+      const actor2 = p.actor2 || "Vehicle B";
+      const v2 = p.speed2 || 90;
+      const totDist = p.total_distance || 300;
+      const meetTime = p.meet_time || 2.0;
+      const distUnit = p.distance_unit || "miles";
+      const speedUnit = p.speed_unit || "mph";
+      const timeUnit = p.time_unit || "hours";
+
+      const trackY = height * 0.58;
+      const startX = width * 0.12;
+      const endX = width * 0.88;
+      const trackLen = endX - startX;
+
+      // Track Bed
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(startX, trackY);
+      ctx.lineTo(endX, trackY);
+      ctx.stroke();
+
+      // Progress along track
+      const simH = Math.min(meetTime, (time / (totalDuration * 0.75)) * meetTime);
+      const meetFraction = (v1 / (v1 + v2));
+      const meetPx = startX + trackLen * meetFraction;
+
+      const p1Fraction = (simH / meetTime) * meetFraction;
+      const p2Fraction = (simH / meetTime) * (1 - meetFraction);
+
+      const p1X = startX + trackLen * p1Fraction;
+      const p2X = endX - trackLen * p2Fraction;
+
+      // Traveled Distance Rails
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(startX, trackY);
+      ctx.lineTo(p1X, trackY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#a855f7";
+      ctx.beginPath();
+      ctx.moveTo(endX, trackY);
+      ctx.lineTo(p2X, trackY);
+      ctx.stroke();
+
+      // Vehicle 1 (Cyan - moving right)
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(p1X - 25, trackY - 26, 40, 20);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(actor1.slice(0, 10), p1X - 5, trackY - 32);
+      ctx.fillText(`➔ ${v1} ${speedUnit}`, p1X - 5, trackY - 12);
+
+      // Vehicle 2 (Purple - moving left)
+      ctx.fillStyle = "#a855f7";
+      ctx.fillRect(p2X - 15, trackY - 26, 40, 20);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(actor2.slice(0, 10), p2X + 5, trackY - 32);
+      ctx.fillText(`⬅ ${v2} ${speedUnit}`, p2X + 5, trackY - 12);
+
+      // Meeting Marker Flag
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.4)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(meetPx, trackY, 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(`Meeting Point (${v1 * meetTime} ${distUnit})`, meetPx, trackY + 28);
+
+      // Top Status Banner
+      ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+      ctx.strokeStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(width * 0.5 - 160, 20, 320, 48, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 11px monospace";
+      ctx.fillText(`OPPOSITE DIRECTION CONVERGENCE`, width * 0.5, 36);
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "bold 10px monospace";
+      ctx.fillText(`Total: ${totDist} ${distUnit}  |  Meeting Time: t = ${meetTime} ${timeUnit}`, width * 0.5, 52);
+    }
+
+    // ──────────────────────────────────────────────────────────────────────────
+    // VISUAL RENDERER: UNIVERSAL MATHEMATICAL WHITEBOARD (FOR ANY WORD PROBLEM)
+    // ──────────────────────────────────────────────────────────────────────────
+    else {
+      const boxX = width * 0.08;
+      const boxY = height * 0.15;
+      const boxW = width * 0.84;
+      const boxH = height * 0.62;
+
+      // 1. Grid Background (Cartesian Whiteboard Grid)
+      ctx.save();
+      ctx.fillStyle = "rgba(10, 15, 29, 0.95)";
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, boxH, 16);
+      ctx.fill();
+
+      // Glowing Neon Cyan/Emerald Border
+      ctx.strokeStyle = scene.scene_id === "conclusion" ? "#10b981" : "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Subtle Whiteboard Grid Lines
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.07)";
+      ctx.lineWidth = 1;
+      const gridSize = 24;
+      for (let gx = boxX + gridSize; gx < boxX + boxW; gx += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(gx, boxY + 4);
+        ctx.lineTo(gx, boxY + boxH - 4);
+        ctx.stroke();
+      }
+      for (let gy = boxY + gridSize; gy < boxY + boxH; gy += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(boxX + 4, gy);
+        ctx.lineTo(boxX + boxW - 4, gy);
+        ctx.stroke();
+      }
+
+      // 2. Whiteboard Header Bar
+      const classificationObj = pipelineResponse.classification as any;
+      const catLabel = (classificationObj?.display_name || pipelineResponse.structured_model?.category || "MATHEMATICAL FORMULATION").toUpperCase();
+      ctx.fillStyle = "rgba(56, 189, 248, 0.15)";
+      ctx.beginPath();
+      ctx.roundRect(boxX, boxY, boxW, 36, [16, 16, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = scene.scene_id === "conclusion" ? "#34d399" : "#38bdf8";
+      ctx.font = "bold 11px monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(`❖ ${catLabel}`, boxX + 16, boxY + 23);
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "italic 10px sans-serif";
+      ctx.textAlign = "right";
+      ctx.fillText(scene.title || "Universal Modeling Engine", boxX + boxW - 16, boxY + 23);
+
+      // 3. Dynamic Phase-Specific Content
+      if (scene.scene_id === "situation") {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("PROBLEM QUANTITIES & VARIABLE MAPPING", width * 0.5, boxY + 68);
+
+        const vars = pipelineResponse.structured_model?.variables || [];
+        const pillW = Math.min(boxW * 0.44, 230);
+        const pillH = 46;
+        const startY = boxY + 86;
+
+        vars.slice(0, 6).forEach((v: any, idx: number) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const px = col === 0 ? width * 0.5 - pillW - 10 : width * 0.5 + 10;
+          const py = startY + row * (pillH + 8);
+
+          const isTarget = v.is_target;
+          ctx.fillStyle = isTarget ? "rgba(245, 158, 11, 0.16)" : "rgba(56, 189, 248, 0.12)";
+          ctx.strokeStyle = isTarget ? "#f59e0b" : "rgba(56, 189, 248, 0.4)";
+          ctx.lineWidth = isTarget ? 1.5 : 1;
+          ctx.beginPath();
+          ctx.roundRect(px, py, pillW, pillH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Symbol
+          ctx.fillStyle = isTarget ? "#fbbf24" : "#38bdf8";
+          ctx.font = "bold 12px monospace";
+          ctx.textAlign = "left";
+          const symTxt = v.symbol || "x";
+          ctx.fillText(symTxt, px + 10, py + 20);
+
+          // Name
+          ctx.fillStyle = "#e2e8f0";
+          ctx.font = "10px sans-serif";
+          const maxNameChars = Math.floor(pillW / 11);
+          const nameTxt = (v.name || "Variable").length > maxNameChars ? (v.name || "Variable").slice(0, maxNameChars - 2) + ".." : (v.name || "Variable");
+          ctx.fillText(nameTxt, px + 10, py + 36);
+
+          // Value or Target badge
+          ctx.textAlign = "right";
+          if (isTarget) {
+            ctx.fillStyle = "#fbbf24";
+            ctx.font = "bold 10px monospace";
+            ctx.fillText("[TO SOLVE]", px + pillW - 10, py + 26);
+          } else {
+            ctx.fillStyle = "#a5f3fc";
+            ctx.font = "bold 11px monospace";
+            ctx.fillText(`${v.value ?? ""} ${v.unit ?? ""}`, px + pillW - 10, py + 26);
+          }
+        });
+
+      } else if (scene.scene_id === "model_setup") {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("FORMULATING MATHEMATICAL CONSTRAINTS", width * 0.5, boxY + 68);
+
+        const primaryEq = pipelineResponse.mathematical_model?.primary_equation || "System of Constraints";
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 14px monospace";
+        ctx.fillText(`Governing System: ${primaryEq}`, width * 0.5, boxY + 100);
+
+      } else if (scene.scene_id === "solving") {
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("STEP-BY-STEP ALGEBRAIC RESOLUTION", width * 0.5, boxY + 65);
+
+        const steps = pipelineResponse.explanation_steps || [];
+        const cardW = boxW * 0.88;
+        const cardH = 44;
+        const startY = boxY + 84;
+
+        steps.slice(0, 3).forEach((st: any, idx: number) => {
+          const sy = startY + idx * (cardH + 10);
+          ctx.fillStyle = "rgba(30, 41, 59, 0.8)";
+          ctx.strokeStyle = idx === 1 ? "#6366f1" : "rgba(255, 255, 255, 0.15)";
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect((width - cardW) / 2, sy, cardW, cardH, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          // Step index badge
+          ctx.fillStyle = "#6366f1";
+          ctx.beginPath();
+          ctx.arc((width - cardW) / 2 + 20, sy + cardH * 0.5, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 10px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`${idx + 1}`, (width - cardW) / 2 + 20, sy + cardH * 0.5 + 4);
+
+          // Step Title & Rule
+          ctx.fillStyle = "#38bdf8";
+          ctx.font = "bold 11px monospace";
+          ctx.textAlign = "left";
+          const maxTitleChars = Math.floor(cardW / 12);
+          const tText = (st.title || st.rule || "Algebraic Transformation").slice(0, maxTitleChars);
+          ctx.fillText(tText, (width - cardW) / 2 + 40, sy + cardH * 0.42);
+
+          // Step Explanation / LaTeX
+          ctx.fillStyle = "#cbd5e1";
+          ctx.font = "10px sans-serif";
+          const explText = (st.explanation || st.latex || "").slice(0, Math.floor(cardW / 8));
+          ctx.fillText(explText, (width - cardW) / 2 + 40, sy + cardH * 0.78);
+        });
+
+      } else {
+        const pulse = Math.sin(Date.now() / 250) * 4;
+
+        ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(width * 0.5, boxY + 75, 26 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#10b981";
+        ctx.font = "bold 22px monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("✓", width * 0.5, boxY + 83);
+
+        ctx.fillStyle = "#34d399";
+        ctx.font = "bold 13px monospace";
+        ctx.fillText("VERIFIED SOLUTION", width * 0.5, boxY + 120);
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 14px sans-serif";
+        const maxAns = Math.floor(boxW / 10);
+        const ansTxt = pipelineResponse.final_answer.length > maxAns ? pipelineResponse.final_answer.slice(0, maxAns - 3) + "..." : pipelineResponse.final_answer;
+        ctx.fillText(ansTxt, width * 0.5, boxY + 148);
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "italic 11px sans-serif";
+        const maxConc = Math.floor(boxW / 7);
+        const concTxt = (pipelineResponse.real_world_conclusion || "").length > maxConc ? (pipelineResponse.real_world_conclusion || "").slice(0, maxConc - 3) + "..." : (pipelineResponse.real_world_conclusion || "");
+        ctx.fillText(concTxt, width * 0.5, boxY + 172);
+      }
+
+      ctx.restore();
     }
 
     // ──────────────────────────────────────────────────────────────────────────
@@ -940,7 +1773,73 @@ export default function WordProblemVideoPlayer({
     ctx.textAlign = "left";
     ctx.fillText(scene.phase_label, width - 220, 34);
 
-  }, [videoScript, totalDuration, pipelineResponse]);
+    // ──────────────────────────────────────────────────────────────────────────
+    // ON-CANVAS SUBTITLES / CAPTIONS BANNER (Burned into Canvas & Video Exports)
+    // ──────────────────────────────────────────────────────────────────────────
+    if (showSubtitles || isRecording) {
+      let subText = "";
+      if (scene.subtitles && scene.subtitles.length > 0) {
+        const match = scene.subtitles.find(s => time >= s.start_sec && time <= s.end_sec);
+        subText = match ? match.text : scene.narration;
+      } else {
+        subText = scene.narration || "";
+      }
+
+      if (subText && subText.trim()) {
+        ctx.save();
+        const maxTextWidth = Math.min(width * 0.82, 700);
+        ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
+        const words = subText.split(" ");
+        const lines: string[] = [];
+        let curLine = "";
+        for (const w of words) {
+          const test = curLine ? `${curLine} ${w}` : w;
+          if (ctx.measureText(test).width <= maxTextWidth) {
+            curLine = test;
+          } else {
+            if (curLine) lines.push(curLine);
+            curLine = w;
+          }
+        }
+        if (curLine) lines.push(curLine);
+        const displayLines = lines.slice(0, 2);
+        const lineH = 19;
+        const bannerH = displayLines.length * lineH + 16;
+        const bannerW = Math.max(...displayLines.map(l => ctx.measureText(l).width), 160) + 48;
+        const bannerX = (width - bannerW) / 2;
+        const bannerY = height - bannerH - 20;
+
+        // Backdrop rounded pill with soft cyan border
+        const bgGrad = ctx.createLinearGradient(bannerX, bannerY, bannerX, bannerY + bannerH);
+        bgGrad.addColorStop(0, "rgba(8, 14, 28, 0.90)");
+        bgGrad.addColorStop(1, "rgba(15, 23, 42, 0.95)");
+        ctx.fillStyle = bgGrad;
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(bannerX, bannerY, bannerW, bannerH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtitle badge
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "left";
+        ctx.fillText("CC", bannerX + 12, bannerY + 12);
+
+        // Subtitle text lines
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        displayLines.forEach((ln, li) => {
+          ctx.fillText(ln, width / 2, bannerY + 18 + li * lineH);
+        });
+
+        ctx.restore();
+      }
+    }
+
+  }, [videoScript, totalDuration, pipelineResponse, showSubtitles, isRecording]);
 
   // Main 60FPS Animation Loop
   useEffect(() => {
@@ -990,19 +1889,65 @@ export default function WordProblemVideoPlayer({
     };
   }, [totalDuration, renderFrame, stopSpeech]);
 
-  // Handle Video Recording & Export (MediaRecorder)
+  // Handle Video Recording & Export with Voice Audio and Burned-in Captions (MediaRecorder)
   const handleExportWebm = async () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     setIsRecording(true);
     setRecordingProgress(0);
+
+    let audioEl: HTMLAudioElement | null = null;
+    let audioCtx: AudioContext | null = null;
+    let combinedStream: MediaStream = canvas.captureStream(60);
+
+    try {
+      // Fetch server neural voiceover audio track
+      const audioRes = await fetch("/api/word-problem/video/audio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: videoScript.title,
+          scenes: videoScript.scenes
+        })
+      });
+
+      if (audioRes.ok) {
+        const audioData = await audioRes.json();
+        if (audioData.audio_url) {
+          audioEl = new Audio(audioData.audio_url);
+          audioEl.crossOrigin = "anonymous";
+          audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const source = audioCtx.createMediaElementSource(audioEl);
+          const dest = audioCtx.createMediaStreamDestination();
+          source.connect(dest);
+          if (!isMuted) {
+            source.connect(audioCtx.destination);
+          }
+          const audioTracks = dest.stream.getAudioTracks();
+          if (audioTracks.length > 0) {
+            combinedStream = new MediaStream([
+              ...combinedStream.getVideoTracks(),
+              audioTracks[0]
+            ]);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Could not load backend neural voiceover track:", e);
+    }
+
     seekTo(0);
     setIsPlaying(true);
 
     try {
-      const stream = canvas.captureStream(60);
-      const recorder = new MediaRecorder(stream, { mimeType: "video/webm; codecs=vp9" });
+      const mimeType = MediaRecorder.isTypeSupported("video/webm; codecs=vp9,opus")
+        ? "video/webm; codecs=vp9,opus"
+        : (MediaRecorder.isTypeSupported("video/webm; codecs=vp8,opus")
+          ? "video/webm; codecs=vp8,opus"
+          : "video/webm");
+
+      const recorder = new MediaRecorder(combinedStream, { mimeType });
       mediaRecorderRef.current = recorder;
       recordedChunksRef.current = [];
 
@@ -1013,24 +1958,41 @@ export default function WordProblemVideoPlayer({
       };
 
       recorder.onstop = () => {
-        const blob = new Blob(recordedChunksRef.current, { type: "video/webm" });
+        const blob = new Blob(recordedChunksRef.current, { type: mimeType });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `word_problem_explanation_${Date.now()}.webm`;
+        a.download = `${videoScript.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_60fps.webm`;
         a.click();
         URL.revokeObjectURL(url);
         setIsRecording(false);
+        if (audioEl) {
+          audioEl.pause();
+          audioEl = null;
+        }
+        if (audioCtx) {
+          audioCtx.close().catch(() => { });
+          audioCtx = null;
+        }
       };
 
       recorder.start();
+      if (audioEl) {
+        audioEl.currentTime = 0;
+        audioEl.play().catch(() => { });
+      } else {
+        speakCurrentScene(videoScript.scenes[0]);
+      }
 
       // Monitor recording progress
       const checkInterval = setInterval(() => {
         if (currentTimeRef.current >= totalDuration - 0.2) {
           clearInterval(checkInterval);
-          recorder.stop();
+          if (recorder.state === "recording") {
+            recorder.stop();
+          }
           setIsPlaying(false);
+          stopSpeech();
         } else {
           setRecordingProgress(Math.round((currentTimeRef.current / totalDuration) * 100));
         }
@@ -1039,6 +2001,49 @@ export default function WordProblemVideoPlayer({
     } catch (err) {
       console.error("Recording error:", err);
       setIsRecording(false);
+      if (audioEl) audioEl.pause();
+      if (audioCtx) audioCtx.close().catch(() => { });
+    }
+  };
+
+  // Handle High-Production Studio MP4 Export (Manim with LaTeX math, neural voiceover, and captions)
+  const handleExportStudioManim = async () => {
+    setIsManimRendering(true);
+    setManimStatusMsg("Compiling 60FPS Video with Neural Voiceover & LaTeX...");
+    try {
+      const res = await fetch("/api/word-problem/video/render-manim", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: videoScript.title,
+          scenes: videoScript.scenes
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || "Server failed to render Studio Manim video.");
+      }
+
+      const data = await res.json();
+      setManimStatusMsg("Downloading Studio MP4...");
+
+      const vRes = await fetch(data.video_url);
+      const blob = await vRes.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${videoScript.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_studio_1080p.mp4`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setManimStatusMsg("Studio MP4 Export Complete!");
+      setTimeout(() => setManimStatusMsg(""), 4000);
+    } catch (err: any) {
+      console.error("Manim studio export error:", err);
+      setManimStatusMsg(err.message || "Failed to render Studio MP4.");
+      setTimeout(() => setManimStatusMsg(""), 5000);
+    } finally {
+      setIsManimRendering(false);
     }
   };
 
@@ -1081,11 +2086,10 @@ export default function WordProblemVideoPlayer({
             <button
               key={sc.scene_id}
               onClick={() => seekTo(sc.start_time_sec)}
-              className={`px-3 py-1 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                currentScene.scene_id === sc.scene_id
+              className={`px-3 py-1 rounded-xl text-xs font-mono font-medium transition-all cursor-pointer flex items-center gap-1.5 ${currentScene.scene_id === sc.scene_id
                   ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/30 border border-indigo-400/40"
                   : "bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5"
-              }`}
+                }`}
             >
               <span>{idx + 1}.</span>
               <span>{sc.scene_id === "situation" ? "Situation" : sc.scene_id === "model_setup" ? "Equation" : sc.scene_id === "solving" ? "Solving" : "Conclusion"}</span>
@@ -1145,12 +2149,11 @@ export default function WordProblemVideoPlayer({
           </div>
         )}
 
-        {/* Real-time Subtitles Banner Overlay (Bottom Center) */}
-        {showSubtitles && activeSubtitle && (
-          <div className="absolute bottom-6 inset-x-8 max-w-2xl mx-auto z-10 text-center pointer-events-none">
-            <div className="inline-block px-5 py-2.5 rounded-2xl bg-black/85 border border-white/15 text-white text-xs sm:text-sm font-sans font-medium tracking-wide shadow-2xl backdrop-blur-md animate-fade-in">
-              {activeSubtitle}
-            </div>
+        {/* Studio Export Notification Toast */}
+        {manimStatusMsg && (
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-30 px-5 py-2.5 rounded-2xl bg-indigo-950/95 border border-indigo-400/50 text-indigo-100 text-xs font-mono shadow-2xl backdrop-blur-md flex items-center gap-2.5 animate-fade-in pointer-events-none">
+            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping" />
+            <span className="font-semibold">{manimStatusMsg}</span>
           </div>
         )}
       </div>
@@ -1258,9 +2261,8 @@ export default function WordProblemVideoPlayer({
                 if (!isMuted) stopSpeech();
                 else speakCurrentScene(currentScene);
               }}
-              className={`p-2 rounded-xl transition-all cursor-pointer ${
-                isMuted ? "bg-red-500/20 text-red-400 border border-red-500/30" : "bg-white/10 hover:bg-white/20 text-white"
-              }`}
+              className={`p-2 rounded-xl transition-all cursor-pointer ${isMuted ? "bg-red-500/20 text-red-400 border border-red-500/30" : "bg-white/10 hover:bg-white/20 text-white"
+                }`}
               title={isMuted ? "Unmute Voice Narration" : "Mute Voice Narration"}
             >
               {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -1269,9 +2271,8 @@ export default function WordProblemVideoPlayer({
             {/* Subtitles CC Toggle */}
             <button
               onClick={() => setShowSubtitles(!showSubtitles)}
-              className={`p-2 rounded-xl transition-all cursor-pointer ${
-                showSubtitles ? "bg-indigo-600 text-white" : "bg-white/10 text-slate-400"
-              }`}
+              className={`p-2 rounded-xl transition-all cursor-pointer ${showSubtitles ? "bg-indigo-600 text-white" : "bg-white/10 text-slate-400"
+                }`}
               title="Toggle Subtitles / Captions"
             >
               <Subtitles className="w-4 h-4" />
@@ -1280,12 +2281,27 @@ export default function WordProblemVideoPlayer({
             {/* Export WebM Video Button */}
             <button
               onClick={handleExportWebm}
-              disabled={isRecording}
+              disabled={isRecording || isManimRendering}
               className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] font-mono flex items-center gap-1.5 shadow-lg transition-all cursor-pointer disabled:opacity-50"
-              title="Export 60FPS Video File (.webm)"
+              title="Export 60FPS Video File with Voice & Captions (.webm)"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{isRecording ? `Recording (${recordingProgress}%)` : "Export Video"}</span>
+              <span>{isRecording ? `Recording (${recordingProgress}%)` : "Export WebM"}</span>
+            </button>
+
+            {/* Export Studio MP4 (LaTeX & Neural Voice) */}
+            <button
+              onClick={handleExportStudioManim}
+              disabled={isManimRendering || isRecording}
+              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-[11px] font-mono flex items-center gap-1.5 shadow-lg transition-all cursor-pointer disabled:opacity-50"
+              title="Export High-Definition 1080p Studio MP4 with LaTeX & Neural Voiceover"
+            >
+              {isManimRendering ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              )}
+              <span>{isManimRendering ? "Rendering MP4..." : "Export Studio MP4"}</span>
             </button>
 
             {/* Fullscreen Button */}

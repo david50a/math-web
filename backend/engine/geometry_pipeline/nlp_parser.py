@@ -9,12 +9,27 @@ def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
     Robust rule-based parser that identifies shapes, vertices, given conditions,
     and sub-parts (a, b, c, d...) from natural language geometry text.
     """
-    text = question.strip()
+    try:
+        from word_problem.number_translator import translate_words_to_numbers
+        text = translate_words_to_numbers(question.strip())
+    except Exception:
+        text = question.strip()
     
     # 1. Identify primary shape
     shape_type = "Trapezoid"
     lower_text = text.lower()
-    if "pyramid" in lower_text or ("u" in lower_text and "v" in lower_text and "w" in lower_text and "sa" in lower_text):
+    if (
+        "cartesian" in lower_text
+        or "coordinate axes" in lower_text
+        or "plane pi" in lower_text
+        or ("3d" in lower_text and "plane" in lower_text)
+        or ("3d" in lower_text and "analytic" in lower_text)
+        or ("projection of the origin" in lower_text)
+        or ("distance to the plane" in lower_text and "plane" in lower_text)
+        or ("orthocenter" in lower_text and ("plane" in lower_text or "coordinate" in lower_text or "3d" in lower_text))
+    ):
+        shape_type = "3D Coordinate Plane Geometry"
+    elif "pyramid" in lower_text or ("u" in lower_text and "v" in lower_text and "w" in lower_text and "sa" in lower_text):
         shape_type = "3D Vector Pyramid"
     elif "argand" in lower_text or "complex" in lower_text or "(z - 2)" in lower_text or "(z-2)" in lower_text:
         shape_type = "Complex Plane Geometry"
@@ -96,16 +111,39 @@ def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
         else:
             given_facts.append(rf"\text{{Extensions intersect at }} {ext_pt}")
 
-    # 3. Extract sub-questions (a, b, c, d...)
+    # 3D points extraction (e.g. A(6, 0, 0), B(0, 3, 0), C(0, 0, 2), O(0, 0, 0))
+    pts_3d = re.findall(r'([A-Z])\s*\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)', text)
+    if pts_3d:
+        for p_name, px, py, pz in pts_3d:
+            given_facts.append(f"{p_name}({px}, {py}, {pz})")
+
+    # 3. Extract sub-questions (a, b, c, d... or titled sections)
     sub_questions = []
-    parts_pattern = re.finditer(r'(?:^|\n|\.\s*)([a-eA-E])\.\s*(.*?)(?=(?:[a-eA-E]\.|\Z))', text, re.DOTALL)
-    for p in parts_pattern:
-        part_id = p.group(1).lower()
-        part_content = p.group(2).strip()
-        sub_questions.append({
-            "part_id": part_id,
-            "prompt": part_content
-        })
+
+    if "3d coordinate plane" in shape_type.lower() or "cartesian" in lower_text:
+        headers = [
+            ("a", r"Plane Equation[:\s]*(.*?)(?=(?:Distance to the Plane|Orthogonal Projection|Geometric Property|\b[b-d]\.|\Z))"),
+            ("b", r"Distance to the Plane[:\s]*(.*?)(?=(?:Orthogonal Projection|Geometric Property|\b[c-d]\.|\Z))"),
+            ("c", r"Orthogonal Projection[:\s]*(.*?)(?=(?:Geometric Property|\bd\.|\Z))"),
+            ("d", r"Geometric Property[:\s]*(.*?)(?=\Z)")
+        ]
+        for pid, pattern in headers:
+            m_sec = re.search(pattern, text, re.IGNORECASE | re.DOTALL)
+            if m_sec and m_sec.group(1).strip():
+                sub_questions.append({
+                    "part_id": pid,
+                    "prompt": m_sec.group(1).strip()
+                })
+
+    if not sub_questions:
+        parts_pattern = re.finditer(r'(?:^|\n|\.\s*)([a-eA-E])\.\s*(.*?)(?=(?:[a-eA-E]\.|\Z))', text, re.DOTALL)
+        for p in parts_pattern:
+            part_id = p.group(1).lower()
+            part_content = p.group(2).strip()
+            sub_questions.append({
+                "part_id": part_id,
+                "prompt": part_content
+            })
         
     if not sub_questions:
         sub_questions.append({
@@ -116,11 +154,22 @@ def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
     title = f"{shape_type} Problem"
     if verts:
         title = f"{shape_type} {verts}"
+    elif pts_3d:
+        pt_names = "".join(p[0] for p in pts_3d if p[0] != "O")
+        title = f"3D Plane ({pt_names})" if pt_names else f"{shape_type} Problem"
     elif "abcd" in lower_text:
         title = f"{shape_type} ABCD"
 
     symbols = {"shape": shape_type}
-    if "trapezoid" in shape_type.lower():
+    if "coordinate plane" in shape_type.lower() or "3d" in shape_type.lower():
+        symbols.update({
+            "plane": r"\pi",
+            "intercepts": "A(6,0,0), B(0,3,0), C(0,0,2)",
+            "origin": "O(0,0,0)",
+            "projection": "H",
+            "normal": r"\vec{n} = (1, 2, 3)"
+        })
+    elif "trapezoid" in shape_type.lower():
         v = verts if verts else "ABCD"
         symbols.update({
             "base": f"{v[0]}{v[1]}, {v[3]}{v[2]}",

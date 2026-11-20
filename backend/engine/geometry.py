@@ -606,6 +606,136 @@ def pythagorean(a: Optional[float] = None, b: Optional[float] = None, c: Optiona
         
     raise ValueError("Provide exactly two of {a, b, c} to solve Pythagorean theorem")
 
+def solve_right_triangle_trig(
+    angle_deg: float,
+    known_side_val: float,
+    side_type: str = "adjacent",  # "adjacent" (e.g. base distance), "opposite" (e.g. height), "hypotenuse" (e.g. ladder)
+    angle_ref: str = "ground"      # "ground" or "wall"
+) -> Tuple[Dict[str, float], List[MathStep]]:
+    """
+    Solves a right-angled triangle given an acute angle and one side length.
+    Handles real-world problems like ladders against walls, angles of elevation/depression.
+    Returns:
+    - metrics: {"height": h, "base": d, "hypotenuse": L, "area": A, "angle_ground": theta_g, "angle_wall": theta_w}
+    - steps: List[MathStep]
+    """
+    steps = []
+    
+    # Normalize angle reference to ground
+    if angle_ref == "wall":
+        theta_g = 90.0 - angle_deg
+        theta_w = angle_deg
+        steps.append(MathStep(
+            description=f"Convert angle with wall ({fmt_num(angle_deg)}°) to ground angle: θ = 90° - {fmt_num(angle_deg)}° = {fmt_num(theta_g)}°",
+            latex=rf"\theta_{{\text{{ground}}}} = 90^\circ - {fmt_num(angle_deg)}^\circ = {fmt_num(theta_g)}^\circ",
+            type="geometry"
+        ))
+    else:
+        theta_g = angle_deg
+        theta_w = 90.0 - angle_deg
+        
+    rad = math.radians(theta_g)
+    
+    if side_type == "adjacent":
+        # Base d is known (e.g. base of ladder is d away from wall)
+        d = float(known_side_val)
+        h = d * math.tan(rad)
+        L = d / math.cos(rad)
+        
+        tri_shape = {"type": "polygon", "points": [[0, 0], [d, 0], [0, h]], "color": "BLUE"}
+        steps.append(MathStep(
+            description=f"Identify right triangle: horizontal base d = {fmt_num(d)}, ground angle θ = {fmt_num(theta_g)}°",
+            latex=rf"d = {fmt_num(d)}, \quad \theta = {fmt_num(theta_g)}^\circ",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+        steps.append(MathStep(
+            description="Calculate vertical height h using tangent ratio: h = d * tan(θ)",
+            latex=rf"\tan(\theta) = \frac{{\text{{opposite}}}}{{\text{{adjacent}}}} = \frac{{h}}{{d}} \implies h = {fmt_num(d)} \cdot \tan({fmt_num(theta_g)}^\circ) = {h:.4f}",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+        steps.append(MathStep(
+            description="Calculate ladder length / hypotenuse L using cosine ratio: L = d / cos(θ)",
+            latex=rf"\cos(\theta) = \frac{{d}}{{L}} \implies L = \frac{{{fmt_num(d)}}}{{\cos({fmt_num(theta_g)}^\circ)}} = {L:.4f}",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+    elif side_type == "hypotenuse":
+        # Hypotenuse L is known (e.g. ladder length L)
+        L = float(known_side_val)
+        h = L * math.sin(rad)
+        d = L * math.cos(rad)
+        
+        tri_shape = {"type": "polygon", "points": [[0, 0], [d, 0], [0, h]], "color": "BLUE"}
+        steps.append(MathStep(
+            description=f"Identify right triangle: hypotenuse L = {fmt_num(L)}, ground angle θ = {fmt_num(theta_g)}°",
+            latex=rf"L = {fmt_num(L)}, \quad \theta = {fmt_num(theta_g)}^\circ",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+        steps.append(MathStep(
+            description="Calculate vertical height h using sine projection: h = L * sin(θ)",
+            latex=rf"h = L \cdot \sin(\theta) = {fmt_num(L)} \cdot \sin({fmt_num(theta_g)}^\circ) = {h:.4f}",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+        steps.append(MathStep(
+            description="Calculate horizontal base distance d using cosine projection: d = L * cos(θ)",
+            latex=rf"d = L \cdot \cos(\theta) = {fmt_num(L)} \cdot \cos({fmt_num(theta_g)}^\circ) = {d:.4f}",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+    else:  # "opposite" (height h is known)
+        h = float(known_side_val)
+        d = h / math.tan(rad)
+        L = h / math.sin(rad)
+        
+        tri_shape = {"type": "polygon", "points": [[0, 0], [d, 0], [0, h]], "color": "BLUE"}
+        steps.append(MathStep(
+            description=f"Identify right triangle: vertical height h = {fmt_num(h)}, ground angle θ = {fmt_num(theta_g)}°",
+            latex=rf"h = {fmt_num(h)}, \quad \theta = {fmt_num(theta_g)}^\circ",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+        steps.append(MathStep(
+            description="Calculate horizontal base distance d using tangent ratio: d = h / tan(θ)",
+            latex=rf"d = \frac{{h}}{{\tan(\theta)}} = \frac{{{fmt_num(h)}}}{{\tan({fmt_num(theta_g)}^\circ)}} = {d:.4f}",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+        steps.append(MathStep(
+            description="Calculate ladder length / hypotenuse L using sine ratio: L = h / sin(θ)",
+            latex=rf"L = \frac{{h}}{{\sin(\theta)}} = \frac{{{fmt_num(h)}}}{{\sin({fmt_num(theta_g)}^\circ)}} = {L:.4f}",
+            type="geometry",
+            data={"shapes": [tri_shape]}
+        ))
+
+    area = 0.5 * d * h
+    steps.append(MathStep(
+        description="Calculate right triangle area: A = 0.5 * base * height",
+        latex=rf"A = \frac{{1}}{{2}} d \cdot h = \frac{{1}}{{2}} ({d:.4f}) ({h:.4f}) = {area:.4f}",
+        type="geometry"
+    ))
+    
+    result = {
+        "height": round(h, 4),
+        "base": round(d, 4),
+        "hypotenuse": round(L, 4),
+        "area": round(area, 4),
+        "h": round(h, 4),
+        "d": round(d, 4),
+        "b": round(h, 4),
+        "a": round(d, 4),
+        "c": round(L, 4),
+        "L": round(L, 4),
+        "A": round(area, 4),
+        "theta": theta_g,
+        "angle_ground": theta_g,
+        "angle_wall": theta_w
+    }
+    return result, steps
+
 def triangle_solve(a: float, b: float, c: float) -> Tuple[Dict[str, Any], List[MathStep]]:
     """Solve triangle given 3 side lengths (Heron's formula, angles via Law of Cosines)."""
     if a + b <= c or a + c <= b or b + c <= a:
@@ -1208,6 +1338,48 @@ def solve_triangle_properties(
             steps.append(MathStep(
                 "Legs from sine and cosine projection",
                 rf"a = c \sin(A) = {fmt_num(a)}, \quad b = c \cos(A) = {fmt_num(b)}",
+                "geometry"
+            ))
+        elif b is not None and A is not None and c is None:
+            B = 90.0 - A
+            a = b * math.tan(deg2rad(A))
+            c = b / math.cos(deg2rad(A))
+            steps.append(MathStep(
+                "Angle Sum Theorem: B = 90° - A",
+                rf"B = 90^\circ - {fmt_num(A)}^\circ = {B:.2f}^\circ",
+                "geometry"
+            ))
+            steps.append(MathStep(
+                "Solve opposite leg a and hypotenuse c via trigonometry",
+                rf"a = b \tan(A) = {fmt_num(a)}, \quad c = \frac{{b}}{{\cos(A)}} = {fmt_num(c)}",
+                "geometry"
+            ))
+        elif a is not None and B is not None and c is None:
+            A = 90.0 - B
+            b = a * math.tan(deg2rad(B))
+            c = a / math.cos(deg2rad(B))
+            steps.append(MathStep(
+                "Angle Sum Theorem: A = 90° - B",
+                rf"A = 90^\circ - {fmt_num(B)}^\circ = {A:.2f}^\circ",
+                "geometry"
+            ))
+            steps.append(MathStep(
+                "Solve opposite leg b and hypotenuse c via trigonometry",
+                rf"b = a \tan(B) = {fmt_num(b)}, \quad c = \frac{{a}}{{\cos(B)}} = {fmt_num(c)}",
+                "geometry"
+            ))
+        elif c is not None and B is not None and b is None:
+            A = 90.0 - B
+            b = c * math.sin(deg2rad(B))
+            a = c * math.cos(deg2rad(B))
+            steps.append(MathStep(
+                "Angle Sum Theorem: A = 90° - B",
+                rf"A = 90^\circ - {fmt_num(B)}^\circ = {A:.2f}^\circ",
+                "geometry"
+            ))
+            steps.append(MathStep(
+                "Legs from sine and cosine projection",
+                rf"b = c \sin(B) = {fmt_num(b)}, \quad a = c \cos(B) = {fmt_num(a)}",
                 "geometry"
             ))
 

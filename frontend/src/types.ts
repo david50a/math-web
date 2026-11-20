@@ -205,7 +205,7 @@ export interface VideoScene {
   duration_sec: number;
   narration: string;
   subtitles: SubtitleItem[];
-  visual_type: "motion_race" | "geometry_pythagorean" | "geometry_rectangle" | "work_rate" | "linear_balance" | "generic" | string;
+  visual_type: "motion_race" | "motion_convergence" | "geometry_pythagorean" | "geometry_rectangle" | "work_rate" | "linear_balance" | "extremum_graph" | "mixture_beakers" | "age_timeline" | "generic" | string;
   visual_params: Record<string, any>;
   latex_callout?: string | null;
   step_details?: Array<{ latex: string; rule: string }>;
@@ -657,6 +657,12 @@ export interface VectorSolveResult {
   cross_vector?: VectorDetails;
   projection_vector?: VectorDetails;
   rejection_vector?: VectorDetails;
+  scaled_u?: VectorDetails;
+  scaled_v?: VectorDetails;
+  scalar_c?: number;
+  scalar_d?: number;
+  expression?: string;
+  is_linearly_independent?: boolean;
   dot_product?: number;
   angle_deg?: number;
   angle_rad?: number;
@@ -682,6 +688,8 @@ export interface VectorPreset {
   v?: string;
   w?: string;
   scalar_c?: number;
+  scalar_d?: number;
+  expression?: string;
 }
 
 export interface PaymentInvoice {

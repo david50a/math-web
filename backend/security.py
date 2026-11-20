@@ -22,7 +22,7 @@ MAX_EQUATION_LENGTH = 2000
 MAX_TEXT_PAYLOAD_LENGTH = 50000
 MAX_IMAGE_BASE64_BYTES = 15 * 1024 * 1024  # 15 MB
 
-ALLOWED_MEDIA_EXTENSIONS = {".mp4", ".png", ".jpg", ".jpeg", ".svg", ".webm", ".gif"}
+ALLOWED_MEDIA_EXTENSIONS = {".mp4", ".png", ".jpg", ".jpeg", ".svg", ".webm", ".gif", ".mp3", ".wav", ".srt"}
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 AUDIT_LOG_PATH = os.path.join(BASE_DIR, "security_audit.log")

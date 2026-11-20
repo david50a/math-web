@@ -4,7 +4,9 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import http from "http";
-import { spawn } from "child_process";
+import https from "https";
+import fs from "fs";
+import { spawn, execSync } from "child_process";
 import net from "net";
 import Tesseract from "tesseract.js";
 
@@ -28,19 +30,25 @@ if (apiKey && apiKey !== "MY_GEMINI_API_KEY") {
 }
 
 const app = express();
-const PORT = 3001;
+const PORT = parseInt(process.env.PORT || "3001", 10);
 
 // Proxy requests to the Python FastAPI backend on port 4000
 const backendProxy = (req: express.Request, res: express.Response) => {
-  const options = {
+  const isBackendHttps = process.env.BACKEND_USE_HTTPS === "true";
+  const proxyModule = isBackendHttps ? https : http;
+  const options: http.RequestOptions = {
     hostname: "127.0.0.1",
     port: 4000,
     path: req.originalUrl,
     method: req.method,
-    headers: req.headers,
+    headers: {
+      ...req.headers,
+      "x-forwarded-proto": req.protocol || "https",
+    },
+    ...(isBackendHttps ? { rejectUnauthorized: false } : {}),
   };
 
-  const proxyReq = http.request(options, (proxyRes) => {
+  const proxyReq = proxyModule.request(options, (proxyRes) => {
     res.writeHead(proxyRes.statusCode || 500, proxyRes.headers);
     proxyRes.pipe(res, { end: true });
   });
@@ -506,7 +514,8 @@ app.post('/api/chat', express.json(), async (req, res) => {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 35000);
-      const backendRes = await fetch("http://127.0.0.1:4000/api/chat", {
+      const backendBaseUrl = process.env.BACKEND_BASE_URL || (process.env.BACKEND_USE_HTTPS === "true" ? "https://127.0.0.1:4000" : "http://127.0.0.1:4000");
+      const backendRes = await fetch(`${backendBaseUrl}/api/chat`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -943,6 +952,68 @@ async function ensureBackendRunning() {
   await new Promise((resolve) => setTimeout(resolve, 2000));
 }
 
+// Helper to locate or auto-generate SSL certificates for HTTPS
+function getSslCredentials(): { cert: Buffer; key: Buffer; certPath: string; keyPath: string } | null {
+  const possiblePaths = [
+    {
+      cert: path.resolve(process.cwd(), "certs/cert.pem"),
+      key: path.resolve(process.cwd(), "certs/key.pem"),
+    },
+    {
+      cert: path.resolve(process.cwd(), "../certs/cert.pem"),
+      key: path.resolve(process.cwd(), "../certs/key.pem"),
+    },
+    {
+      cert: process.env.SSL_CERT_PATH || "",
+      key: process.env.SSL_KEY_PATH || "",
+    },
+  ];
+
+  for (const p of possiblePaths) {
+    if (p.cert && p.key && fs.existsSync(p.cert) && fs.existsSync(p.key)) {
+      try {
+        return {
+          cert: fs.readFileSync(p.cert),
+          key: fs.readFileSync(p.key),
+          certPath: p.cert,
+          keyPath: p.key,
+        };
+      } catch (e) {
+        console.warn("Failed to read SSL files at:", p, e);
+      }
+    }
+  }
+
+  // Attempt auto-generation via scripts/generate_certs.py
+  const scriptCandidates = [
+    path.resolve(process.cwd(), "../scripts/generate_certs.py"),
+    path.resolve(process.cwd(), "scripts/generate_certs.py"),
+  ];
+  for (const script of scriptCandidates) {
+    if (fs.existsSync(script)) {
+      try {
+        console.log("Auto-generating localhost SSL certificates with Python...");
+        const pythonCmd = process.platform === "win32" ? "python" : "python3";
+        execSync(`${pythonCmd} "${script}"`, { stdio: "inherit" });
+        for (const p of possiblePaths) {
+          if (p.cert && p.key && fs.existsSync(p.cert) && fs.existsSync(p.key)) {
+            return {
+              cert: fs.readFileSync(p.cert),
+              key: fs.readFileSync(p.key),
+              certPath: p.cert,
+              keyPath: p.key,
+            };
+          }
+        }
+      } catch (err) {
+        console.warn("Could not auto-generate SSL certs:", err);
+      }
+    }
+  }
+
+  return null;
+}
+
 // Serve frontend assets and listen
 async function startServer() {
   await ensureBackendRunning();
@@ -961,9 +1032,66 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://0.0.0.0:${PORT}`);
-  });
+  const sslCreds = getSslCredentials();
+  const forceHttp = process.env.DISABLE_HTTPS === "true" || process.env.USE_HTTPS === "false";
+
+  if (sslCreds && !forceHttp) {
+    const httpsServer = https.createServer(
+      {
+        key: sslCreds.key,
+        cert: sslCreds.cert,
+      },
+      app
+    );
+
+    // Provide friendly error message when a plain HTTP request hits the HTTPS port
+    httpsServer.on("clientError", (err: any, socket: any) => {
+      if (err.code === "ERR_SSL_HTTP_REQUEST" || err.message?.includes("http request")) {
+        socket.end(
+          "HTTP/1.1 400 Bad Request\r\n" +
+          "Content-Type: text/html; charset=utf-8\r\n" +
+          "Connection: close\r\n\r\n" +
+          "<!DOCTYPE html><html><body style='font-family:sans-serif;padding:2rem;text-align:center;'>" +
+          "<h2>⚠️ HTTPS Connection Required</h2>" +
+          "<p>You attempted to access this secure server via plain HTTP.</p>" +
+          `<p><a href="https://localhost:${PORT}" style="display:inline-block;padding:10px 20px;background:#3b82f6;color:white;text-decoration:none;border-radius:6px;font-weight:bold;">Click here to open https://localhost:${PORT}</a></p>` +
+          "</body></html>"
+        );
+        return;
+      }
+    });
+
+    httpsServer.listen(PORT, "0.0.0.0", () => {
+      console.log(`\n======================================================`);
+      console.log(`  🔒 Axiom Engine HTTPS Server Active:`);
+      console.log(`  > Local:   https://localhost:${PORT}`);
+      console.log(`  > Network: https://0.0.0.0:${PORT}`);
+      console.log(`  > SSL Cert: ${sslCreds.certPath}`);
+      console.log(`======================================================\n`);
+    });
+
+    // Optional HTTP redirect server on port 3000 if available
+    try {
+      const redirectApp = express();
+      redirectApp.use((req, res) => {
+        const host = req.headers.host ? req.headers.host.split(":")[0] : "localhost";
+        res.redirect(301, `https://${host}:${PORT}${req.url}`);
+      });
+      const redirectServer = http.createServer(redirectApp);
+      redirectServer.listen(3000, "0.0.0.0", () => {
+        console.log(`  ↳ HTTP -> HTTPS auto-redirect server active on port 3000\n`);
+      });
+      redirectServer.on("error", () => {
+        // Silently skip if port 3000 is occupied
+      });
+    } catch {
+      // Ignore if redirect server fails to bind
+    }
+  } else {
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`Server running on http://0.0.0.0:${PORT}`);
+    });
+  }
 }
 
 startServer().catch((err) => {

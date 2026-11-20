@@ -1,5 +1,5 @@
 import math
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Tuple
 from .models import (
     DiagramData,
     GeometricPoint,
@@ -130,8 +130,8 @@ def build_right_triangle_diagram(calc_context: Dict[str, Any]) -> DiagramData:
     Constructs accurate SVG primitives for Right Triangle ABC with right angle at C,
     hypotenuse AB, and inscribed circle with radius r = (a + b - c)/2.
     """
-    a_val = calc_context.get("leg_a", 12.0)
-    b_val = calc_context.get("leg_b", 5.0)
+    a_val = max(float(calc_context.get("leg_a", 12.0)), 0.1)
+    b_val = max(float(calc_context.get("leg_b", 5.0)), 0.1)
     c_val = calc_context.get("hypotenuse", 13.0)
     r_val = calc_context.get("inradius", 2.0)
     
@@ -144,7 +144,7 @@ def build_right_triangle_diagram(calc_context: Dict[str, Any]) -> DiagramData:
     leg_ac_px = leg_bc_px * (a_val / b_val)
     # Clamp vertical to fit nicely
     if leg_ac_px > 150.0:
-        scale_ratio = 150.0 / leg_ac_px
+        scale_ratio = 150.0 / leg_ac_px if leg_ac_px > 0 else 1.0
         leg_ac_px = 150.0
         leg_bc_px *= scale_ratio
         
@@ -155,7 +155,7 @@ def build_right_triangle_diagram(calc_context: Dict[str, Any]) -> DiagramData:
     y_A = y_C - leg_ac_px
     
     # Incenter I px: at distance r_px from both AC and BC
-    scale_factor = leg_bc_px / b_val
+    scale_factor = leg_bc_px / b_val if b_val > 0 else 1.0
     r_px = r_val * scale_factor
     x_I = x_C + r_px
     y_I = y_C - r_px
@@ -488,17 +488,155 @@ def build_complex_square_diagram(calc_context: Dict[str, Any]) -> DiagramData:
         ]
     )
 
+def build_3d_plane_diagram(calc_context: Dict[str, Any]) -> DiagramData:
+    """
+    Constructs an accurate 3D axonometric representation of the Cartesian coordinate system,
+    plane Pi cutting axes at A, B, C, origin O, orthogonal projection H, and altitude concurrence at H.
+    """
+    pt_A = calc_context.get("point_A", [6.0, 0.0, 0.0])
+    pt_B = calc_context.get("point_B", [0.0, 3.0, 0.0])
+    pt_C = calc_context.get("point_C", [0.0, 0.0, 2.0])
+    pt_O = calc_context.get("point_O", [0.0, 0.0, 0.0])
+    pt_H = calc_context.get("point_H", [3/7, 6/7, 9/7])
+    plane_eq_str = calc_context.get("plane_eq_str", "x + 2y + 3z - 6")
+    dist_val = calc_context.get("distance", 1.6036)
+    
+    # Axonometric projection center and scales
+    x0, y0 = 100.0, 175.0
+    sx = min(16.0, 85.0 / max(abs(pt_A[0]), 1.0))
+    sy = min(32.0, 95.0 / max(abs(pt_B[1]), 1.0))
+    sz = min(48.0, 95.0 / max(abs(pt_C[2]), 1.0))
+    
+    ang_x = math.radians(30.0)
+    ang_y = math.radians(15.0)
+    
+    def project(p: List[float]) -> Tuple[float, float]:
+        px = x0 - p[0] * sx * math.cos(ang_x) + p[1] * sy * math.cos(ang_y)
+        py = y0 + p[0] * sx * math.sin(ang_x) - p[1] * sy * math.sin(ang_y) - p[2] * sz
+        return round(px, 1), round(py, 1)
+
+    xA, yA = project(pt_A)
+    xB, yB = project(pt_B)
+    xC, yC = project(pt_C)
+    xO, yO = project(pt_O)
+    xH, yH = project(pt_H)
+    
+    # Coordinate Axes Extents
+    x_axis_tip = project([max(pt_A[0] * 1.25, 7.5), 0.0, 0.0])
+    y_axis_tip = project([0.0, max(pt_B[1] * 1.35, 4.0), 0.0])
+    z_axis_tip = project([0.0, 0.0, max(pt_C[2] * 1.45, 3.0)])
+    
+    # Feet of altitudes on the sides of triangle ABC
+    v_BC = [pt_C[i] - pt_B[i] for i in range(3)]
+    bc_sq = sum(v_BC[i]**2 for i in range(3))
+    u_A = sum((pt_A[i] - pt_B[i]) * v_BC[i] for i in range(3)) / bc_sq if bc_sq > 0 else 0.5
+    pt_DA = [pt_B[i] + u_A * v_BC[i] for i in range(3)]
+    xDA, yDA = project(pt_DA)
+    
+    v_AC = [pt_C[i] - pt_A[i] for i in range(3)]
+    ac_sq = sum(v_AC[i]**2 for i in range(3))
+    u_B = sum((pt_B[i] - pt_A[i]) * v_AC[i] for i in range(3)) / ac_sq if ac_sq > 0 else 0.5
+    pt_DB = [pt_A[i] + u_B * v_AC[i] for i in range(3)]
+    xDB, yDB = project(pt_DB)
+
+    v_AB = [pt_B[i] - pt_A[i] for i in range(3)]
+    ab_sq = sum(v_AB[i]**2 for i in range(3))
+    u_C = sum((pt_C[i] - pt_A[i]) * v_AB[i] for i in range(3)) / ab_sq if ab_sq > 0 else 0.5
+    pt_DC = [pt_A[i] + u_C * v_AB[i] for i in range(3)]
+    xDC, yDC = project(pt_DC)
+
+    points = [
+        GeometricPoint(name="O", x=xO, y=yO, label="O (0,0,0)", color="#94a3b8", highlight=False),
+        GeometricPoint(name="A", x=xA, y=yA, label=f"A ({int(pt_A[0])},0,0)", color="#38bdf8", highlight=True),
+        GeometricPoint(name="B", x=xB, y=yB, label=f"B (0,{int(pt_B[1])},0)", color="#38bdf8", highlight=True),
+        GeometricPoint(name="C", x=xC, y=yC, label=f"C (0,0,{int(pt_C[2])})", color="#38bdf8", highlight=True),
+        GeometricPoint(name="H", x=xH, y=yH, label="H (Orthocenter)", color="#f59e0b", highlight=True),
+        GeometricPoint(name="X_axis", x=x_axis_tip[0], y=x_axis_tip[1], label="+X", color="#64748b", highlight=False),
+        GeometricPoint(name="Y_axis", x=y_axis_tip[0], y=y_axis_tip[1], label="+Y", color="#64748b", highlight=False),
+        GeometricPoint(name="Z_axis", x=z_axis_tip[0], y=z_axis_tip[1], label="+Z", color="#64748b", highlight=False),
+        GeometricPoint(name="DA", x=xDA, y=yDA, label="D_A", color="#ec4899", highlight=False),
+        GeometricPoint(name="DB", x=xDB, y=yDB, label="D_B", color="#ec4899", highlight=False),
+        GeometricPoint(name="DC", x=xDC, y=yDC, label="D_C", color="#ec4899", highlight=False)
+    ]
+    
+    segments = [
+        # Axes lines
+        GeometricSegment(start="O", end="X_axis", length_label="X-axis", color="#64748b", stroke_width=1.5),
+        GeometricSegment(start="O", end="Y_axis", length_label="Y-axis", color="#64748b", stroke_width=1.5),
+        GeometricSegment(start="O", end="Z_axis", length_label="Z-axis", color="#64748b", stroke_width=1.5),
+        
+        # Plane Pi boundary (triangle ABC)
+        GeometricSegment(start="A", end="B", length_label="AB", color="#38bdf8", stroke_width=2.5),
+        GeometricSegment(start="B", end="C", length_label="BC", color="#38bdf8", stroke_width=2.5),
+        GeometricSegment(start="C", end="A", length_label="CA", color="#38bdf8", stroke_width=2.5),
+        
+        # Tetrahedron edges from origin
+        GeometricSegment(start="O", end="A", length_label=f"OA = {int(pt_A[0])}", is_dashed=True, color="#475569", stroke_width=1.8),
+        GeometricSegment(start="O", end="B", length_label=f"OB = {int(pt_B[1])}", is_dashed=True, color="#475569", stroke_width=1.8),
+        GeometricSegment(start="O", end="C", length_label=f"OC = {int(pt_C[2])}", is_dashed=True, color="#475569", stroke_width=1.8),
+        
+        # Projection OH from origin to plane Pi
+        GeometricSegment(start="O", end="H", length_label=f"OH (d ≈ {dist_val:.2f})", is_dashed=True, is_construction=True, color="#f59e0b", stroke_width=2.5),
+        
+        # Altitudes intersecting concurrently at H
+        GeometricSegment(start="A", end="DA", length_label="Altitude AH ⊥ BC", is_dashed=True, is_construction=True, color="#ec4899", stroke_width=1.8),
+        GeometricSegment(start="B", end="DB", length_label="Altitude BH ⊥ AC", is_dashed=True, is_construction=True, color="#ec4899", stroke_width=1.8),
+        GeometricSegment(start="C", end="DC", length_label="Altitude CH ⊥ AB", is_dashed=True, is_construction=True, color="#ec4899", stroke_width=1.8)
+    ]
+    
+    polygons = [
+        GeometricPolygon(
+            name="Plane Pi (Triangle ABC)",
+            vertices=["A", "B", "C"],
+            fill_color="rgba(56, 189, 248, 0.14)",
+            stroke_color="#38bdf8"
+        )
+    ]
+    
+    vectors = [
+        GeometricVector(start="O", end="H", label="OH ⊥ Plane Pi", color="#f59e0b", stroke_width=2.6, is_dashed=False),
+        GeometricVector(start="A", end="H", label="AH", color="#ec4899", stroke_width=2.0, is_dashed=True)
+    ]
+    
+    angles = [
+        GeometricAngle(vertex="DA", p1="A", p2="C", label="90°", degrees=90.0, is_right_angle=True, color="#ef4444"),
+        GeometricAngle(vertex="DB", p1="B", p2="C", label="90°", degrees=90.0, is_right_angle=True, color="#ef4444"),
+        GeometricAngle(vertex="DC", p1="C", p2="B", label="90°", degrees=90.0, is_right_angle=True, color="#ef4444")
+    ]
+    
+    annotations = [
+        f"Plane Pi: {plane_eq_str} = 0",
+        f"Shortest Distance d(O, Pi) = {dist_val:.4f}",
+        f"Orthogonal Projection: H = {calc_context.get('point_H_exact', '(3/7, 6/7, 9/7)')}",
+        "Theorem: In tri-rectangular tetrahedron OABC, projection H is the Orthocenter of △ABC",
+        "Orthogonality: vecOH · vecBC = 0, vecOH · vecAC = 0, vecOH · vecAB = 0"
+    ]
+    
+    return DiagramData(
+        title="3D Coordinate Plane Pi with Intercepts A, B, C and Orthocenter H",
+        viewbox={"min_x": 0.0, "min_y": 25.0, "width": 250.0, "height": 220.0},
+        points=points,
+        segments=segments,
+        polygons=polygons,
+        circles=[],
+        angles=angles,
+        vectors=vectors,
+        annotations=annotations
+    )
+
 def build_diagram_for_problem(model: Any, calc_context: Dict[str, Any]) -> DiagramData:
     """
     Dispatches to appropriate diagram builder according to calc_context['shape_type'].
     """
     shape_type = calc_context.get("shape_type", "").lower()
     
-    if "right_triangle" in shape_type or "hypotenuse" in shape_type:
+    if "3d_cartesian_plane" in shape_type or "coordinate_plane" in shape_type or "orthocenter" in shape_type:
+        return build_3d_plane_diagram(calc_context)
+    elif "right_triangle" in shape_type or "hypotenuse" in shape_type:
         return build_right_triangle_diagram(calc_context)
     elif "cyclic_quadrilateral" in shape_type or "circle" in shape_type:
         return build_cyclic_quad_diagram(calc_context)
-    elif "pyramid" in shape_type or "vector" in shape_type:
+    elif "pyramid" in shape_type:
         return build_pyramid_vector_diagram(calc_context)
     elif "complex" in shape_type or "square" in shape_type:
         return build_complex_square_diagram(calc_context)
@@ -508,6 +646,8 @@ def build_diagram_for_problem(model: Any, calc_context: Dict[str, Any]) -> Diagr
     # Check problem model text if shape_type was not set
     if hasattr(model, "raw_question"):
         q = model.raw_question.lower()
+        if "cartesian" in q or "plane pi" in q or ("plane" in q and ("intercept" in q or "axes" in q)) or "orthocenter" in q:
+            return build_3d_plane_diagram(calc_context)
         if "pyramid" in q or "vector" in q:
             return build_pyramid_vector_diagram(calc_context)
         if "complex" in q or "argand" in q or "(z - 2)" in q:

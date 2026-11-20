@@ -74,6 +74,49 @@ def parse_vector(expr_str: str) -> List[float]:
 
     raise ValueError(f"Could not parse vector expression: '{expr_str}'. Example formats: '[1, 2, 3]', '(2, -1)', or '2i - 3j + 4k'.")
 
+def parse_linear_combination_expr(expr: str) -> Tuple[float, float, float, str]:
+    """
+    Parses vector linear combination expressions like:
+    - 'w = 2u - v' -> (2.0, -1.0, 0.0, 'w')
+    - '2u - v' -> (2.0, -1.0, 0.0, 'w')
+    - 'w = 3u + 2v - 4w' -> (3.0, 2.0, -4.0, 'w')
+    - 'r = -u + 2v' -> (-1.0, 2.0, 0.0, 'r')
+    """
+    s = expr.strip()
+    target_var = 'w'
+    if '=' in s:
+        lhs, rhs = s.split('=', 1)
+        lhs_clean = re.sub(r'\\vec\{([a-zA-Z])\}', r'\1', lhs)
+        lhs_clean = re.sub(r'\\vec\s*([a-zA-Z])', r'\1', lhs_clean)
+        target_var = re.sub(r'[^a-zA-Z]', '', lhs_clean) or 'w'
+        s = rhs.strip()
+
+    # Normalize LaTeX \vec{u} -> u
+    s_norm = re.sub(r'\\vec\{([a-zA-Z])\}', r'\1', s)
+    s_norm = re.sub(r'\\vec\s*([a-zA-Z])', r'\1', s_norm)
+
+    def extract_symbol_coeff(sym: str, text: str) -> float:
+        pattern = rf'([+-]?\s*\d*\.?\d*)\s*\*?\s*{sym}(?![a-zA-Z])'
+        m = re.search(pattern, text, re.IGNORECASE)
+        if not m:
+            return 0.0
+        val_str = m.group(1).replace(' ', '')
+        if not val_str or val_str == '+':
+            return 1.0
+        if val_str == '-':
+            return -1.0
+        return float(val_str)
+
+    cu = extract_symbol_coeff('u', s_norm)
+    cv = extract_symbol_coeff('v', s_norm)
+    cw = extract_symbol_coeff('w', s_norm)
+
+    # Defaults if neither was explicitly matched
+    if cu == 0.0 and cv == 0.0 and cw == 0.0:
+        cu, cv = 2.0, -1.0
+
+    return cu, cv, cw, target_var
+
 def vector_to_latex(v: List[float], label: str = "v") -> str:
     """Formats vector as LaTeX column vector or component bracket."""
     if len(v) == 2:
@@ -123,11 +166,13 @@ def solve_vector_operation(
     u_str: str,
     v_str: Optional[str] = None,
     w_str: Optional[str] = None,
-    scalar_c: Optional[float] = None
+    scalar_c: Optional[float] = None,
+    scalar_d: Optional[float] = None,
+    expression: Optional[str] = None
 ) -> Dict[str, Any]:
     """
     Executes and generates full mathematical step-by-step proofs for vector operations.
-    op in: 'details', 'add', 'subtract', 'scale', 'dot', 'angle', 'projection', 'cross', 'triple_product', 'plane_equation'
+    op in: 'details', 'add', 'subtract', 'linear_combination', 'scale', 'dot', 'angle', 'projection', 'cross', 'triple_product', 'plane_equation'
     """
     steps = []
     
@@ -265,6 +310,121 @@ def solve_vector_operation(
             "result": res_det,
             "steps": steps,
             "vectors": [u_det, v_det, res_det]
+        }
+
+    # 5. Linear Combination: w = c1*u + c2*v (e.g. w = 2u - v)
+    if op in ['linear_combination', 'combination', 'lin_comb']:
+        c1 = 2.0
+        c2 = -1.0
+        c3 = 0.0
+        target_name = "w"
+        if expression and expression.strip():
+            parsed_c1, parsed_c2, parsed_c3, parsed_tgt = parse_linear_combination_expr(expression)
+            c1 = parsed_c1
+            c2 = parsed_c2
+            c3 = parsed_c3
+            target_name = parsed_tgt
+        else:
+            if scalar_c is not None:
+                c1 = float(scalar_c)
+            if scalar_d is not None:
+                c2 = float(scalar_d)
+
+        w = parse_vector(w_str) if (w_str and c3 != 0.0) else None
+
+        scaled_u = [c1 * u[i] for i in range(dim)]
+        scaled_v = [c2 * v[i] for i in range(dim)]
+        scaled_w = [c3 * w[i] for i in range(dim)] if w else [0.0] * dim
+
+        res = [scaled_u[i] + scaled_v[i] + scaled_w[i] for i in range(dim)]
+
+        c1_str = fmt_v(c1)
+        c2_str = fmt_v(c2)
+        c1_prefix = "" if abs(c1 - 1.0) < 1e-9 else ("-" if abs(c1 + 1.0) < 1e-9 else c1_str)
+        c2_prefix = "" if abs(abs(c2) - 1.0) < 1e-9 else fmt_v(abs(c2))
+        op_sign = "-" if c2 < 0 else "+"
+
+        expr_latex = f"\\vec{{{target_name}}} = {c1_prefix}\\vec{{u}} {op_sign} {c2_prefix}\\vec{{v}}"
+
+        scaled_u_det = get_vector_details(scaled_u, f"{c1_prefix}\\vec{{u}}")
+        scaled_v_det = get_vector_details(scaled_v, f"{op_sign}{c2_prefix}\\vec{{v}}")
+        res_det = get_vector_details(res, f"\\vec{{{target_name}}}")
+
+        # Check linear independence of basis u and v
+        if dim == 2:
+            det_val = u[0] * v[1] - u[1] * v[0]
+            is_independent = abs(det_val) > 1e-7
+        else:
+            cx = u[1]*v[2] - u[2]*v[1]
+            cy = u[2]*v[0] - u[0]*v[2]
+            cz = u[0]*v[1] - u[1]*v[0]
+            det_val = math.sqrt(cx**2 + cy**2 + cz**2)
+            is_independent = det_val > 1e-7
+
+        steps.append({
+            "stepTitle": f"1. Linear Combination Equation: {expr_latex}",
+            "latex": f"{expr_latex} = {c1_str} {u_det['latex']} {'-' if c2 < 0 else '+'} {fmt_v(abs(c2))} {v_det['latex']}",
+            "description": f"Formulate the linear combination of vectors $\\vec{{u}}$ and $\\vec{{v}}$ with scalar weights $c_1 = {c1_str}$ and $c_2 = {c2_str}$."
+        })
+
+        steps.append({
+            "stepTitle": "2. Component-wise Scalar Multiplication",
+            "latex": (
+                f"{c1_str}\\vec{{u}} = \\begin{{pmatrix}} { ' \\\\ '.join([f'{c1_str} \\cdot ({fmt_v(u[i])})' for i in range(dim)]) } \\end{{pmatrix}} = {scaled_u_det['latex']}, \\quad "
+                f"{c2_str}\\vec{{v}} = \\begin{{pmatrix}} { ' \\\\ '.join([f'{c2_str} \\cdot ({fmt_v(v[i])})' for i in range(dim)]) } \\end{{pmatrix}} = {scaled_v_det['latex']}"
+            ),
+            "description": "Multiply each vector coordinate-by-coordinate by its respective scalar factor."
+        })
+
+        comp_calc = [
+            f"({fmt_v(scaled_u[i])}) + ({fmt_v(scaled_v[i])}) = {fmt_v(res[i])}"
+            for i in range(dim)
+        ]
+        steps.append({
+            "stepTitle": "3. Vector Addition of Scaled Components",
+            "latex": f"\\vec{{{target_name}}} = {scaled_u_det['latex']} + {scaled_v_det['latex']} = \\begin{{pmatrix}} { ' \\\\ '.join(comp_calc) } \\end{{pmatrix}} = {res_det['latex']}",
+            "description": "Combine the scaled vectors according to standard vector space axioms."
+        })
+
+        steps.append({
+            "stepTitle": f"4. Resultant Vector Metrics (\\|{target_name}\\| and Unit Direction)",
+            "latex": (
+                f"\\|\\vec{{{target_name}}}\\| = \\sqrt{{{ ' + '.join([f'({fmt_v(x)})^2' for x in res]) }}} = \\sqrt{{{fmt_v(res_det['magnitude_squared'])}}} = {fmt_v(res_det['magnitude'])}, \\quad "
+                f"\\hat{{{target_name}}} = {res_det['unit_vector_latex']}"
+            ),
+            "description": f"Calculate the Euclidean norm (length) and unit vector $\\hat{{{target_name}}}$."
+        })
+
+        indep_msg = "Linearly Independent (Spans ℝ²)" if is_independent else "Linearly Dependent (Collinear)"
+        if dim == 3:
+            indep_msg = "Linearly Independent (Spans 2D Subspace in ℝ³)" if is_independent else "Linearly Dependent (Collinear)"
+
+        steps.append({
+            "stepTitle": "5. Vector Space Span & Linear Independence",
+            "latex": (
+                rf"\vec{{{target_name}}} \in \operatorname{{span}}(\vec{{u}}, \vec{{v}}), \quad \det(\vec{{u}}, \vec{{v}}) = {fmt_v(det_val)} \implies \text{{{indep_msg}}}"
+                if dim == 2 else
+                rf"\vec{{{target_name}}} \in \operatorname{{span}}(\vec{{u}}, \vec{{v}}), \quad \|\vec{{u}} \times \vec{{v}}\| = {fmt_v(det_val)} \implies \text{{{indep_msg}}}"
+            ),
+            "description": "Verify whether the generating vectors form a valid coordinate basis."
+        })
+
+        return {
+            "operation": "linear_combination",
+            "dimension": dim,
+            "scalar_c": c1,
+            "scalar_d": c2,
+            "expression": expr_latex,
+            "summary": f"${expr_latex} = {res_det['latex']}$ with magnitude {fmt_v(res_det['magnitude'])}.",
+            "final_answer": f"\\vec{{{target_name}}} = {res_det['latex']}",
+            "primary": u_det,
+            "secondary": v_det,
+            "result": res_det,
+            "scaled_u": scaled_u_det,
+            "scaled_v": scaled_v_det,
+            "is_linearly_independent": is_independent,
+            "steps": steps,
+            "vectors": [u_det, v_det, scaled_u_det, scaled_v_det, res_det]
         }
 
     # 5. Dot Product (Scalar Product): u · v
@@ -524,6 +684,18 @@ def solve_vector_operation(
 def get_vector_presets() -> List[Dict[str, Any]]:
     """Curated presets for high school, 5-unit Bagrut 582, and college linear algebra."""
     return [
+        {
+            "id": "linear_combination_2u_minus_v",
+            "title": "Linear Combination: w = 2u - v",
+            "category": "Vector Operations",
+            "description": "Evaluate the linear combination w = 2u - v for u = [3, 1] and v = [1, 4] with complete scalar dilation and vector difference derivations.",
+            "op": "linear_combination",
+            "u": "[3, 1]",
+            "v": "[1, 4]",
+            "scalar_c": 2.0,
+            "scalar_d": -1.0,
+            "expression": "w = 2u - v"
+        },
         {
             "id": "cross_product_normal",
             "title": "3D Cross Product & Normal Vector",
