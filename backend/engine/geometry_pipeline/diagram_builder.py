@@ -624,10 +624,59 @@ def build_3d_plane_diagram(calc_context: Dict[str, Any]) -> DiagramData:
         annotations=annotations
     )
 
+def build_axiom_geometric_diagram(calc_context: Dict[str, Any]) -> DiagramData:
+    """
+    Builds dynamic diagram for solutions produced by Axiom's Geometric Knowledge System.
+    """
+    solved_segs = calc_context.get("solved_segments", {})
+    solved_angs = calc_context.get("solved_angles", {})
+
+    # Dynamic points for right triangle / geometric shape scaled for 240x240 SVG viewbox
+    points = [
+        GeometricPoint(name="A", x=40.0, y=200.0, label="A", color="#38bdf8", highlight=True),
+        GeometricPoint(name="B", x=180.0, y=200.0, label="B", color="#10b981", highlight=True),
+        GeometricPoint(name="C", x=40.0, y=40.0, label="C", color="#f59e0b", highlight=True),
+    ]
+
+    segments = [
+        GeometricSegment(start="A", end="B", length_label="base", color="#38bdf8", stroke_width=2.5),
+        GeometricSegment(start="A", end="C", length_label="height", color="#f59e0b", stroke_width=2.5),
+        GeometricSegment(start="B", end="C", length_label="hypotenuse", color="#ec4899", stroke_width=2.5),
+    ]
+
+    angles = [
+        GeometricAngle(vertex="A", p1="B", p2="C", label="90°", degrees=90.0, is_right_angle=True, color="#fbbf24"),
+    ]
+
+    for a_id, deg in solved_angs.items():
+        if deg != 90.0:
+            angles.append(GeometricAngle(vertex="B", p1="A", p2="C", label=f"{deg}°", degrees=deg, is_right_angle=False, color="#10b981"))
+
+    polygons = [
+        GeometricPolygon(name="ABC", vertices=["A", "B", "C"], fill_color="rgba(56, 189, 248, 0.08)", stroke_color="#38bdf8")
+    ]
+
+    theorems = calc_context.get("inferred_theorems", [])
+    annotations = [f"Inferred: {', '.join(theorems)}"] if theorems else []
+
+    return DiagramData(
+        title="Axiom Relational Geometric Model",
+        viewbox={"min_x": 0, "min_y": 0, "width": 240, "height": 240},
+        points=points,
+        segments=segments,
+        polygons=polygons,
+        circles=[],
+        angles=angles,
+        annotations=annotations
+    )
+
 def build_diagram_for_problem(model: Any, calc_context: Dict[str, Any]) -> DiagramData:
     """
-    Dispatches to appropriate diagram builder according to calc_context['shape_type'].
+    Dispatches to appropriate diagram builder according to calc_context['shape_type'] or Axiom KB.
     """
+    if calc_context.get("axiom_knowledge_base"):
+        return build_axiom_geometric_diagram(calc_context)
+
     shape_type = calc_context.get("shape_type", "").lower()
     
     if "3d_cartesian_plane" in shape_type or "coordinate_plane" in shape_type or "orthocenter" in shape_type:

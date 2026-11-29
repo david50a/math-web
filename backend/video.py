@@ -2,7 +2,8 @@
 video.py - Manim renderer for the math-solver videos.
 
 Every scene shares the same "chrome": an animated title card that settles into
-a header, a step counter, a progress bar, a caption area and a fade-out outro.
+a header, a step counter pill, a glowing progress bar, a glassmorphic caption
+strip, and a highlighted fade-out outro.
 Public API (unchanged): UniversalMathAnimation, MathStepsScene,
 GeometrySolverScene, WordProblemManimScene, generate_solver_video,
 render_word_problem_manim.
@@ -37,12 +38,14 @@ import numpy as np
 # THEME
 # ══════════════════════════════════════════════════════════════════════════════
 
-B3_BG         = "#0E1117"  # Deep chalkboard charcoal
+B3_BG         = "#0B0F17"  # Deep obsidian chalkboard
+B3_CARD       = "#131A26"  # Translucent card surface
+B3_CARD_EDGE  = "#243044"  # Subtle card border
 B3_BLUE       = "#58C4DD"  # Sky blue
 B3_DARK_BLUE  = "#29ABCA"  # Deep blue accent
 B3_TEAL       = "#5CD0B3"  # Mint teal
 B3_GREEN      = "#83C167"  # Emerald green
-B3_YELLOW     = "#F5D547"  # Notation yellow (softened from pure #FFFF00)
+B3_YELLOW     = "#F5D547"  # Notation yellow
 B3_GOLD       = "#E8C15A"  # Warm gold
 B3_RED        = "#FC6255"  # Coral red
 B3_MAROON     = "#C55F73"  # Rose maroon
@@ -69,8 +72,8 @@ RULE_COLORS = {
 # Layout (frame is 14.22 x 8 units)
 CAPTION_Y   = -3.05            # centre line of the caption strip
 PANEL_X     = 3.85             # centre x of the right-hand panel
-PANEL_W     = 5.6
-PANEL_H     = 2.4
+PANEL_W     = 5.4
+PANEL_H     = 2.3
 AXES_CENTER = np.array([-3.35, -0.05, 0.0])
 
 
@@ -156,7 +159,7 @@ def _mark_math(text: str) -> str:
     toks = text.split()
     flags = [any(c in t for c in "\\^_{}") or bool(_FUNC_TOKEN.match(t)) for t in toks]
     bridged = flags[:]
-    for i in range(1, len(toks)):              # absorb "x", "0", "dx", "=" that belong to a math run
+    for i in range(1, len(toks)):
         prev_is_math = bridged[i - 1]
         if not flags[i] and prev_is_math and _is_mathy_short(toks[i]) and not toks[i - 1].endswith((",", ".", ";", ":")):
             bridged[i] = True
@@ -281,27 +284,67 @@ def _fmt_num(v) -> str:
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# BACKGROUND, TITLE, CAPTION
+# VISUAL POLISH HELPERS: BACKGROUND, CARDS, GLOW, TITLE, CAPTION
 # ══════════════════════════════════════════════════════════════════════════════
 
 def make_3b1b_background(scene: Scene):
-    """Dark chalkboard background with a faint dot lattice."""
+    """Deep obsidian chalkboard with subtle ambient corner glows and dot lattice."""
     scene.camera.background_color = B3_BG
     bg = Rectangle(
         width=config.frame_width + 0.5, height=config.frame_height + 0.5,
         fill_color=B3_BG, fill_opacity=1, stroke_width=0,
     ).set_z_index(-30)
+
+    # Soft radial ambient glows for depth
+    glows = VGroup(
+        Circle(radius=4.8, fill_color=B3_BLUE, fill_opacity=0.035, stroke_width=0).move_to([-5.5, 2.8, 0]),
+        Circle(radius=5.2, fill_color=B3_PURPLE, fill_opacity=0.03, stroke_width=0).move_to([5.8, -2.5, 0]),
+        Circle(radius=3.8, fill_color=B3_TEAL, fill_opacity=0.025, stroke_width=0).move_to([0.0, 0.5, 0]),
+    ).set_z_index(-25)
+
     dots = VGroup(*[
-        Dot(point=[xi, yi, 0], radius=0.015, color=B3_GRID)
-        for xi in np.arange(-7.0, 7.5, 1.5)
-        for yi in np.arange(-4.0, 4.5, 1.5)
+        Dot(point=[xi, yi, 0], radius=0.016, color=B3_GRID, fill_opacity=0.85)
+        for xi in np.arange(-7.0, 7.5, 1.2)
+        for yi in np.arange(-4.0, 4.5, 1.2)
     ]).set_z_index(-20)
-    scene.add(bg, dots)
+
+    scene.add(bg, glows, dots)
     return bg, dots
 
 
+def make_card(content, accent_color=B3_BLUE, pad_x=0.45, pad_y=0.32,
+              min_w=0.0, min_h=0.0, top_accent=True):
+    """Glassmorphic dark card with subtle border and optional colored top accent."""
+    w = max(content.width + 2 * pad_x, min_w)
+    h = max(content.height + 2 * pad_y, min_h)
+    box = RoundedRectangle(
+        corner_radius=0.18, width=w, height=h,
+        fill_color=B3_CARD, fill_opacity=0.86,
+        stroke_color=B3_CARD_EDGE, stroke_width=1.4,
+    )
+    content.move_to(box.get_center())
+    elems = [box]
+    if top_accent:
+        stripe = Line(
+            box.get_corner(UL) + RIGHT * 0.24,
+            box.get_corner(UR) + LEFT * 0.24,
+            stroke_width=2.8, color=accent_color, stroke_opacity=0.85,
+        )
+        elems.append(stripe)
+    elems.append(content)
+    return VGroup(*elems)
+
+
+def add_curve_glow(curve_group: VGroup, color, glow_width=9.5, glow_opacity=0.22):
+    """Return a soft glow duplicate behind a plotted curve VGroup."""
+    glow = curve_group.copy()
+    for sub in glow:
+        sub.set_stroke(color=color, width=glow_width, opacity=glow_opacity)
+    return VGroup(glow, curve_group)
+
+
 def make_3b1b_title(text: str, font_size=32, max_width=None):
-    """Title with an accent underline, auto-shrunk to max_width."""
+    """Title with a gradient accent underline and decorative end-dots."""
     is_tex = ("$" in text or "\\" in text)
     try:
         if is_tex:
@@ -312,19 +355,30 @@ def make_3b1b_title(text: str, font_size=32, max_width=None):
         lbl = T(_strip_tex(text), font_size=font_size, color=B3_WHITE, weight=BOLD)
     if max_width and lbl.width > max_width:
         lbl.scale_to_fit_width(max_width)
-    w = min(max(lbl.width + 0.8, 3.8), config.frame_width - 1.5)
-    ul = Line(LEFT * (w / 2), RIGHT * (w / 2), stroke_width=2.4, color=B3_BLUE).next_to(lbl, DOWN, buff=0.15)
-    return VGroup(lbl, ul)
+    w = min(max(lbl.width + 0.9, 4.0), config.frame_width - 1.5)
+    ul = Line(LEFT * (w / 2), RIGHT * (w / 2), stroke_width=2.6).set_color([B3_BLUE, B3_TEAL, B3_PURPLE])
+    ul.next_to(lbl, DOWN, buff=0.16)
+    d_left = Dot(ul.get_start(), radius=0.032, color=B3_BLUE)
+    d_right = Dot(ul.get_end(), radius=0.032, color=B3_PURPLE)
+    return VGroup(lbl, VGroup(ul, d_left, d_right))
 
 
-def make_3b1b_annotation(text: str, color=B3_GOLD, width=11.8):
-    """Caption strip: accent bar + wrapped text (with real typeset math)."""
-    body = rich_text(text, color=B3_WHITE, font_size=24, width_chars=78)
-    fit(body, width - 0.5, 1.35)
-    bar = Line(UP * (body.height / 2 + 0.08), DOWN * (body.height / 2 + 0.08),
-               stroke_width=4, color=color)
-    group = VGroup(bar, body).arrange(RIGHT, buff=0.28)
-    return group.move_to([0, CAPTION_Y, 0]).set_z_index(10)
+def make_3b1b_annotation(text: str, color=B3_GOLD, width=12.0):
+    """Sleek glassmorphic caption strip: dark pill backdrop + accent bar + wrapped math text."""
+    body = rich_text(text, color=B3_WHITE, font_size=23, width_chars=78)
+    fit(body, width - 0.9, 1.25)
+    bar = Line(UP * (body.height / 2 + 0.06), DOWN * (body.height / 2 + 0.06),
+               stroke_width=4.5, color=color)
+    inner = VGroup(bar, body).arrange(RIGHT, buff=0.28)
+    bg = RoundedRectangle(
+        corner_radius=0.16,
+        width=max(inner.width + 0.65, 5.2),
+        height=max(inner.height + 0.34, 0.72),
+        fill_color=B3_CARD, fill_opacity=0.88,
+        stroke_color=color, stroke_width=1.1, stroke_opacity=0.45,
+    )
+    inner.move_to(bg.get_center())
+    return VGroup(bg, inner).move_to([0, CAPTION_Y, 0]).set_z_index(10)
 
 
 def swap(old, new):
@@ -383,46 +437,71 @@ def build_step_mobject(step: MathStep, color):
 
 
 def rule_badge(rule: str, color):
-    label = T(rule.upper(), font_size=16, color=color)
-    box = RoundedRectangle(corner_radius=0.14, width=label.width + 0.5, height=label.height + 0.3,
-                           stroke_color=color, stroke_width=1.6, fill_opacity=0)
-    return VGroup(box, label.move_to(box))
+    """Tinted pill badge with a glowing indicator dot."""
+    dot = Dot(radius=0.045, color=color)
+    label = T(rule.upper(), font_size=15, color=color, weight=BOLD)
+    inner = VGroup(dot, label).arrange(RIGHT, buff=0.14)
+    box = RoundedRectangle(
+        corner_radius=0.16,
+        width=inner.width + 0.44,
+        height=inner.height + 0.24,
+        stroke_color=color, stroke_width=1.4, stroke_opacity=0.8,
+        fill_color=color, fill_opacity=0.14,
+    )
+    inner.move_to(box)
+    return VGroup(box, inner)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# CHROME: title card -> header, step counter, progress bar, outro
+# CHROME: title card -> header, step counter pill, glowing progress bar, outro
 # ══════════════════════════════════════════════════════════════════════════════
 
 class Chrome:
-    def __init__(self, scene: Scene, title_str: str, total_steps: int):
+    def __init__(self, scene: Scene, title_str: str, total_steps: int, subtitle: str = "STEP-BY-STEP VISUALIZATION"):
         self.scene = scene
         self.title_str = title_str
+        self.subtitle = subtitle
         self.total = max(int(total_steps), 1)
         W = config.frame_width
         self._x0 = -W / 2
         self._W = W
-        self._y = -config.frame_height / 2 + 0.06
-        self.title = make_3b1b_title(title_str, 30, max_width=W - 4.4).to_edge(UP, buff=0.35).set_z_index(10)
+        self._y = -config.frame_height / 2 + 0.08
+        self.title = make_3b1b_title(title_str, 29, max_width=W - 4.8).to_edge(UP, buff=0.32).set_z_index(10)
         self._track = Line([-W / 2, self._y, 0], [W / 2, self._y, 0], stroke_width=4, color=B3_GRID).set_z_index(10)
         self._fill = Line([-W / 2, self._y, 0], [-W / 2 + 0.02, self._y, 0],
-                          stroke_width=4, color=B3_BLUE).set_z_index(11)
+                          stroke_width=4.5, color=B3_BLUE).set_z_index(11)
+        self._head = Dot([-W / 2 + 0.02, self._y, 0], radius=0.055, color=B3_TEAL).set_z_index(12)
         self._counter = None
 
     def play_intro(self):
         s = self.scene
-        big = make_3b1b_title(self.title_str, 54, max_width=self._W - 2.0).move_to(ORIGIN).set_z_index(10)
-        s.play(FadeIn(big[0], shift=UP * 0.25), Create(big[1]), run_time=1.1)
-        s.wait(0.7)
-        s.play(ReplacementTransform(big, self.title), FadeIn(self._track), FadeIn(self._fill), run_time=1.0)
+        big = make_3b1b_title(self.title_str, 52, max_width=self._W - 2.0).move_to(ORIGIN).set_z_index(10)
+        eyebrow = T(self.subtitle, font_size=16, color=B3_TEAL, weight=BOLD).next_to(big, UP, buff=0.35).set_z_index(10)
+        s.play(FadeIn(eyebrow, shift=DOWN * 0.15), FadeIn(big[0], shift=UP * 0.25), Create(big[1]), run_time=1.15)
+        s.wait(0.75)
+        s.play(
+            FadeOut(eyebrow, shift=UP * 0.2),
+            ReplacementTransform(big, self.title),
+            FadeIn(self._track), FadeIn(self._fill), FadeIn(self._head),
+            run_time=1.0,
+        )
 
     def step(self, idx: int):
-        """Animations that move the 'Step i of n' counter and progress bar."""
+        """Animations that move the 'Step i of n' pill and glowing progress bar."""
         idx = max(0, min(idx, self.total - 1))
-        label = T(f"Step {idx + 1} of {self.total}", font_size=18, color=B3_DIM)
-        label.to_corner(UR, buff=0.45).set_z_index(10)
-        end_x = self._x0 + self._W * (idx + 1) / self.total
-        anims = [self._fill.animate.put_start_and_end_on(
-            [self._x0, self._y, 0], [max(end_x, self._x0 + 0.05), self._y, 0])]
+        txt = T(f"STEP {idx + 1} / {self.total}", font_size=15, color=B3_DIM, weight=BOLD)
+        pill = RoundedRectangle(
+            corner_radius=0.14, width=txt.width + 0.36, height=txt.height + 0.22,
+            fill_color=B3_CARD, fill_opacity=0.85, stroke_color=B3_CARD_EDGE, stroke_width=1.2,
+        )
+        txt.move_to(pill)
+        label = VGroup(pill, txt).to_corner(UR, buff=0.38).set_z_index(10)
+
+        end_x = max(self._x0 + self._W * (idx + 1) / self.total, self._x0 + 0.05)
+        anims = [
+            self._fill.animate.put_start_and_end_on([self._x0, self._y, 0], [end_x, self._y, 0]),
+            self._head.animate.move_to([end_x, self._y, 0]),
+        ]
         if self._counter is None:
             anims.append(FadeIn(label))
         else:
@@ -433,11 +512,12 @@ class Chrome:
     def outro(self, focus=None, label="Result", color=B3_GREEN, hold=2.0, exclude=()):
         s = self.scene
         if focus is not None:
-            box = SurroundingRectangle(focus, color=color, buff=0.22, corner_radius=0.12,
-                                       stroke_width=2.5).set_z_index(10)
-            tag = T(label.upper(), font_size=16, color=color).next_to(box, UP, buff=0.12).align_to(box, LEFT)
-            tag.set_z_index(10)
-            s.play(Create(box), FadeIn(tag), run_time=0.9)
+            glow_box = SurroundingRectangle(focus, color=color, buff=0.25, corner_radius=0.16,
+                                            stroke_width=8, stroke_opacity=0.22).set_z_index(9)
+            box = SurroundingRectangle(focus, color=color, buff=0.22, corner_radius=0.14,
+                                       stroke_width=2.6).set_z_index(10)
+            tag = rule_badge(label, color).next_to(box, UP, buff=0.14).align_to(box, LEFT).set_z_index(11)
+            s.play(FadeIn(glow_box), Create(box), FadeIn(tag, shift=DOWN * 0.1), run_time=0.95)
         s.wait(hold)
         for m in s.mobjects:
             m.clear_updaters()
@@ -452,8 +532,9 @@ def _message_card(scene: Scene, headline: str, detail: str = ""):
     grp = VGroup(head)
     if detail:
         grp.add(rich_text(detail, color=B3_DIM, font_size=24, width_chars=70))
-    grp.arrange(DOWN, buff=0.4).move_to(ORIGIN)
-    scene.play(FadeIn(grp, shift=UP * 0.2), run_time=0.8)
+    grp.arrange(DOWN, buff=0.4)
+    card = make_card(grp, accent_color=B3_BLUE, pad_x=0.7, pad_y=0.5).move_to(ORIGIN)
+    scene.play(FadeIn(card, shift=UP * 0.2), run_time=0.8)
     scene.wait(2.5)
 
 
@@ -552,7 +633,7 @@ def safe_plot(axes, func, x_range=(-3.0, 3.0), color=B3_BLUE, stroke_width=3.5, 
 
 
 def build_axes(x_min, x_max, y_lo, y_hi, x_length=6.4, y_length=4.3):
-    """Axes with clean numbering; the y-range always contains 0."""
+    """Axes with clean numbering and axis labels; the y-range always contains 0."""
     y_lo, y_hi = min(y_lo, 0.0), max(y_hi, 0.0)
     step = _nice_step(y_hi - y_lo)
     y_min = math.floor(y_lo / step) * step
@@ -561,8 +642,8 @@ def build_axes(x_min, x_max, y_lo, y_hi, x_length=6.4, y_length=4.3):
     axes = Axes(
         x_range=[x_min, x_max, 1], y_range=[y_min, y_max, step],
         x_length=x_length, y_length=y_length,
-        axis_config={"color": B3_DIM, "stroke_width": 2.0, "include_tip": False,
-                     "include_numbers": True, "font_size": 18},
+        axis_config={"color": B3_DIM, "stroke_width": 2.0, "include_tip": True,
+                     "tip_length": 0.16, "include_numbers": True, "font_size": 17},
         x_axis_config={"numbers_to_exclude": [0], "decimal_number_config": {"num_decimal_places": 0}},
         y_axis_config={"numbers_to_exclude": [0], "decimal_number_config": {"num_decimal_places": places}},
     )
@@ -706,8 +787,8 @@ class UniversalMathAnimation(Scene):
 
     def render_derivative_3b1b(self, input_str: str):
         """
-        Tangent line slides along f(x) with a live slope triangle and readout,
-        the symbolic steps appear on the right, and finally f'(x) is traced.
+        Glowing curve f(x), live tangent line with slope triangle & projection line,
+        HUD card tracking x and slope, framed symbolic steps, and traced f'(x).
         """
         from main import parse_expr
         try:
@@ -720,13 +801,12 @@ class UniversalMathAnimation(Scene):
             return
 
         make_3b1b_background(self)
-        chrome = Chrome(self, "The Derivative: Rate of Change", len(steps) + 1)
+        chrome = Chrome(self, "The Derivative: Rate of Change", len(steps) + 1, subtitle="CALCULUS • DIFFERENTIATION")
         chrome.play_intro()
 
         func = node_to_function(orig_node)
         dfunc = node_to_function(soln_node)
 
-        # one y-range that also fits f' when that is reasonable
         lo_f, hi_f = _auto_y_range(func, -3.0, 3.0)
         lo_d, hi_d = _auto_y_range(dfunc, -3.0, 3.0)
         y_lo, y_hi = lo_f, hi_f
@@ -738,14 +818,15 @@ class UniversalMathAnimation(Scene):
         axes.move_to(AXES_CENTER)
         clip = (y_min, y_max)
 
-        curve_f = safe_plot(axes, func, (-3.0, 3.0), B3_BLUE, 3.6, y_clip=clip)
-        f_label = fit(MathTex(rf"f(x) = {ml_to_latex(orig_node)}", font_size=30, color=B3_BLUE), 3.2, 0.6)
+        curve_f_raw = safe_plot(axes, func, (-3.0, 3.0), B3_BLUE, 3.6, y_clip=clip)
+        curve_f = add_curve_glow(curve_f_raw, B3_BLUE)
+        f_label = fit(MathTex(rf"f(x) = {ml_to_latex(orig_node)}", font_size=28, color=B3_BLUE), 3.1, 0.55)
         f_label.move_to([0, 2.65, 0]).align_to(axes, LEFT)
 
         self.play(Create(axes), run_time=0.8)
-        self.play(Create(curve_f), FadeIn(f_label), run_time=1.3)
+        self.play(Create(curve_f), FadeIn(f_label, shift=DOWN * 0.1), run_time=1.3)
 
-        # ── live tangent geometry, all driven by one tracker ─────────────────
+        # ── live tangent geometry ────────────────────────────────────────────
         x_t = ValueTracker(1.0)
 
         def slope(x):
@@ -773,7 +854,13 @@ class UniversalMathAnimation(Scene):
 
         def make_dot():
             x, y, m, h, dx, v = geom()
-            return vis(Dot(axes.c2p(x, y), radius=0.07, color=B3_YELLOW), v)
+            halo = Dot(axes.c2p(x, y), radius=0.14, color=B3_YELLOW, fill_opacity=0.25)
+            core = Dot(axes.c2p(x, y), radius=0.065, color=B3_YELLOW)
+            return vis(VGroup(halo, core), v)
+
+        def make_drop_line():
+            x, y, m, h, dx, v = geom()
+            return vis(DashedLine(axes.c2p(x, 0), axes.c2p(x, y), color=B3_DIM, stroke_width=1.6, dash_length=0.08), v)
 
         def make_dx_line():
             x, y, m, h, dx, v = geom()
@@ -787,11 +874,12 @@ class UniversalMathAnimation(Scene):
 
         tangent = always_redraw(make_tangent)
         pt_dot = always_redraw(make_dot)
+        drop_line = always_redraw(make_drop_line)
         dx_line = always_redraw(make_dx_line)
         df_line = always_redraw(make_df_line)
 
-        dx_lbl = MathTex(r"dx", font_size=24, color=B3_TEAL)
-        df_lbl = MathTex(r"df", font_size=24, color=B3_RED)
+        dx_lbl = MathTex(r"dx", font_size=23, color=B3_TEAL)
+        df_lbl = MathTex(r"df", font_size=23, color=B3_RED)
 
         def upd_dx(lbl):
             x, y, m, h, dx, v = geom()
@@ -806,40 +894,59 @@ class UniversalMathAnimation(Scene):
         dx_lbl.add_updater(upd_dx)
         df_lbl.add_updater(upd_df)
 
-        slope_lbl = MathTex(r"\text{slope}\;=", font_size=34, color=B3_YELLOW)
-        slope_num = DecimalNumber(slope(1.0), num_decimal_places=2, font_size=40, color=B3_YELLOW)
-        slope_num.add_updater(lambda d: d.set_value(slope(x_t.get_value())).next_to(slope_lbl, RIGHT, buff=0.2))
-        readout = VGroup(slope_lbl, slope_num).arrange(RIGHT, buff=0.2).move_to([PANEL_X, 2.0, 0])
+        # Live HUD card: x and slope side by side
+        x_lbl = MathTex(r"x =", font_size=28, color=B3_DIM)
+        x_num = DecimalNumber(1.0, num_decimal_places=2, font_size=30, color=B3_WHITE)
+        x_num.add_updater(lambda d: d.set_value(x_t.get_value()).next_to(x_lbl, RIGHT, buff=0.14))
+        x_row = VGroup(x_lbl, x_num).arrange(RIGHT, buff=0.14)
+
+        slope_lbl = MathTex(r"\text{slope} =", font_size=30, color=B3_YELLOW)
+        slope_num = DecimalNumber(slope(1.0), num_decimal_places=2, font_size=34, color=B3_YELLOW)
+        slope_num.add_updater(lambda d: d.set_value(slope(x_t.get_value())).next_to(slope_lbl, RIGHT, buff=0.14))
+        slope_row = VGroup(slope_lbl, slope_num).arrange(RIGHT, buff=0.14)
+
+        hud_content = VGroup(x_row, slope_row).arrange(RIGHT, buff=0.55)
+        hud_card = make_card(hud_content, accent_color=B3_YELLOW, pad_x=0.38, pad_y=0.22, min_w=PANEL_W)
+        hud_card.move_to([PANEL_X, 2.05, 0])
 
         cap = make_3b1b_annotation(
             r"At each point, the derivative is the slope of the tangent line: $\dfrac{df}{dx}$", color=B3_YELLOW)
-        self.play(*chrome.step(0), FadeIn(cap, shift=UP * 0.1), Create(tangent), FadeIn(pt_dot),
-                  Create(dx_line), Create(df_line), FadeIn(dx_lbl), FadeIn(df_lbl),
-                  FadeIn(readout), run_time=1.3)
+        self.play(
+            *chrome.step(0), FadeIn(cap, shift=UP * 0.1), Create(drop_line), Create(tangent),
+            FadeIn(pt_dot), Create(dx_line), Create(df_line), FadeIn(dx_lbl), FadeIn(df_lbl),
+            FadeIn(hud_card, shift=LEFT * 0.15), run_time=1.3,
+        )
         self.wait(1.0)
 
         for target, rt in ((-1.5, 1.6), (2.2, 2.6), (1.0, 1.2)):
             self.play(x_t.animate.set_value(target), run_time=rt, rate_func=smooth)
         self.wait(0.4)
 
-        # ── symbolic steps in the right panel ────────────────────────────────
+        # ── symbolic steps in a framed card in the right panel ───────────────
         panel_cur, cap_cur = None, cap
         for i, step in enumerate(steps):
             rule = detect_rule(step.description)
             color = RULE_COLORS.get(rule, B3_GOLD) if rule else B3_GOLD
-            eq = place_panel(build_step_mobject(step, color), y=-0.15)
+            eq = build_step_mobject(step, color)
+            fit(eq, PANEL_W - 0.8, 1.45)
+            inner_parts = [rule_badge(rule, color), eq] if rule else [eq]
+            inner = VGroup(*inner_parts).arrange(DOWN, buff=0.28)
+            card = make_card(inner, accent_color=color, pad_x=0.4, pad_y=0.3, min_w=PANEL_W, min_h=1.75)
+            card.move_to([PANEL_X, -0.25, 0])
+
             new_cap = make_3b1b_annotation(step.description, color=color)
             anims = chrome.step(i + 1) + swap(cap_cur, new_cap)
-            anims += swap(panel_cur, eq) if panel_cur is not None else [FadeIn(eq, shift=UP * 0.15)]
+            anims += swap(panel_cur, card) if panel_cur is not None else [FadeIn(card, shift=UP * 0.15)]
             self.play(*anims, run_time=0.9)
             if rule:
                 self.play(Indicate(eq, color=color, scale_factor=1.04), run_time=0.6)
             self.wait(reading_time(step.description))
-            panel_cur, cap_cur = eq, new_cap
+            panel_cur, cap_cur = card, new_cap
 
-        # ── reveal f'(x) and let a dot ride on it ────────────────────────────
-        curve_fp = safe_plot(axes, dfunc, (-3.0, 3.0), B3_YELLOW, 3.6, y_clip=clip)
-        fp_label = fit(MathTex(rf"f'(x) = {ml_to_latex(soln_node)}", font_size=30, color=B3_YELLOW), 3.2, 0.6)
+        # ── reveal f'(x) and let a glowing dot ride on it ────────────────────
+        curve_fp_raw = safe_plot(axes, dfunc, (-3.0, 3.0), B3_YELLOW, 3.6, y_clip=clip)
+        curve_fp = add_curve_glow(curve_fp_raw, B3_YELLOW)
+        fp_label = fit(MathTex(rf"f'(x) = {ml_to_latex(soln_node)}", font_size=28, color=B3_YELLOW), 3.1, 0.55)
         fp_label.move_to([0, 2.65, 0]).align_to(axes, RIGHT)
         final_cap = make_3b1b_annotation(
             r"Plotting the slope at every $x$ traces out a new function: $f'(x)$.", color=B3_GREEN)
@@ -847,11 +954,13 @@ class UniversalMathAnimation(Scene):
         def make_rider():
             x = x_t.get_value()
             y = _safe_eval(dfunc, x)
-            d = Dot(axes.c2p(x, y), radius=0.08, color=B3_YELLOW)
-            return d if y_min <= y <= y_max else d.set_opacity(0)
+            halo = Dot(axes.c2p(x, y), radius=0.14, color=B3_YELLOW, fill_opacity=0.28)
+            core = Dot(axes.c2p(x, y), radius=0.07, color=B3_YELLOW)
+            g = VGroup(halo, core)
+            return g if y_min <= y <= y_max else g.set_opacity(0)
 
         rider = always_redraw(make_rider)
-        self.play(Create(curve_fp), FadeIn(fp_label), *swap(cap_cur, final_cap), run_time=1.6)
+        self.play(Create(curve_fp), FadeIn(fp_label, shift=DOWN * 0.1), *swap(cap_cur, final_cap), run_time=1.6)
         self.add(rider)
         for target, rt in ((-1.8, 2.0), (2.2, 3.0)):
             self.play(x_t.animate.set_value(target), run_time=rt, rate_func=smooth)
@@ -862,7 +971,7 @@ class UniversalMathAnimation(Scene):
     # ══════════════════════════════════════════════════════════════════════════
 
     def render_integral_3b1b(self, input_str: str):
-        """Riemann rectangles -> thinner rectangles -> exact area, then the symbolic steps."""
+        """Riemann rectangles -> thinner rectangles -> exact area, then framed symbolic steps."""
         from main import parse_expr
         try:
             clean_expr = input_str
@@ -876,7 +985,7 @@ class UniversalMathAnimation(Scene):
             return
 
         make_3b1b_background(self)
-        chrome = Chrome(self, "Integration: Accumulating Area", 3 + len(steps))
+        chrome = Chrome(self, "Integration: Accumulating Area", 3 + len(steps), subtitle="CALCULUS • INTEGRATION")
         chrome.play_intro()
 
         func = node_to_function(node)
@@ -886,16 +995,23 @@ class UniversalMathAnimation(Scene):
         axes.move_to(AXES_CENTER)
         clip = (y_min, y_max)
 
-        curve = safe_plot(axes, func, (-0.9, 3.2), B3_BLUE, 3.6, y_clip=clip)
-        f_label = fit(MathTex(rf"f(x) = {ml_to_latex(node)}", font_size=30, color=B3_BLUE), 5.6, 0.6)
+        curve_raw = safe_plot(axes, func, (-0.9, 3.2), B3_BLUE, 3.6, y_clip=clip)
+        curve = add_curve_glow(curve_raw, B3_BLUE)
+        f_label = fit(MathTex(rf"f(x) = {ml_to_latex(node)}", font_size=28, color=B3_BLUE), 5.4, 0.55)
         f_label.move_to([0, 2.65, 0]).align_to(axes, LEFT)
         self.play(Create(axes), run_time=0.8)
-        self.play(Create(curve), FadeIn(f_label), run_time=1.3)
+        self.play(Create(curve), FadeIn(f_label, shift=DOWN * 0.1), run_time=1.3)
 
         a, b = 0.0, 2.0
 
         def clamp_y(y):
             return min(max(y, y_min), y_max)
+
+        # Boundary markers at x = a and x = b
+        bound_a = DashedLine(axes.c2p(a, 0), axes.c2p(a, clamp_y(_safe_eval(func, a))), color=B3_TEAL, stroke_width=2)
+        bound_b = DashedLine(axes.c2p(b, 0), axes.c2p(b, clamp_y(_safe_eval(func, b))), color=B3_TEAL, stroke_width=2)
+        dot_a = Dot(axes.c2p(a, clamp_y(_safe_eval(func, a))), radius=0.06, color=B3_TEAL)
+        dot_b = Dot(axes.c2p(b, clamp_y(_safe_eval(func, b))), radius=0.06, color=B3_TEAL)
 
         def rectangles(dx, color, opacity):
             n = max(int(round((b - a) / dx)), 1)
@@ -915,51 +1031,62 @@ class UniversalMathAnimation(Scene):
         def area_shape():
             xs = np.linspace(a, b, 90)
             pts = [axes.c2p(a, 0)] + [axes.c2p(x, clamp_y(_safe_eval(func, x))) for x in xs] + [axes.c2p(b, 0)]
-            return Polygon(*pts, fill_color=B3_BLUE, fill_opacity=0.45, stroke_width=0)
+            return Polygon(*pts, fill_color=B3_BLUE, fill_opacity=0.45, stroke_color=B3_BLUE, stroke_width=1.5)
 
-        brace = BraceBetweenPoints(axes.c2p(a, 0), axes.c2p(b, 0), DOWN, buff=0.35)
-        brace_lbl = MathTex(r"[a,\,b]", font_size=24, color=B3_TEAL).next_to(brace, DOWN, buff=0.08)
+        def sum_card(badge_txt, eq_tex, color):
+            badge = rule_badge(badge_txt, color)
+            eq = fit(MathTex(eq_tex, font_size=36, color=B3_WHITE), PANEL_W - 0.8, 1.1)
+            inner = VGroup(badge, eq).arrange(DOWN, buff=0.28)
+            return make_card(inner, accent_color=color, pad_x=0.4, pad_y=0.3, min_w=PANEL_W).move_to([PANEL_X, 0.35, 0])
+
+        brace = BraceBetweenPoints(axes.c2p(a, 0), axes.c2p(b, 0), DOWN, buff=0.35, color=B3_TEAL)
+        brace_lbl = MathTex(r"[0,\,2]", font_size=24, color=B3_TEAL).next_to(brace, DOWN, buff=0.08)
 
         # phase 1
         rects1, s1 = rectangles(0.5, B3_TEAL, 0.55)
-        sum1 = MathTex(rf"\sum f(x_i)\,\Delta x \approx {s1:.3f}", font_size=40, color=B3_TEAL)
-        sum1 = place_panel(sum1, y=0.5)
+        card1 = sum_card("Δx = 0.50 (4 rects)", rf"\sum f(x_i)\,\Delta x \approx {s1:.3f}", B3_TEAL)
         cap1 = make_3b1b_annotation(r"Approximate the area with rectangles: $\sum f(x_i)\,\Delta x$", color=B3_TEAL)
-        self.play(*chrome.step(0), Create(rects1), FadeIn(brace), FadeIn(brace_lbl),
-                  FadeIn(cap1, shift=UP * 0.1), FadeIn(sum1), run_time=1.4)
+        self.play(
+            *chrome.step(0), Create(rects1), Create(bound_a), Create(bound_b), FadeIn(dot_a), FadeIn(dot_b),
+            FadeIn(brace), FadeIn(brace_lbl), FadeIn(cap1, shift=UP * 0.1), FadeIn(card1, shift=LEFT * 0.15),
+            run_time=1.4,
+        )
         self.wait(2.0)
 
         # phase 2
         rects2, s2 = rectangles(0.1, B3_GREEN, 0.6)
-        sum2 = place_panel(MathTex(rf"\sum f(x_i)\,\Delta x \approx {s2:.3f}", font_size=40, color=B3_GREEN), y=0.5)
+        card2 = sum_card("Δx = 0.10 (20 rects)", rf"\sum f(x_i)\,\Delta x \approx {s2:.3f}", B3_GREEN)
         cap2 = make_3b1b_annotation(r"Thinner rectangles: as $\Delta x \to 0$ the sum approaches the exact area.",
                                     color=B3_GREEN)
-        self.play(*chrome.step(1), *swap(rects1, rects2), *swap(sum1, sum2), *swap(cap1, cap2), run_time=1.2)
+        self.play(*chrome.step(1), *swap(rects1, rects2), *swap(card1, card2), *swap(cap1, cap2), run_time=1.2)
         self.wait(2.0)
 
         # phase 3
         area = area_shape()
         try:
             exact = F(b) - F(a)
-            result = MathTex(rf"\int_{{0}}^{{2}} f(x)\,dx = {exact:.3f}", font_size=40, color=B3_YELLOW)
+            res_tex = rf"\int_{{0}}^{{2}} f(x)\,dx = {exact:.3f}"
         except Exception:
-            result = MathTex(r"\int_{0}^{2} f(x)\,dx", font_size=40, color=B3_YELLOW)
-        result = place_panel(result, y=0.5)
+            res_tex = r"\int_{0}^{2} f(x)\,dx"
+        card3 = sum_card("Exact Limit (Δx → 0)", res_tex, B3_YELLOW)
         cap3 = make_3b1b_annotation(r"In the limit, the sum is the definite integral $\int_a^b f(x)\,dx$.",
                                     color=B3_YELLOW)
-        self.play(*chrome.step(2), *swap(rects2, area), *swap(sum2, result), *swap(cap2, cap3), run_time=1.2)
+        self.play(*chrome.step(2), *swap(rects2, area), *swap(card2, card3), *swap(cap2, cap3), run_time=1.2)
         self.wait(2.0)
 
         # symbolic steps
-        panel_cur, cap_cur = result, cap3
+        panel_cur, cap_cur = card3, cap3
         for i, step in enumerate(steps):
             rule = detect_rule(step.description)
             color = RULE_COLORS.get(rule, B3_GREEN) if rule else B3_GREEN
-            eq = place_panel(build_step_mobject(step, color), y=0.2)
+            eq = fit(build_step_mobject(step, color), PANEL_W - 0.8, 1.4)
+            inner_parts = [rule_badge(rule, color), eq] if rule else [eq]
+            card = make_card(VGroup(*inner_parts).arrange(DOWN, buff=0.25),
+                             accent_color=color, pad_x=0.4, pad_y=0.3, min_w=PANEL_W).move_to([PANEL_X, 0.2, 0])
             new_cap = make_3b1b_annotation(step.description, color=color)
-            self.play(*chrome.step(3 + i), *swap(panel_cur, eq), *swap(cap_cur, new_cap), run_time=0.9)
+            self.play(*chrome.step(3 + i), *swap(panel_cur, card), *swap(cap_cur, new_cap), run_time=0.9)
             self.wait(reading_time(step.description))
-            panel_cur, cap_cur = eq, new_cap
+            panel_cur, cap_cur = card, new_cap
 
         chrome.outro(focus=panel_cur, label="Result")
 
@@ -969,8 +1096,8 @@ class UniversalMathAnimation(Scene):
 
     def render_linear_algebra_3b1b(self, input_str: str):
         """
-        Basis vectors and a unit square ride a grid that is warped by A.
-        The grid lives in a framed viewport so the warped lines never spill onto the text.
+        Basis vectors and a unit square ride a grid that is warped by A, with a dashed
+        ghost of the original unit square and framed matrix/determinant cards.
         """
         make_3b1b_background(self)
 
@@ -986,7 +1113,7 @@ class UniversalMathAnimation(Scene):
         det_val = a * d - b * c
         M = [[a, b], [c, d]]
 
-        chrome = Chrome(self, "Linear Transformations: How Space Warps", 4)
+        chrome = Chrome(self, "Linear Transformations: How Space Warps", 4, subtitle="LINEAR ALGEBRA • GEOMETRY")
         chrome.play_intro()
 
         # viewport + masks (so warped grid lines are cropped cleanly)
@@ -1001,11 +1128,12 @@ class UniversalMathAnimation(Scene):
             Rectangle(width=3, height=H + 2, fill_color=B3_BG, fill_opacity=1, stroke_width=0).move_to([left - 1.5, 0, 0]),
             Rectangle(width=8, height=H + 2, fill_color=B3_BG, fill_opacity=1, stroke_width=0).move_to([right + 4, 0, 0]),
         ).set_z_index(1)
-        border = Rectangle(width=VW, height=VH, stroke_color=B3_GRID, stroke_width=1.8,
-                           fill_opacity=0).move_to(VC).set_z_index(2)
+        border = RoundedRectangle(
+            corner_radius=0.12, width=VW, height=VH,
+            stroke_color=B3_CARD_EDGE, stroke_width=2.0, fill_opacity=0,
+        ).move_to(VC).set_z_index(2)
         self.add(masks, border)
 
-        # equal-unit scale chosen so the transformed square stays inside the viewport
         pts = [(1, 0), (0, 1), (1, 1), (a, c), (b, d), (a + b, c + d)]
         X = max(abs(p[0]) for p in pts)
         Y = max(abs(p[1]) for p in pts)
@@ -1033,28 +1161,39 @@ class UniversalMathAnimation(Scene):
         i_vec, j_vec = arrow((1, 0), B3_GREEN), arrow((0, 1), B3_RED)
         i_lbl = MathTex(r"\hat{\imath}", font_size=30, color=B3_GREEN).next_to(plane.c2p(1, 0), DR, buff=0.08)
         j_lbl = MathTex(r"\hat{\jmath}", font_size=30, color=B3_RED).next_to(plane.c2p(0, 1), UL, buff=0.08)
+
         unit_sq = Polygon(plane.c2p(0, 0), plane.c2p(1, 0), plane.c2p(1, 1), plane.c2p(0, 1),
-                          fill_color=B3_YELLOW, fill_opacity=0.35, stroke_color=B3_YELLOW, stroke_width=2)
+                          fill_color=B3_YELLOW, fill_opacity=0.35, stroke_color=B3_YELLOW, stroke_width=2.2)
+        ghost_sq = DashedVMobject(
+            Polygon(plane.c2p(0, 0), plane.c2p(1, 0), plane.c2p(1, 1), plane.c2p(0, 1),
+                    stroke_color=B3_DIM, stroke_width=1.5, fill_opacity=0),
+            num_dashes=20,
+        )
 
         mat = Matrix([[_fmt_num(a), _fmt_num(b)], [_fmt_num(c), _fmt_num(d)]], h_buff=1.2, v_buff=0.9)
         mat.get_columns()[0].set_color(B3_GREEN)
         mat.get_columns()[1].set_color(B3_RED)
-        mat_lbl = MathTex("A=", font_size=48, color=B3_WHITE)
-        mat_grp = VGroup(mat_lbl, mat).arrange(RIGHT, buff=0.3).scale(0.95).move_to([PANEL_X, 1.35, 0]).set_z_index(10)
+        mat_lbl = MathTex("A =", font_size=44, color=B3_WHITE)
+        mat_inner = VGroup(mat_lbl, mat).arrange(RIGHT, buff=0.3).scale(0.9)
+        mat_card = make_card(mat_inner, accent_color=B3_BLUE, pad_x=0.45, pad_y=0.3, min_w=PANEL_W)
+        mat_card.move_to([PANEL_X, 1.35, 0]).set_z_index(10)
 
         # step 1: the basis
         cap1 = make_3b1b_annotation(
             r"The plane is built from two basis vectors: $\hat{\imath}$ (green) and $\hat{\jmath}$ (red). "
             r"The unit square has area 1.", color=B3_BLUE)
         self.play(*chrome.step(0), FadeIn(ghost), FadeIn(plane), run_time=1.0)
-        self.play(Create(unit_sq), GrowArrow(i_vec) if isinstance(i_vec, Arrow) else FadeIn(i_vec),
-                  GrowArrow(j_vec) if isinstance(j_vec, Arrow) else FadeIn(j_vec),
-                  FadeIn(i_lbl), FadeIn(j_lbl), FadeIn(cap1, shift=UP * 0.1), run_time=1.2)
+        self.play(
+            Create(ghost_sq), Create(unit_sq),
+            GrowArrow(i_vec) if isinstance(i_vec, Arrow) else FadeIn(i_vec),
+            GrowArrow(j_vec) if isinstance(j_vec, Arrow) else FadeIn(j_vec),
+            FadeIn(i_lbl), FadeIn(j_lbl), FadeIn(cap1, shift=UP * 0.1), run_time=1.2,
+        )
         self.wait(3.0)
 
         # step 2: the matrix
         cap2 = make_3b1b_annotation(r"Each column of $A$ records where a basis vector will land.", color=B3_GREEN)
-        self.play(*chrome.step(1), FadeIn(mat_grp, shift=LEFT * 0.2), *swap(cap1, cap2), run_time=1.0)
+        self.play(*chrome.step(1), FadeIn(mat_card, shift=LEFT * 0.2), *swap(cap1, cap2), run_time=1.0)
         self.play(Indicate(mat.get_columns()[0], color=B3_GREEN), Indicate(mat.get_columns()[1], color=B3_RED),
                   run_time=1.0)
         self.wait(1.2)
@@ -1076,11 +1215,16 @@ class UniversalMathAnimation(Scene):
         )
         self.wait(1.5)
 
-        # step 4: determinant
+        # step 4: determinant card
         det_eq = MathTex(
             rf"\det(A) = ({_fmt_num(a)})({_fmt_num(d)}) - ({_fmt_num(b)})({_fmt_num(c)}) = {det_val:.2f}",
-            font_size=36, color=B3_YELLOW)
-        det_eq = fit(det_eq, PANEL_W, 0.9).next_to(mat_grp, DOWN, buff=0.6).set_z_index(10)
+            font_size=32, color=B3_YELLOW)
+        fit(det_eq, PANEL_W - 0.8, 0.85)
+        area_badge = rule_badge(f"Area Scale × {abs(det_val):.2f}", B3_YELLOW)
+        det_card = make_card(VGroup(area_badge, det_eq).arrange(DOWN, buff=0.25),
+                             accent_color=B3_YELLOW, pad_x=0.4, pad_y=0.28, min_w=PANEL_W)
+        det_card.next_to(mat_card, DOWN, buff=0.45).set_z_index(10)
+
         if abs(det_val) < 1e-9:
             msg = r"$\det(A)=0$: the plane collapses onto a line, so $A$ has no inverse."
         elif det_val < 0:
@@ -1089,16 +1233,16 @@ class UniversalMathAnimation(Scene):
         else:
             msg = rf"The unit square's area becomes $\det(A) = {det_val:.2f}$: areas scale by this factor."
         cap4 = make_3b1b_annotation(msg, color=B3_YELLOW)
-        self.play(*chrome.step(3), FadeIn(det_eq, shift=UP * 0.15), *swap(cap3, cap4), run_time=1.0)
+        self.play(*chrome.step(3), FadeIn(det_card, shift=UP * 0.15), *swap(cap3, cap4), run_time=1.0)
         self.wait(reading_time(msg))
-        chrome.outro(focus=det_eq, label="Determinant", exclude=list(masks))
+        chrome.outro(focus=det_card, label="Determinant", exclude=list(masks))
 
     # ══════════════════════════════════════════════════════════════════════════
     # STEP-BY-STEP DERIVATIONS
     # ══════════════════════════════════════════════════════════════════════════
 
     def render_math_steps(self, steps, title_str):
-        """Equation on the board, one idea per step, rule-colored captions."""
+        """Framed active step card with a dimmed previous-step breadcrumb above it."""
         if not steps:
             return
         make_3b1b_background(self)
@@ -1106,42 +1250,58 @@ class UniversalMathAnimation(Scene):
         chrome = Chrome(self, title_str, n)
         chrome.play_intro()
 
-        cur_group, cur_cap, last_eq = None, None, None
+        cur_card, cur_cap, cur_prev, last_card = None, None, None, None
+        prev_eq_raw = None
+
         for i, step in enumerate(steps):
             rule = detect_rule(step.description)
             is_final = (i == n - 1)
             color = B3_GREEN if is_final else (RULE_COLORS.get(rule, B3_BLUE) if rule else B3_BLUE)
 
             eq = build_step_mobject(step, color)
+            fit(eq, config.frame_width - 3.2, 2.0)
             parts = [eq]
             if rule and not is_final:
                 parts.insert(0, rule_badge(rule, color))
-            group = VGroup(*parts).arrange(DOWN, buff=0.5)
-            fit(group, config.frame_width - 2.0, 3.3).move_to([0, 0.35, 0])
+            inner = VGroup(*parts).arrange(DOWN, buff=0.35)
+            card = make_card(inner, accent_color=color, pad_x=0.65, pad_y=0.4, min_w=6.2)
+            card.move_to([0, -0.05 if prev_eq_raw is not None else 0.3, 0])
+
+            # Dimmed previous-step breadcrumb
+            new_prev = None
+            if prev_eq_raw is not None:
+                ghost_eq = prev_eq_raw.copy().set_opacity(0.42)
+                fit(ghost_eq, config.frame_width - 5.0, 0.72)
+                arr = MathTex(r"\downarrow", font_size=26, color=B3_DIM).set_opacity(0.6)
+                new_prev = VGroup(ghost_eq, arr).arrange(DOWN, buff=0.14).next_to(card, UP, buff=0.16)
 
             cap = make_3b1b_annotation(step.description, color=color)
             anims = chrome.step(i)
             anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
-            anims += swap(cur_group, group) if cur_group is not None else [FadeIn(group, shift=UP * 0.15, scale=0.96)]
+            anims += swap(cur_card, card) if cur_card is not None else [FadeIn(card, shift=UP * 0.15, scale=0.96)]
+            if new_prev is not None:
+                anims += swap(cur_prev, new_prev) if cur_prev is not None else [FadeIn(new_prev, shift=DOWN * 0.1)]
+
             self.play(*anims, run_time=0.9)
             if rule and not is_final:
                 self.play(Indicate(eq, color=color, scale_factor=1.04), run_time=0.6)
 
             self.wait(reading_time(step.description))
-            cur_group, cur_cap, last_eq = group, cap, eq
+            cur_card, cur_cap, cur_prev, last_card = card, cap, new_prev, card
+            prev_eq_raw = eq
 
-        chrome.outro(focus=last_eq, label="Result")
+        chrome.outro(focus=last_card, label="Result")
 
     # ══════════════════════════════════════════════════════════════════════════
     # GEOMETRY
     # ══════════════════════════════════════════════════════════════════════════
 
     def render_geometry(self, steps, title_str):
-        """Shapes are auto-fitted to the stage with one shared transform, so they never drift or clip."""
+        """Shapes with vertex/center dots, auto-fitted with one shared stage transform."""
         if not steps:
             return
         make_3b1b_background(self)
-        chrome = Chrome(self, title_str, len(steps))
+        chrome = Chrome(self, title_str, len(steps), subtitle="GEOMETRY • VISUAL PROOF")
         chrome.play_intro()
 
         COLOR_MAP = {"blue": B3_BLUE, "green": B3_GREEN, "teal": B3_TEAL, "purple": B3_PURPLE,
@@ -1161,23 +1321,25 @@ class UniversalMathAnimation(Scene):
                     kind = sd.get("type")
                     try:
                         if kind == "polygon" and len(sd.get("points", [])) >= 3:
-                            poly = Polygon(*[p3(p) for p in sd["points"]], color=col, stroke_width=3)
+                            pts = [p3(p) for p in sd["points"]]
+                            poly = Polygon(*pts, color=col, stroke_width=3.2)
                             poly.set_fill(col, opacity=sd.get("fill_opacity", 0.2))
-                            mobs.add(poly)
+                            verts = VGroup(*[Dot(pt, radius=0.055, color=B3_WHITE, stroke_color=col, stroke_width=1.5) for pt in pts])
+                            mobs.add(VGroup(poly, verts))
                         elif kind == "circle":
-                            circ = Circle(radius=sd.get("radius", 1.0), color=col, stroke_width=3)
-                            circ.move_to(p3(sd.get("center", ORIGIN))).set_fill(col, opacity=0.15)
-                            mobs.add(circ)
+                            ctr = p3(sd.get("center", ORIGIN))
+                            circ = Circle(radius=sd.get("radius", 1.0), color=col, stroke_width=3.2)
+                            circ.move_to(ctr).set_fill(col, opacity=0.16)
+                            mobs.add(VGroup(circ, Dot(ctr, radius=0.05, color=col)))
                         elif kind == "line":
                             p1 = sd.get("p1", sd.get("start", ORIGIN))
                             p2 = sd.get("p2", sd.get("end", RIGHT))
-                            mobs.add(Line(p3(p1), p3(p2), stroke_width=3, color=col))
+                            mobs.add(Line(p3(p1), p3(p2), stroke_width=3.2, color=col))
                     except Exception:
                         _log_error(f"geometry shape {kind}")
             built.append(mobs)
 
-        # one shared fit-to-stage transform across every step
-        stage_c, stage_w, stage_h = np.array([0.0, 0.0, 0.0]), config.frame_width - 2.5, 4.3
+        stage_c, stage_w, stage_h = np.array([0.0, 0.1, 0.0]), config.frame_width - 2.6, 4.2
         filled = [m for m in built if len(m)]
         if filled:
             allg = VGroup(*filled)
@@ -1244,7 +1406,6 @@ class GeometrySolverScene(UniversalMathAnimation):
             _message_card(self, "Nothing to show", "No steps were produced for this problem.")
 
 
-# Output quality: (width, height, fps). Override with MATH_VIDEO_QUALITY or the `quality` argument.
 _QUALITY = {"low": (854, 480, 15), "medium": (1280, 720, 30),
             "high": (1920, 1080, 30), "production": (1920, 1080, 60)}
 
@@ -1292,7 +1453,7 @@ class WordProblemManimScene(Scene):
 
         make_3b1b_background(self)
         n = len(self.scenes_data)
-        chrome = Chrome(self, self.title_str, n)
+        chrome = Chrome(self, self.title_str, n, subtitle="GUIDED PROBLEM SOLUTION")
         chrome.play_intro()
 
         cur_group, cur_cap, last_math = None, None, None
@@ -1303,12 +1464,11 @@ class WordProblemManimScene(Scene):
                 parts.append(rule_badge(phase, B3_BLUE))
             title_txt = sc.get("title", "")
             if title_txt:
-                parts.append(fit(T(title_txt, font_size=38, color=B3_WHITE, weight=BOLD), 11.0, 1.0))
+                parts.append(fit(T(title_txt, font_size=34, color=B3_WHITE, weight=BOLD), 11.0, 0.9))
 
             vt = sc.get("visual_type")
             vp = sc.get("visual_params") or {}
 
-            # Visual Mathematical Drawings per Archetype in Manim
             if vt == "extremum_graph" and isinstance(vp, dict):
                 try:
                     a3 = float(vp.get("a3", 0.0))
@@ -1327,43 +1487,49 @@ class WordProblemManimScene(Scene):
                     ax = Axes(
                         x_range=[x_crit - x_span, x_crit + x_span, max(1.0, round(x_span / 3))],
                         y_range=[y_low, y_high, max(2.0, round(y_span / 3))],
-                        x_length=5.6,
-                        y_length=2.5,
-                        axis_config={"include_numbers": False, "color": GREY_B, "stroke_width": 2},
+                        x_length=5.8,
+                        y_length=2.45,
+                        axis_config={"include_numbers": False, "color": B3_DIM, "stroke_width": 2},
                     )
                     curve = ax.plot(lambda x: a3 * x**3 + a * x**2 + b * x + c, color=B3_BLUE, stroke_width=3.5)
-                    g_items = [ax, curve]
+                    curve_glow = curve.copy().set_stroke(color=B3_BLUE, width=9, opacity=0.22)
+                    g_items = [ax, curve_glow, curve]
 
                     if vp.get("show_derivative", True):
-                        d_line = ax.plot(lambda x: 3 * a3 * x**2 + 2 * a * x + b, color=B3_GOLD, stroke_width=2.5)
+                        d_line = ax.plot(lambda x: 3 * a3 * x**2 + 2 * a * x + b, color=B3_GOLD, stroke_width=2.4)
                         g_items.append(d_line)
 
                     if vp.get("show_critical_point", True):
                         pt = ax.c2p(x_crit, y_crit)
-                        dot = Dot(pt, color=RED, radius=0.09)
+                        halo = Dot(pt, color=B3_RED, radius=0.16, fill_opacity=0.25)
+                        dot = Dot(pt, color=B3_RED, radius=0.08)
+                        drop = DashedLine(ax.c2p(x_crit, y_low), pt, color=B3_DIM, stroke_width=1.5)
                         t_seg = Line(
                             ax.c2p(x_crit - x_span * 0.35, y_crit),
                             ax.c2p(x_crit + x_span * 0.35, y_crit),
-                            color=GREEN,
-                            stroke_width=3
+                            color=B3_GREEN, stroke_width=3,
                         )
-                        g_items.extend([t_seg, dot])
+                        coord_lbl = MathTex(
+                            rf"({_fmt_num(x_crit)},\,{_fmt_num(y_crit)})",
+                            font_size=22, color=B3_RED,
+                        ).next_to(dot, DOWN if is_min else UP, buff=0.14)
+                        g_items.extend([drop, t_seg, halo, dot, coord_lbl])
 
-                    graph_mobs = VGroup(*g_items)
-                    parts.append(graph_mobs)
+                    parts.append(VGroup(*g_items))
                 except Exception as e:
                     _log_error(f"Manim extremum graph: {e}")
 
             math_mob = None
             latex_callout = sc.get("latex_callout")
             if latex_callout:
-                math_mob = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.2)
-                fit(math_mob, 10.5, 1.8)
+                eq = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.15)
+                fit(eq, 9.8, 1.5)
+                math_mob = make_card(eq, accent_color=B3_GOLD, pad_x=0.5, pad_y=0.26)
                 parts.append(math_mob)
             if not parts:
                 parts.append(T(" "))
-            group = VGroup(*parts).arrange(DOWN, buff=0.45).move_to([0, 0.2, 0])
-            fit(group, 11.5, 4.4)
+            group = VGroup(*parts).arrange(DOWN, buff=0.38).move_to([0, 0.18, 0])
+            fit(group, 11.6, 4.45)
 
             narr = _truncate(sc.get("narration", ""), 220)
             cap = make_3b1b_annotation(narr or " ", color=B3_BLUE)
@@ -1415,14 +1581,12 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
     scene.render()
 
     if needs_mux:
-        # Find where Manim actually outputted the video file
         actual_manim_file = raw_video_path
         if not os.path.exists(actual_manim_file):
             cand = os.path.join(config.media_dir, config.output_file)
             if os.path.exists(cand):
                 actual_manim_file = cand
             else:
-                # Search temp_dir for any .mp4 file created by Manim
                 for root, dirs, files in os.walk(temp_dir):
                     for f in files:
                         if f.endswith(".mp4") and not f.startswith("raw_video"):

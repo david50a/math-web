@@ -48,6 +48,14 @@ const PRESET_FUNCTIONS = [
   { name: "Logarithmic Curve", expr: "ln(x^2 + 1) - 0.5*x", desc: "Smooth transcendental function with inflection" }
 ];
 
+const DUAL_PRESETS = [
+  { name: "Parabola & Line", f: "x^2 - 4", g: "2*x - 1", desc: "Intersects at x = -1 and x = 3 with enclosed bounded area" },
+  { name: "Sine & Cosine Waves", f: "sin(x)", g: "cos(x)", desc: "Orthogonal wave crossing with alternating area lobes" },
+  { name: "Cubic & Linear Diagonal", f: "x^3 - 3*x", g: "x", desc: "Three symmetric roots at x = -2, 0, 2 forming dual equal loops" },
+  { name: "Exponential & Tangent", f: "exp(0.5*x)", g: "x + 1", desc: "Transcendental curve vs linear tangent approximation" },
+  { name: "Two Inverted Parabolas (Lens)", f: "-x^2 + 4", g: "x^2 - 4", desc: "Symmetric lens region with enclosed area = 21.33" }
+];
+
 export default function FunctionAnalyzer({
   theme,
   initialFunction = "x^3 - 3*x^2 + 2",
@@ -60,7 +68,7 @@ export default function FunctionAnalyzer({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Active detail tab
-  const [activeTab, setActiveTab] = useState<"calculus" | "algebra" | "integral" | "steps" | "table">("calculus");
+  const [activeTab, setActiveTab] = useState<"calculus" | "algebra" | "integral" | "compare" | "steps" | "table">("calculus");
 
   // Canvas Viewport & Camera
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -79,6 +87,13 @@ export default function FunctionAnalyzer({
   const [showAsymptotes, setShowAsymptotes] = useState<boolean>(true);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [showArea, setShowArea] = useState<boolean>(false);
+
+  // Second Function g(x) State & Dual Analysis
+  const [enableSecondFunc, setEnableSecondFunc] = useState<boolean>(false);
+  const [secondFuncInput, setSecondFuncInput] = useState<string>("2*x - 1");
+  const [activeSecondFunc, setActiveSecondFunc] = useState<string>("2*x - 1");
+  const [showDifferenceArea, setShowDifferenceArea] = useState<boolean>(true);
+  const [showIntersections, setShowIntersections] = useState<boolean>(true);
 
   // Definite Integral bounds for interactive shading
   const [intBoundA, setIntBoundA] = useState<number>(-2);
@@ -154,6 +169,109 @@ export default function FunctionAnalyzer({
     },
     [evaluateFn]
   );
+
+  // Second function evaluator g(x)
+  const evaluateG = useCallback(
+    (xVal: number): number => {
+      if (!enableSecondFunc || !activeSecondFunc.trim()) return NaN;
+      return evaluateFn(xVal, activeSecondFunc);
+    },
+    [enableSecondFunc, activeSecondFunc, evaluateFn]
+  );
+
+  // Numerical intersection points between f(x) and g(x)
+  const intersections = useMemo(() => {
+    if (!enableSecondFunc || !activeSecondFunc.trim()) return [];
+    const pts: { x: number; y: number }[] = [];
+    const minX = viewPort.minX;
+    const maxX = viewPort.maxX;
+    const steps = 300;
+    const dx = (maxX - minX) / steps;
+
+    let prevDiff: number | null = null;
+    let prevX: number = minX;
+
+    for (let i = 0; i <= steps; i++) {
+      const curX = minX + i * dx;
+      const fVal = evaluateFn(curX);
+      const gVal = evaluateG(curX);
+      if (isNaN(fVal) || isNaN(gVal)) {
+        prevDiff = null;
+        continue;
+      }
+      const diff = fVal - gVal;
+
+      if (prevDiff !== null && Math.sign(diff) !== Math.sign(prevDiff) && diff !== 0 && prevDiff !== 0) {
+        let left = prevX;
+        let right = curX;
+        for (let iter = 0; iter < 12; iter++) {
+          const mid = (left + right) / 2;
+          const fM = evaluateFn(mid);
+          const gM = evaluateG(mid);
+          if (isNaN(fM) || isNaN(gM)) break;
+          const dM = fM - gM;
+          if (Math.abs(dM) < 1e-6) {
+            left = mid;
+            break;
+          }
+          if (Math.sign(dM) === Math.sign(prevDiff)) {
+            left = mid;
+          } else {
+            right = mid;
+          }
+        }
+        const rootX = (left + right) / 2;
+        const rootY = evaluateFn(rootX);
+        if (!isNaN(rootY) && Math.abs(rootY) < 100) {
+          if (!pts.some((p) => Math.abs(p.x - rootX) < 0.1)) {
+            pts.push({ x: Math.round(rootX * 100) / 100, y: Math.round(rootY * 100) / 100 });
+          }
+        }
+      } else if (Math.abs(diff) < 1e-4) {
+        const rootY = evaluateFn(curX);
+        if (!isNaN(rootY)) {
+          if (!pts.some((p) => Math.abs(p.x - curX) < 0.1)) {
+            pts.push({ x: Math.round(curX * 100) / 100, y: Math.round(rootY * 100) / 100 });
+          }
+        }
+      }
+      prevDiff = diff;
+      prevX = curX;
+    }
+    return pts;
+  }, [enableSecondFunc, activeSecondFunc, viewPort.minX, viewPort.maxX, evaluateFn, evaluateG]);
+
+  // Area enclosed between f(x) and g(x) over [intBoundA, intBoundB]
+  const areaBetweenCurves = useMemo(() => {
+    if (!enableSecondFunc || !activeSecondFunc.trim()) return null;
+    const a = Math.min(intBoundA, intBoundB);
+    const b = Math.max(intBoundA, intBoundB);
+    const n = 300;
+    const dx = (b - a) / n;
+    let totalArea = 0;
+    let fGreaterArea = 0;
+    let gGreaterArea = 0;
+
+    for (let i = 0; i < n; i++) {
+      const mid = a + (i + 0.5) * dx;
+      const fVal = evaluateFn(mid);
+      const gVal = evaluateG(mid);
+      if (!isNaN(fVal) && !isNaN(gVal)) {
+        const diff = fVal - gVal;
+        totalArea += Math.abs(diff) * dx;
+        if (diff >= 0) {
+          fGreaterArea += diff * dx;
+        } else {
+          gGreaterArea += -diff * dx;
+        }
+      }
+    }
+    return {
+      total: Math.round(totalArea * 1000) / 1000,
+      fGreater: Math.round(fGreaterArea * 1000) / 1000,
+      gGreater: Math.round(gGreaterArea * 1000) / 1000
+    };
+  }, [enableSecondFunc, activeSecondFunc, intBoundA, intBoundB, evaluateFn, evaluateG]);
 
   // Fetch full symbolic analysis from Backend
   const runAnalysis = async (expr: string) => {
@@ -574,16 +692,90 @@ export default function FunctionAnalyzer({
       drawCurve(evaluateDeriv, isLight ? "#0d9488" : "#2dd4bf", 2.0);
     }
 
+    // 6b. Shaded Area Enclosed Between Curves f(x) and g(x)
+    if (enableSecondFunc && showDifferenceArea) {
+      const a = Math.min(intBoundA, intBoundB);
+      const b = Math.max(intBoundA, intBoundB);
+      const areaSteps = 240;
+      const areaDx = (b - a) / areaSteps;
+      for (let i = 0; i < areaSteps; i++) {
+        const x1 = a + i * areaDx;
+        const x2 = a + (i + 1) * areaDx;
+        const f1 = evaluateFn(x1);
+        const f2 = evaluateFn(x2);
+        const g1 = evaluateG(x1);
+        const g2 = evaluateG(x2);
+        if (isNaN(f1) || isNaN(f2) || isNaN(g1) || isNaN(g2)) continue;
+
+        const avgDiff = ((f1 - g1) + (f2 - g2)) / 2;
+        ctx.fillStyle = avgDiff >= 0
+          ? (isLight ? "rgba(16, 185, 129, 0.28)" : "rgba(16, 185, 129, 0.38)")
+          : (isLight ? "rgba(245, 158, 11, 0.28)" : "rgba(245, 158, 11, 0.38)");
+
+        ctx.beginPath();
+        ctx.moveTo(toCanvasX(x1), toCanvasY(f1));
+        ctx.lineTo(toCanvasX(x2), toCanvasY(f2));
+        ctx.lineTo(toCanvasX(x2), toCanvasY(g2));
+        ctx.lineTo(toCanvasX(x1), toCanvasY(g1));
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
     // 7. Draw Main Function f(x)
     drawCurve(evaluateFn, colors.curve, 3.0, !isLight);
 
-    // 8. Tangent Line at mouse hover
-    if (showTangent && hoverCoord) {
+    // 7b. Draw Second Function g(x) (Vibrant Amber / Orange)
+    if (enableSecondFunc) {
+      drawCurve(evaluateG, "#f59e0b", 3.0, !isLight);
+    }
+
+    // 7c. Draw Intersection Points between f(x) and g(x)
+    if (enableSecondFunc && showIntersections && intersections.length > 0) {
+      intersections.forEach((pt) => {
+        const cx = toCanvasX(pt.x);
+        const cy = toCanvasY(pt.y);
+        if (cx < 0 || cx > width || cy < 0 || cy > height) return;
+
+        ctx.save();
+        ctx.fillStyle = "#a855f7";
+        ctx.shadowColor = "#a855f7";
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const label = `Intersect (${pt.x}, ${pt.y})`;
+        ctx.font = "bold 9px monospace";
+        const tw = ctx.measureText(label).width;
+        const pillY = cy - 14;
+
+        ctx.fillStyle = isLight ? "rgba(255, 255, 255, 0.95)" : "rgba(15, 23, 42, 0.9)";
+        ctx.strokeStyle = "#a855f7";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(cx - tw / 2 - 4, pillY - 9, tw + 8, 15, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#c084fc";
+        ctx.fillText(label, cx - tw / 2, pillY + 2);
+      });
+    }
+
+    // 8. Tangent Line and Dual Function Hover Crosshairs at mouse hover
+    if (hoverCoord) {
       const x0 = hoverCoord.x;
       const y0 = evaluateFn(x0);
       const slope = evaluateDeriv(x0);
 
-      if (!isNaN(y0) && !isNaN(slope)) {
+      if (showTangent && !isNaN(y0) && !isNaN(slope)) {
         const tanSpan = (maxX - minX) * 0.25;
         const x1 = x0 - tanSpan;
         const y1 = y0 - slope * tanSpan;
@@ -609,6 +801,35 @@ export default function FunctionAnalyzer({
         ctx.fillStyle = isLight ? "#1e293b" : "#ffffff";
         ctx.font = "bold 10px monospace";
         ctx.fillText(`Slope f'(${x0.toFixed(2)}) = ${slope.toFixed(2)}`, toCanvasX(x0) + 8, toCanvasY(y0) - 8);
+      }
+
+      // If second function enabled, draw connecting vertical guide and dual values
+      if (enableSecondFunc) {
+        const yg0 = evaluateG(x0);
+        if (!isNaN(y0) && !isNaN(yg0)) {
+          // Vertical guide line connecting f(x0) and g(x0)
+          ctx.strokeStyle = "rgba(245, 158, 11, 0.5)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(toCanvasX(x0), toCanvasY(y0));
+          ctx.lineTo(toCanvasX(x0), toCanvasY(yg0));
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Contact dot on g(x)
+          ctx.fillStyle = "#f59e0b";
+          ctx.beginPath();
+          ctx.arc(toCanvasX(x0), toCanvasY(yg0), 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dual coordinate readout pill
+          const delta = (y0 - yg0).toFixed(2);
+          const badgeText = `f: ${y0.toFixed(2)} | g: ${yg0.toFixed(2)} | Δ: ${delta}`;
+          ctx.font = "bold 10px monospace";
+          ctx.fillStyle = isLight ? "#0f172a" : "#ffffff";
+          ctx.fillText(badgeText, toCanvasX(x0) + 8, toCanvasY(y0) + 16);
+        }
       }
     }
 
@@ -715,6 +936,11 @@ export default function FunctionAnalyzer({
   }, [
     viewPort,
     activeFunc,
+    activeSecondFunc,
+    enableSecondFunc,
+    showDifferenceArea,
+    showIntersections,
+    intersections,
     analysis,
     showDerivative,
     showSecondDerivative,
@@ -731,7 +957,9 @@ export default function FunctionAnalyzer({
     showRiemannBars,
     hoverCoord,
     colors,
-    isLight
+    isLight,
+    evaluateFn,
+    evaluateG
   ]);
 
   // Mouse pan & zoom handlers
@@ -1032,6 +1260,109 @@ export default function FunctionAnalyzer({
           </div>
         )}
 
+        {/* Toggle 2nd Function g(x) Mode */}
+        <div className="mt-4 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+          <button
+            onClick={() => setEnableSecondFunc(!enableSecondFunc)}
+            className={`px-3 py-1.5 rounded-xl border text-xs font-mono font-bold flex items-center gap-2 transition-all cursor-pointer ${
+              enableSecondFunc
+                ? "bg-amber-500/20 text-amber-300 border-amber-500/50 shadow-sm"
+                : "bg-white/5 hover:bg-white/10 border-white/10 text-white/80"
+            }`}
+          >
+            <Split className="w-4 h-4 text-amber-400" />
+            <span>{enableSecondFunc ? "Dual Function Active: Compare f(x) vs g(x)" : "+ Plot 2nd Function g(x) on Same Graph"}</span>
+            <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ${enableSecondFunc ? "bg-amber-500/30 text-amber-200" : "bg-white/10 opacity-70"}`}>
+              {enableSecondFunc ? "ON" : "OFF"}
+            </span>
+          </button>
+
+          {enableSecondFunc && (
+            <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+              <span className="px-2 py-1 rounded-lg bg-purple-500/20 border border-purple-500/40 text-purple-300 flex items-center gap-1">
+                <Crosshair className="w-3.5 h-3.5 text-purple-400" />
+                <span>{intersections.length} Intersection{intersections.length !== 1 ? "s" : ""}</span>
+              </span>
+              <span className="px-2 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300">
+                Area between: {areaBetweenCurves.total}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Second Function Input Panel */}
+        {enableSecondFunc && (
+          <div className={`mt-3 p-4 rounded-xl border transition-all ${
+            isChalkboard
+              ? "bg-[#14231a] border-amber-500/30 text-amber-100"
+              : isLight
+              ? "bg-amber-50/70 border-amber-200 text-amber-950"
+              : "bg-amber-950/20 border-amber-500/30 text-amber-100"
+          }`}>
+            <div className="flex flex-col sm:flex-row items-stretch gap-2">
+              <div className="relative flex-1">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-mono font-bold text-sm select-none text-amber-400">
+                  g(x) =
+                </span>
+                <input
+                  type="text"
+                  value={secondFuncInput}
+                  onChange={(e) => setSecondFuncInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") setActiveSecondFunc(secondFuncInput);
+                  }}
+                  placeholder="e.g. 2*x - 1, cos(x), x^2 - 4, exp(-x)"
+                  className={`w-full pl-18 pr-4 py-2.5 rounded-xl border font-mono text-sm focus:outline-none transition-all shadow-inner ${
+                    isChalkboard
+                      ? "bg-[#08120d] border-amber-900/60 text-amber-100 focus:border-amber-400"
+                      : isLight
+                      ? "bg-white border-amber-200 text-slate-900 focus:border-amber-500"
+                      : "bg-slate-950/80 border-amber-500/30 text-white focus:border-amber-500"
+                  }`}
+                />
+              </div>
+
+              <button
+                onClick={() => setActiveSecondFunc(secondFuncInput)}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs font-mono tracking-wide transition-all shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 bg-amber-500 hover:bg-amber-600 text-slate-950"
+              >
+                <TrendingUp className="w-3.5 h-3.5" />
+                <span>Apply g(x)</span>
+              </button>
+            </div>
+
+            {/* LaTeX Preview for g(x) */}
+            {secondFuncInput.trim() && (
+              <div className="mt-2.5 flex items-center justify-between text-xs font-mono opacity-80 overflow-x-auto">
+                <span className="text-[10px] uppercase font-bold tracking-wider opacity-60">g(x) Preview:</span>
+                <div className="text-sm text-amber-300">
+                  <KatexMath math={`g(x) = ${secondFuncInput}`} block={false} />
+                </div>
+              </div>
+            )}
+
+            {/* Dual Presets Chips */}
+            <div className="mt-3 pt-2.5 border-t border-amber-500/20 flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+              <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400/80 mr-1">Dual Presets:</span>
+              {DUAL_PRESETS.map((preset, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => {
+                    setFuncInput(preset.f);
+                    runAnalysis(preset.f);
+                    setSecondFuncInput(preset.g);
+                    setActiveSecondFunc(preset.g);
+                  }}
+                  title={preset.desc}
+                  className="px-2 py-1 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:bg-amber-500/25 text-amber-300 transition-all cursor-pointer hover:border-amber-400"
+                >
+                  {preset.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Error message if any */}
         {errorMsg && (
           <div className="mt-3 p-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300 flex items-center gap-2">
@@ -1133,11 +1464,19 @@ export default function FunctionAnalyzer({
           }`}>
             {/* Canvas Toolbar Top */}
             <div className="flex items-center justify-between pb-3 border-b border-white/10 mb-3 text-xs">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-bold flex items-center gap-1.5 font-mono">
                   <Activity className="w-4 h-4 text-cyan-400" />
-                  Cartesian Plot: <KatexMath math="f(x)" block={false} />
+                  <span className="text-cyan-400">f(x) = {activeFunc}</span>
                 </span>
+                {enableSecondFunc && (
+                  <span className="font-bold flex items-center gap-1.5 font-mono text-amber-400">
+                    <span className="opacity-60 text-white">vs</span>
+                    <span className="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300">
+                      g(x) = {activeSecondFunc}
+                    </span>
+                  </span>
+                )}
                 {hoverCoord && (
                   <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-black/40 border border-white/10 text-cyan-300">
                     x: {hoverCoord.x.toFixed(2)}, y: {hoverCoord.y.toFixed(2)}
@@ -1247,6 +1586,34 @@ export default function FunctionAnalyzer({
                 <span className="w-2 h-2 rounded-full bg-emerald-400" />
                 Extrema
               </button>
+
+              {enableSecondFunc && (
+                <>
+                  <button
+                    onClick={() => setShowDifferenceArea(!showDifferenceArea)}
+                    className={`px-2.5 py-1 rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
+                      showDifferenceArea
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                        : "opacity-60 hover:opacity-100 border-white/10"
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    Area Between Curves
+                  </button>
+
+                  <button
+                    onClick={() => setShowIntersections(!showIntersections)}
+                    className={`px-2.5 py-1 rounded-lg border transition-all cursor-pointer flex items-center gap-1.5 ${
+                      showIntersections
+                        ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                        : "opacity-60 hover:opacity-100 border-white/10"
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-purple-400" />
+                    Intersections ({intersections.length})
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -1304,6 +1671,24 @@ export default function FunctionAnalyzer({
               }`}
             >
               Integral
+            </button>
+            <button
+              onClick={() => {
+                if (!enableSecondFunc) setEnableSecondFunc(true);
+                setActiveTab("compare");
+              }}
+              className={`flex-1 py-1.5 px-2 rounded-lg transition-all cursor-pointer text-center relative ${
+                activeTab === "compare"
+                  ? (isLight ? "bg-white text-blue-600 shadow-xs font-bold" : "bg-white/15 text-white font-bold")
+                  : "opacity-70 hover:opacity-100"
+              }`}
+            >
+              <span>Compare</span>
+              {enableSecondFunc && (
+                <span className="ml-1 text-[9px] px-1 py-0.2 rounded bg-amber-500/30 text-amber-300 font-mono">
+                  {intersections.length}
+                </span>
+              )}
             </button>
             <button
               onClick={() => setActiveTab("steps")}
@@ -1822,6 +2207,201 @@ export default function FunctionAnalyzer({
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Tab: Dual Function Comparison, Intersections & Bounded Area */}
+          {activeTab === "compare" && (
+            <div className={`p-5 rounded-2xl border space-y-5 ${
+              isChalkboard ? "bg-[#0b1712] border-amber-900/40" : isLight ? "bg-white border-slate-200" : "bg-slate-900/60 border-slate-800"
+            }`}>
+              {/* Top Header Card: Formulas */}
+              <div className="space-y-3 pb-4 border-b border-white/10">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Split className="w-4 h-4 text-amber-400" />
+                    Dual Function Comparison
+                  </h3>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                    f(x) vs g(x)
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
+                  <div className="p-3 rounded-xl bg-cyan-950/20 border border-cyan-500/30">
+                    <span className="text-[10px] text-cyan-400 font-bold uppercase block mb-1">Function 1: f(x)</span>
+                    <div className="text-sm overflow-x-auto text-cyan-200">
+                      <KatexMath math={`f(x) = ${activeFunc}`} block={false} />
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-500/30">
+                    <span className="text-[10px] text-amber-400 font-bold uppercase block mb-1">Function 2: g(x)</span>
+                    <div className="text-sm overflow-x-auto text-amber-200">
+                      <KatexMath math={`g(x) = ${activeSecondFunc}`} block={false} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Difference Expression */}
+                <div className="p-2.5 rounded-lg bg-black/30 border border-white/10 text-xs font-mono flex items-center justify-between">
+                  <span className="text-[10px] uppercase font-bold text-slate-400">Difference Equation d(x):</span>
+                  <div className="text-slate-200 text-xs">
+                    <KatexMath math={`d(x) = f(x) - g(x) = (${activeFunc}) - (${activeSecondFunc})`} block={false} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Intersections (f(x) = g(x)) Section */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Crosshair className="w-4 h-4 text-purple-400" />
+                    Intersection Points (f(x) = g(x))
+                  </h4>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                    {intersections.length} point{intersections.length !== 1 ? "s" : ""} detected
+                  </span>
+                </div>
+
+                {intersections.length > 0 ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-1 gap-2">
+                      {intersections.map((pt, idx) => {
+                        const df = evaluateDeriv(pt.x);
+                        const dg = (evaluateG(pt.x + 0.001) - evaluateG(pt.x - 0.001)) / 0.002;
+                        return (
+                          <div
+                            key={idx}
+                            className="p-3 rounded-xl bg-purple-950/20 border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-mono"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-5 h-5 rounded-full bg-purple-500/20 border border-purple-500/40 text-purple-300 flex items-center justify-center font-bold text-[10px]">
+                                #{idx + 1}
+                              </span>
+                              <div>
+                                <span className="font-bold text-sm text-purple-200">
+                                  ({pt.x}, {pt.y})
+                                </span>
+                                <span className="block text-[10px] text-slate-400">
+                                  f({pt.x}) = g({pt.x}) = {pt.y}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="text-right text-[11px] opacity-80">
+                              <span className="block">Slopes: f'={isNaN(df) ? "—" : df.toFixed(2)}, g'={isNaN(dg) ? "—" : dg.toFixed(2)}</span>
+                              <span className="text-[10px] text-purple-300">
+                                {df > dg ? "f(x) crossing above g(x)" : "g(x) crossing above f(x)"}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {intersections.length >= 2 && (
+                      <button
+                        onClick={() => {
+                          const minX = Math.min(...intersections.map((p) => p.x));
+                          const maxX = Math.max(...intersections.map((p) => p.x));
+                          setIntBoundA(minX);
+                          setIntBoundB(maxX);
+                          setShowArea(false);
+                          setShowDifferenceArea(true);
+                        }}
+                        className="w-full py-2 px-3 rounded-xl border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-200 font-mono text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-all"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                        <span>Snap Bounds to Outer Intersections [{Math.min(...intersections.map(p => p.x))}, {Math.max(...intersections.map(p => p.x))}]</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs opacity-60 font-mono p-3 rounded-xl bg-white/5 border border-white/5">
+                    No real intersection points detected between f(x) and g(x) within the current viewport range [{viewPort.minX}, {viewPort.maxX}].
+                  </p>
+                )}
+              </div>
+
+              {/* Bounded Enclosed Area Between Curves Section */}
+              <div className="space-y-3 pt-3 border-t border-white/10">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                    <Layers className="w-4 h-4 text-emerald-400" />
+                    Bounded Area Between Curves
+                  </h4>
+                  <span className="text-[10px] font-mono opacity-70">
+                    ∫ₐᵇ |f(x) - g(x)| dx
+                  </span>
+                </div>
+
+                {/* Bound Sliders / Inputs */}
+                <div className="grid grid-cols-2 gap-3 p-3 rounded-xl bg-white/[0.02] border border-white/10 text-xs font-mono">
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                      Lower Bound (a): {intBoundA}
+                    </label>
+                    <input
+                      type="range"
+                      min={viewPort.minX}
+                      max={viewPort.maxX}
+                      step={0.1}
+                      value={intBoundA}
+                      onChange={(e) => setIntBoundA(parseFloat(e.target.value))}
+                      className="w-full accent-amber-500 cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
+                      Upper Bound (b): {intBoundB}
+                    </label>
+                    <input
+                      type="range"
+                      min={viewPort.minX}
+                      max={viewPort.maxX}
+                      step={0.1}
+                      value={intBoundB}
+                      onChange={(e) => setIntBoundB(parseFloat(e.target.value))}
+                      className="w-full accent-amber-500 cursor-pointer"
+                    />
+                  </div>
+                </div>
+
+                {/* Area Metrics Display */}
+                <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+                  <div className="p-3 rounded-xl bg-purple-950/20 border border-purple-500/30">
+                    <span className="text-[10px] text-purple-400 font-bold uppercase block">Total Area</span>
+                    <span className="text-lg font-bold text-purple-200 mt-1 block">
+                      {areaBetweenCurves.total}
+                    </span>
+                    <span className="text-[9px] text-slate-400 block mt-0.5">∫ₐᵇ |f - g| dx</span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-500/30">
+                    <span className="text-[10px] text-emerald-400 font-bold uppercase block">f(x) ≥ g(x)</span>
+                    <span className="text-lg font-bold text-emerald-300 mt-1 block">
+                      +{areaBetweenCurves.fGreater}
+                    </span>
+                    <span className="text-[9px] text-slate-400 block mt-0.5">Emerald Shaded</span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-amber-950/20 border border-amber-500/30">
+                    <span className="text-[10px] text-amber-400 font-bold uppercase block">g(x) &gt; f(x)</span>
+                    <span className="text-lg font-bold text-amber-300 mt-1 block">
+                      +{areaBetweenCurves.gGreater}
+                    </span>
+                    <span className="text-[9px] text-slate-400 block mt-0.5">Amber Shaded</span>
+                  </div>
+                </div>
+
+                {/* Formula note */}
+                <div className="p-3 rounded-xl bg-black/40 border border-white/5 text-[11px] font-mono text-slate-300 space-y-1">
+                  <span className="text-amber-400 font-bold block">Integration Theorem:</span>
+                  <p className="leading-relaxed opacity-90">
+                    When curves cross, the enclosed area is partitioned at each intersection point <KatexMath math="x_k" block={false} /> into subintervals where <KatexMath math="f(x) - g(x)" block={false} /> maintains a constant sign, guaranteeing positive geometric area.
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 

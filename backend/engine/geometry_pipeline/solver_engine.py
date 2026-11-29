@@ -1125,8 +1125,20 @@ def solve_3d_plane_analytic_problem(model: GeometryProblemModel) -> Tuple[List[S
 def solve_generic_geometry_problem(model: GeometryProblemModel) -> Tuple[List[SubQuestionSolution], List[ProofStep], Dict[str, Any]]:
     """
     Intelligent master dispatcher that classifies the geometry problem and routes to the dedicated solver.
+    First leverages Axiom's 5-Layer Geometric Knowledge System and Relational Inference Engine.
     """
     raw_text = model.raw_question.lower()
+
+    # 1. Axiom 5-Layer Geometric Knowledge System & Relational Inference
+    try:
+        from .axiom_geometry_adapter import solve_with_axiom_geometry_engine
+        axiom_res = solve_with_axiom_geometry_engine(model)
+        if axiom_res is not None and len(axiom_res[1]) >= 1:
+            # If not an explicit multi-part Bagrut exam with sub-parts a, b, c, return Axiom relational derivation
+            if not ("part (a)" in raw_text or "part a" in raw_text or "סעיף" in raw_text):
+                return axiom_res
+    except Exception:
+        pass
     
     # 0. 3D Coordinate Plane / Analytic & Vector Geometry (Bagrut 582)
     if (
