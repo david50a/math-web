@@ -47,6 +47,7 @@ import ProofEngine from "./components/ProofEngine";
 import GeometrySolver from "./components/GeometrySolver";
 import ComplexStudio from "./components/ComplexStudio";
 import VectorStudio from "./components/VectorStudio";
+import AxiomReasoningStudio from "./components/AxiomReasoningStudio";
 import MathGraph from "./components/MathGraph";
 
 import UnifiedBoardContainer from "./components/boards/UnifiedBoardContainer";
@@ -291,7 +292,7 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [renderingVideo, setRenderingVideo] = useState<boolean>(false);
   const [videoQuality, setVideoQuality] = useState<string>("medium");
-  const [currentView, setCurrentView] = useState<"dashboard" | "methods" | "matrix" | "aichat" | "word_problems" | "functions" | "proofs" | "geometry" | "complex" | "vectors">("dashboard");
+  const [currentView, setCurrentView] = useState<"dashboard" | "methods" | "matrix" | "aichat" | "word_problems" | "functions" | "proofs" | "geometry" | "complex" | "vectors" | "reasoning">("dashboard");
   const [showMatrixBackground, setShowMatrixBackground] = useState<boolean>(true);
 
 
@@ -1315,6 +1316,16 @@ export default function App() {
             <Boxes className="w-3.5 h-3.5 text-emerald-400" />
             Vectors
           </button>
+          <button
+            onClick={() => setCurrentView("reasoning")}
+            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "reasoning"
+              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
+              : "hover:text-white hover:bg-white/5"
+              }`}
+          >
+            <Cpu className="w-3.5 h-3.5 text-cyan-400" />
+            Axiom Core
+          </button>
         </nav>
 
 
@@ -1593,6 +1604,8 @@ export default function App() {
             setCurrentView("dashboard");
           }}
         />
+      ) : currentView === "reasoning" ? (
+        <AxiomReasoningStudio theme={theme} />
       ) : (
 
         /* Main interactive grid dashboard layouts */

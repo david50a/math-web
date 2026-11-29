@@ -1841,9 +1841,10 @@ async def get_media(file_path: str, authorization: Optional[str] = Header(None))
     is_low_quality = any(part == "480p15" for part in path_parts)
     is_image = any(full_path.lower().endswith(ext) for ext in [".png", ".jpg", ".jpeg", ".svg"])
     is_audio_or_sub = any(full_path.lower().endswith(ext) for ext in [".mp3", ".wav", ".srt"])
+    is_public_explainer = os.path.basename(full_path).startswith(("axiom_", "word_problem_"))
     
-    # Low quality (480p15), audio streams, subtitles, and static previews are accessible to guests; higher qualities require authentication
-    if not is_low_quality and not is_image and not is_audio_or_sub and not user:
+    # Low quality (480p15), audio streams, subtitles, static previews, and public Axiom/Word-Problem explainers are accessible to guests; higher quality /api/render exports require authentication
+    if not is_low_quality and not is_image and not is_audio_or_sub and not is_public_explainer and not user:
         raise HTTPException(status_code=401, detail="Authentication token required to view high quality media")
         
     return FileResponse(full_path)
@@ -3706,9 +3707,18 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
     env["PYTHONPATH"] = f"{BASE_DIR};{os.path.join(BASE_DIR, 'engine')}"
     
     video_id = str(uuid.uuid4())
+    tts_task = None
+    try:
+        from voice import synthesize_solver_intro_async, add_voice_to_video_file
+        tts_task = asyncio.create_task(
+            synthesize_solver_intro_async(input_str, op, request.method_name or "")
+        )
+    except Exception:
+        tts_task = None
+
     try:
         video_script = os.path.join(BASE_DIR, "video.py")
-        cmd = ["python", "-m", "manim", quality_flag, "-o", f"{video_id}.mp4", "--disable_caching", "--media_dir", MEDIA_DIR, video_script, "UniversalMathAnimation"]
+        cmd = ["python", "-m", "manim", quality_flag, "-o", f"{video_id}.mp4", "--media_dir", MEDIA_DIR, video_script, "UniversalMathAnimation"]
         def run_manim_safe(cmd, env):
             subprocess.run(cmd, env=env, cwd=BASE_DIR, capture_output=True, text=True, check=True, timeout=120, shell=False)
         await asyncio.to_thread(run_manim_safe, cmd, env)        
@@ -3718,10 +3728,20 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
 
         if os.path.exists(expected_file):
             try:
+                pre_synth = await tts_task if tts_task is not None else None
                 from voice import add_voice_to_video_file
-                await asyncio.to_thread(add_voice_to_video_file, expected_file, input_str, op, request.method_name or "")
+                await asyncio.to_thread(
+                    add_voice_to_video_file,
+                    expected_file,
+                    input_str,
+                    op,
+                    request.method_name or "",
+                    pre_synth,
+                )
             except Exception:
                 pass
+        elif tts_task is not None and not tts_task.done():
+            tts_task.cancel()
             
         web_path = f"/api/media/videos/video/{quality_dir}/{video_id}.mp4"
         if user:
@@ -3744,6 +3764,9 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
     except subprocess.CalledProcessError as e:
         print(f"Manim error: {e.stderr}")
         raise HTTPException(status_code=500, detail="Video rendering failed. Please check the mathematical syntax and try again.")
+    finally:
+        if tts_task is not None and not tts_task.done():
+            tts_task.cancel()
 
 @app.post("/api/solve", response_model=EquationSolution)
 async def solve_api(request: SolveRequest, raw_req: Request, authorization: Optional[str] = Header(None)):
@@ -4358,6 +4381,7 @@ def get_word_problem_presets():
 class WordProblemVideoRenderRequest(BaseModel):
     title: str
     scenes: List[Dict[str, Any]]
+    quality: Optional[str] = "medium"
 
 @app.post("/api/word-problem/video/render-manim")
 async def render_word_problem_manim_api(request: WordProblemVideoRenderRequest, raw_req: Request):
@@ -4370,19 +4394,26 @@ async def render_word_problem_manim_api(request: WordProblemVideoRenderRequest, 
     if len(request.scenes) > 25:
         raise HTTPException(status_code=400, detail="Maximum 25 scenes allowed per render.")
 
+    quality = (request.quality or "medium").lower()
+    quality_dir_map = {"low": "480p15", "medium": "720p30", "high": "1080p60", "production": "1080p60"}
+    if quality not in quality_dir_map:
+        quality = "medium"
+    quality_dir = quality_dir_map[quality]
+
     try:
         from video import render_word_problem_manim
         filename = f"word_problem_{uuid.uuid4().hex[:8]}.mp4"
-        output_path = os.path.join(MEDIA_DIR, "videos", "1080p60", filename)
+        output_path = os.path.join(MEDIA_DIR, "videos", quality_dir, filename)
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         
         loop = asyncio.get_event_loop()
-        await loop.run_in_executor(None, render_word_problem_manim, request.scenes, request.title, output_path)
+        await loop.run_in_executor(None, render_word_problem_manim, request.scenes, request.title, output_path, quality)
         
         return {
             "success": True,
             "filename": filename,
-            "video_url": f"/api/media/videos/1080p60/{filename}"
+            "quality": quality,
+            "video_url": f"/api/media/videos/{quality_dir}/{filename}"
         }
     except Exception as e:
         import traceback
@@ -4762,6 +4793,187 @@ async def solve_vector_api(request: VectorSolveApiRequest):
 def get_vector_presets_api():
     from engine.vector_engine import get_vector_presets
     return get_vector_presets()
+
+class MultiDomainSolveRequest(BaseModel):
+    query: str
+    domain: Optional[str] = "auto"  # auto | programming | physics | logic | math
+    explanation_style: Optional[str] = "guided"  # concise | guided | deep
+    interactive: Optional[bool] = True
+
+
+class TutorRespondRequest(BaseModel):
+    session_id: str
+    answer: str = ""
+    reveal: bool = False
+
+
+class LogicStepValidateRequest(BaseModel):
+    premises: List[str]
+    candidate_expr: str
+
+
+def _execute_domain_solve(
+    query: str,
+    domain: str,
+    explanation_style: str,
+    interactive: bool,
+    raw_req: Request,
+    endpoint_name: str,
+):
+    client_ip = get_client_ip(raw_req)
+    is_limited, retry_after = limiter.check_rate_limit(f"axiom_multi:{client_ip}", max_requests=40, window_seconds=60)
+    if is_limited:
+        raise HTTPException(status_code=429, detail=f"Rate limit reached. Please wait {retry_after} seconds.")
+    clean_q = sanitize_input_text(query, max_len=4000, field_name="Problem query")
+    if not clean_q.strip():
+        raise HTTPException(status_code=400, detail="Problem query cannot be empty.")
+    is_inj, pattern = detect_prompt_injection(clean_q)
+    if is_inj:
+        log_security_event("AI_PROMPT_INJECTION_BLOCKED", "ALERT", client_ip, endpoint_name, {"matched_pattern": pattern})
+        raise HTTPException(status_code=400, detail="Adversarial prompt injection pattern detected.")
+    try:
+        from engine.core import orchestrator
+        res = orchestrator.solve(
+            query=clean_q,
+            domain=domain,
+            explanation_style=explanation_style or "guided",
+            interactive=interactive,
+        )
+        return res.to_dict()
+    except HTTPException:
+        raise
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Axiom reasoning error: {str(e)}")
+
+
+@app.post("/api/axiom/solve")
+def axiom_multi_solve_api(request: MultiDomainSolveRequest, raw_req: Request):
+    return _execute_domain_solve(
+        request.query,
+        request.domain or "auto",
+        request.explanation_style or "guided",
+        bool(request.interactive),
+        raw_req,
+        "/api/axiom/solve",
+    )
+
+
+@app.post("/api/programming/solve")
+def solve_programming_api(request: MultiDomainSolveRequest, raw_req: Request):
+    return _execute_domain_solve(
+        request.query,
+        "programming",
+        request.explanation_style or "guided",
+        bool(request.interactive),
+        raw_req,
+        "/api/programming/solve",
+    )
+
+
+@app.post("/api/physics/solve")
+def solve_physics_api(request: MultiDomainSolveRequest, raw_req: Request):
+    return _execute_domain_solve(
+        request.query,
+        "physics",
+        request.explanation_style or "guided",
+        bool(request.interactive),
+        raw_req,
+        "/api/physics/solve",
+    )
+
+
+@app.post("/api/logic/solve")
+def solve_logic_api(request: MultiDomainSolveRequest, raw_req: Request):
+    return _execute_domain_solve(
+        request.query,
+        "logic",
+        request.explanation_style or "guided",
+        bool(request.interactive),
+        raw_req,
+        "/api/logic/solve",
+    )
+
+
+@app.post("/api/logic/validate-step")
+def validate_logic_step_api(request: LogicStepValidateRequest):
+    if not request.premises or not request.candidate_expr.strip():
+        raise HTTPException(status_code=400, detail="Premises and candidate expression are required.")
+    try:
+        from engine.logic import validate_user_proof_step
+        return validate_user_proof_step(request.premises, request.candidate_expr.strip())
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+@app.post("/api/tutor/respond")
+def tutor_respond_api(request: TutorRespondRequest):
+    try:
+        from engine.core import tutor_manager
+        return tutor_manager.evaluate_response(
+            session_id=request.session_id,
+            student_answer=request.answer,
+            reveal_requested=request.reveal,
+        )
+    except KeyError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+class MultiDomainVideoRequest(BaseModel):
+    query: str
+    domain: Optional[str] = "auto"
+    quality: Optional[str] = "medium"
+    result: Optional[Dict[str, Any]] = None
+
+
+@app.post("/api/axiom/render-video")
+async def render_axiom_multidomain_video_api(request: MultiDomainVideoRequest, raw_req: Request):
+    client_ip = get_client_ip(raw_req)
+    is_limited, retry_after = limiter.check_rate_limit(f"axiom_video:{client_ip}", max_requests=6, window_seconds=60)
+    if is_limited:
+        raise HTTPException(status_code=429, detail=f"Video rendering rate limit reached. Please wait {retry_after} seconds.")
+
+    clean_q = sanitize_input_text(request.query, max_len=4000, field_name="Problem query")
+    if not clean_q.strip() and not request.result:
+        raise HTTPException(status_code=400, detail="Problem query or solved result is required.")
+
+    quality = (request.quality or "medium").lower()
+    quality_dir_map = {"low": "480p15", "medium": "720p30", "high": "1080p60", "production": "1080p60"}
+    if quality not in quality_dir_map:
+        quality = "medium"
+    quality_dir = quality_dir_map[quality]
+
+    try:
+        from engine.core import orchestrator, domain_result_to_manim_scenes
+        from video import render_word_problem_manim
+
+        result_dict = request.result
+        if not result_dict:
+            res = orchestrator.solve(query=clean_q, domain=request.domain or "auto", interactive=False)
+            result_dict = res.to_dict()
+
+        video_title, scenes = domain_result_to_manim_scenes(result_dict)
+        filename = f"axiom_{result_dict.get('domain', 'multi')}_{uuid.uuid4().hex[:8]}.mp4"
+        output_path = os.path.join(MEDIA_DIR, "videos", quality_dir, filename)
+        os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, render_word_problem_manim, scenes, video_title, output_path, quality)
+
+        return {
+            "success": True,
+            "filename": filename,
+            "quality": quality,
+            "video_url": f"/api/media/videos/{quality_dir}/{filename}",
+        }
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Axiom video render error: {str(e)}")
+
 
 if __name__ == "__main__":
     import uvicorn

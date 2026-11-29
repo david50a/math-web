@@ -55,6 +55,7 @@ export default function WordProblemVideoPlayer({
   const [isManimRendering, setIsManimRendering] = useState<boolean>(false);
   const [manimVideoUrl, setManimVideoUrl] = useState<string | null>(null);
   const [manimStatusMsg, setManimStatusMsg] = useState<string>("");
+  const [manimQuality, setManimQuality] = useState<"low" | "medium" | "high">("medium");
 
   // Time & Animation refs
   const currentTimeRef = useRef<number>(0);
@@ -2008,15 +2009,17 @@ export default function WordProblemVideoPlayer({
 
   // Handle High-Production Studio MP4 Export (Manim with LaTeX math, neural voiceover, and captions)
   const handleExportStudioManim = async () => {
+    const qualityLabel = manimQuality === "low" ? "480p15" : manimQuality === "medium" ? "720p30" : "1080p";
     setIsManimRendering(true);
-    setManimStatusMsg("Compiling 60FPS Video with Neural Voiceover & LaTeX...");
+    setManimStatusMsg(`Compiling ${qualityLabel} Video with Neural Voiceover & LaTeX...`);
     try {
       const res = await fetch("/api/word-problem/video/render-manim", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: videoScript.title,
-          scenes: videoScript.scenes
+          scenes: videoScript.scenes,
+          quality: manimQuality
         })
       });
 
@@ -2033,7 +2036,7 @@ export default function WordProblemVideoPlayer({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${videoScript.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_studio_1080p.mp4`;
+      a.download = `${videoScript.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_studio_${qualityLabel}.mp4`;
       a.click();
       URL.revokeObjectURL(url);
       setManimStatusMsg("Studio MP4 Export Complete!");
@@ -2289,20 +2292,34 @@ export default function WordProblemVideoPlayer({
               <span>{isRecording ? `Recording (${recordingProgress}%)` : "Export WebM"}</span>
             </button>
 
-            {/* Export Studio MP4 (LaTeX & Neural Voice) */}
-            <button
-              onClick={handleExportStudioManim}
-              disabled={isManimRendering || isRecording}
-              className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-[11px] font-mono flex items-center gap-1.5 shadow-lg transition-all cursor-pointer disabled:opacity-50"
-              title="Export High-Definition 1080p Studio MP4 with LaTeX & Neural Voiceover"
-            >
-              {isManimRendering ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
-              ) : (
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-              )}
-              <span>{isManimRendering ? "Rendering MP4..." : "Export Studio MP4"}</span>
-            </button>
+            {/* Export Studio MP4 Quality + Button (LaTeX & Neural Voice) */}
+            <div className="flex items-center gap-1.5">
+              <select
+                value={manimQuality}
+                onChange={(e) => setManimQuality(e.target.value as "low" | "medium" | "high")}
+                disabled={isManimRendering || isRecording}
+                aria-label="Studio MP4 Quality"
+                title="Choose MP4 resolution (480p is fastest, 720p balanced, 1080p HD)"
+                className="px-2 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 text-[11px] font-mono cursor-pointer disabled:opacity-50 outline-none"
+              >
+                <option value="low" className="bg-slate-900">480p (Fast)</option>
+                <option value="medium" className="bg-slate-900">720p</option>
+                <option value="high" className="bg-slate-900">1080p (HD)</option>
+              </select>
+              <button
+                onClick={handleExportStudioManim}
+                disabled={isManimRendering || isRecording}
+                className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold text-[11px] font-mono flex items-center gap-1.5 shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                title="Export Studio MP4 with LaTeX & Neural Voiceover"
+              >
+                {isManimRendering ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-300" />
+                ) : (
+                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                )}
+                <span>{isManimRendering ? "Rendering MP4..." : "Export Studio MP4"}</span>
+              </button>
+            </div>
 
             {/* Fullscreen Button */}
             <button

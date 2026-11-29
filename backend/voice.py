@@ -12,10 +12,14 @@ Features:
 import os
 import sys
 import re
+import hashlib
+import shutil
 import asyncio
 import subprocess
 import tempfile
 from typing import List, Dict, Any, Optional, Tuple
+
+TTS_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "media", "tts_cache")
 
 # Available high-quality voices
 DEFAULT_VOICE = "en-US-ChristopherNeural"  # Professional, articulate male teacher
@@ -129,9 +133,18 @@ def generate_fallback_silence_wav(output_path: str, duration_sec: float):
         ], capture_output=True)
 
 
+def _tts_cache_paths(spoken_text: str, voice: str) -> Tuple[str, str]:
+    """Returns deterministic (mp3_path, dur_path) inside TTS_CACHE_DIR."""
+    key = hashlib.sha256(f"{voice}:{spoken_text}".encode("utf-8")).hexdigest()[:24]
+    return (
+        os.path.join(TTS_CACHE_DIR, f"{key}.mp3"),
+        os.path.join(TTS_CACHE_DIR, f"{key}.dur"),
+    )
+
+
 async def synthesize_speech_async(text: str, output_path: str, voice: str = DEFAULT_VOICE) -> float:
     """
-    Synthesizes text into speech audio file using edge-tts.
+    Synthesizes text into speech audio file using edge-tts (with disk cache).
     Returns the duration of the audio in seconds.
     """
     spoken_text = clean_math_for_speech(text)
@@ -139,12 +152,45 @@ async def synthesize_speech_async(text: str, output_path: str, voice: str = DEFA
         generate_fallback_silence_wav(output_path, 1.0)
         return 1.0
 
+    cache_mp3, cache_dur = _tts_cache_paths(spoken_text, voice)
+    try:
+        if os.path.exists(cache_mp3) and os.path.getsize(cache_mp3) > 0:
+            if os.path.abspath(output_path) != os.path.abspath(cache_mp3):
+                shutil.copy2(cache_mp3, output_path)
+            if os.path.exists(cache_dur):
+                with open(cache_dur, "r", encoding="utf-8") as f:
+                    dur = float(f.read().strip())
+                if dur > 0.1:
+                    return dur
+            dur = get_audio_duration(output_path)
+            if dur > 0.1:
+                try:
+                    os.makedirs(TTS_CACHE_DIR, exist_ok=True)
+                    with open(cache_dur, "w", encoding="utf-8") as f:
+                        f.write(f"{dur:.4f}")
+                except Exception:
+                    pass
+                return dur
+    except Exception:
+        pass
+
     try:
         import edge_tts
         communicate = edge_tts.Communicate(spoken_text, voice=voice)
         await communicate.save(output_path)
         dur = get_audio_duration(output_path)
         if dur > 0.1:
+            try:
+                os.makedirs(TTS_CACHE_DIR, exist_ok=True)
+                tmp_mp3 = f"{cache_mp3}.{os.getpid()}.tmp"
+                shutil.copy2(output_path, tmp_mp3)
+                os.replace(tmp_mp3, cache_mp3)
+                tmp_dur = f"{cache_dur}.{os.getpid()}.tmp"
+                with open(tmp_dur, "w", encoding="utf-8") as f:
+                    f.write(f"{dur:.4f}")
+                os.replace(tmp_dur, cache_dur)
+            except Exception:
+                pass
             return dur
     except Exception as e:
         print(f"[voice] edge-tts error (will fallback): {e}", file=sys.stderr)
@@ -156,18 +202,37 @@ async def synthesize_speech_async(text: str, output_path: str, voice: str = DEFA
     return dur
 
 
-def synthesize_speech(text: str, output_path: str, voice: str = DEFAULT_VOICE) -> float:
-    """Synchronous wrapper for synthesize_speech_async."""
+async def _synthesize_scenes_parallel(
+    items: List[Tuple[str, str]],
+    voice: str = DEFAULT_VOICE,
+    max_concurrency: int = 6,
+) -> List[float]:
+    """Synthesizes (text, output_path) items concurrently using bounded semaphore."""
+    sem = asyncio.Semaphore(max(1, max_concurrency))
+
+    async def _run_one(text: str, out_path: str) -> float:
+        async with sem:
+            return await synthesize_speech_async(text, out_path, voice=voice)
+
+    return list(await asyncio.gather(*(_run_one(t, p) for t, p in items)))
+
+
+def _run_coro_sync(coro):
+    """Runs an async coroutine cleanly whether or not an event loop is already running."""
     try:
         loop = asyncio.get_event_loop()
         if loop.is_running():
-            # In an existing loop, create a new one in thread
             import concurrent.futures
-            with concurrent.futures.ThreadPoolExecutor() as pool:
-                return pool.submit(asyncio.run, synthesize_speech_async(text, output_path, voice)).result()
-        return loop.run_until_complete(synthesize_speech_async(text, output_path, voice))
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                return pool.submit(asyncio.run, coro).result()
+        return loop.run_until_complete(coro)
     except Exception:
-        return asyncio.run(synthesize_speech_async(text, output_path, voice))
+        return asyncio.run(coro)
+
+
+def synthesize_speech(text: str, output_path: str, voice: str = DEFAULT_VOICE) -> float:
+    """Synchronous wrapper for synthesize_speech_async."""
+    return _run_coro_sync(synthesize_speech_async(text, output_path, voice))
 
 
 def format_srt_timestamp(seconds: float) -> str:
@@ -229,12 +294,21 @@ def build_manim_voiceover_and_srt(
     current_timeline_sec = intro_delay
     scene_durations: List[float] = []
 
+    scene_tasks: List[Tuple[str, str]] = []
     for idx, sc in enumerate(scenes):
         narr = sc.get("narration") or sc.get("title") or ""
         audio_file = os.path.join(temp_dir, f"scene_{idx}.mp3")
-        
-        # Synthesize speech
-        dur = synthesize_speech(narr, audio_file)
+        scene_tasks.append((narr, audio_file))
+
+    if scene_tasks:
+        synthesized_durs = _run_coro_sync(_synthesize_scenes_parallel(scene_tasks))
+    else:
+        synthesized_durs = []
+
+    for idx, sc in enumerate(scenes):
+        narr = scene_tasks[idx][0]
+        audio_file = scene_tasks[idx][1]
+        dur = synthesized_durs[idx]
         scene_durations.append(dur)
         
         # In Manim, transition animation takes transition_dur (1.0s).
@@ -294,26 +368,54 @@ def build_manim_voiceover_and_srt(
     return master_audio_path, srt_path, scene_durations
 
 
-def add_voice_to_video_file(video_path: str, expr: str, op: str = "", method_name: str = "") -> bool:
-    """Adds a clear neural narration intro and explanation to any rendered math video file."""
-    if not os.path.exists(video_path):
-        return False
-    import tempfile
-    import shutil
-    from pydub import AudioSegment
-    
+def build_solver_intro_narration(expr: str, op: str = "", method_name: str = "") -> str:
+    """Builds the spoken intro text for a solver video."""
     clean_expr = clean_math_for_speech(expr)
     narr_intro = f"Step by step mathematical animation for {clean_expr}."
     if method_name:
         narr_intro += f" Solved using {clean_math_for_speech(method_name)}."
     elif op:
         narr_intro += f" Operation: {op}."
+    return narr_intro
 
-    temp_dir = tempfile.mkdtemp(prefix="voice_solver_")
-    try:
+
+async def synthesize_solver_intro_async(
+    expr: str, op: str = "", method_name: str = "", temp_dir: Optional[str] = None
+) -> Tuple[str, float, str, str]:
+    """
+    Pre-synthesizes solver intro speech asynchronously so it can run concurrently
+    with Manim rendering. Returns (audio_clip_path, dur, narr_intro, temp_dir).
+    """
+    work_dir = temp_dir or tempfile.mkdtemp(prefix="voice_solver_")
+    os.makedirs(work_dir, exist_ok=True)
+    narr_intro = build_solver_intro_narration(expr, op, method_name)
+    audio_clip = os.path.join(work_dir, "speech.mp3")
+    dur = await synthesize_speech_async(narr_intro, audio_clip)
+    return audio_clip, dur, narr_intro, work_dir
+
+
+def add_voice_to_video_file(
+    video_path: str,
+    expr: str,
+    op: str = "",
+    method_name: str = "",
+    pre_synthesized: Optional[Tuple[str, float, str, str]] = None,
+) -> bool:
+    """Adds a clear neural narration intro and explanation to any rendered math video file."""
+    if not os.path.exists(video_path):
+        return False
+    from pydub import AudioSegment
+
+    owns_temp = pre_synthesized is None
+    if pre_synthesized is not None:
+        audio_clip, dur, narr_intro, temp_dir = pre_synthesized
+    else:
+        narr_intro = build_solver_intro_narration(expr, op, method_name)
+        temp_dir = tempfile.mkdtemp(prefix="voice_solver_")
         audio_clip = os.path.join(temp_dir, "speech.mp3")
         dur = synthesize_speech(narr_intro, audio_clip)
-        
+
+    try:
         # Determine video duration using ffprobe
         video_dur = get_audio_duration(video_path)
         if video_dur <= 0:
@@ -329,7 +431,7 @@ def add_voice_to_video_file(video_path: str, expr: str, op: str = "", method_nam
 
         remaining = max(500, int((video_dur * 1000) - len(full_audio)))
         full_audio += AudioSegment.silent(duration=remaining)
-        
+
         master_path = os.path.join(temp_dir, "master.mp3")
         full_audio.export(master_path, format="mp3", bitrate="192k")
 
@@ -347,10 +449,11 @@ def add_voice_to_video_file(video_path: str, expr: str, op: str = "", method_nam
         print(f"[voice] add_voice_to_video_file error: {e}", file=sys.stderr)
         return False
     finally:
-        try:
-            shutil.rmtree(temp_dir, ignore_errors=True)
-        except Exception:
-            pass
+        if owns_temp or temp_dir:
+            try:
+                shutil.rmtree(temp_dir, ignore_errors=True)
+            except Exception:
+                pass
 
 
 

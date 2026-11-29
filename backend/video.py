@@ -18,15 +18,12 @@ if ENGINE_DIR not in sys.path:
     sys.path.append(ENGINE_DIR)
 
 from manim import *
-import linear_algebra_solver as solvers
-import derivative
-import integral
-import stats_engine
-import geometry
-import eigenvalues_and_eigenvector as eigen
 import re
 import math
 import ast
+import subprocess
+import tempfile
+import shutil
 import traceback
 from math_models import MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln, to_latex as ml_to_latex, to_string
 from typing import List
@@ -91,7 +88,21 @@ def _pick_font() -> str:
     return ""
 
 
+def _pick_mono_font() -> str:
+    """Use a clean monospace font if installed; otherwise fall back to FONT."""
+    try:
+        import manimpango
+        available = set(manimpango.list_fonts())
+    except Exception:
+        return ""
+    for name in ("Consolas", "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", "Courier New"):
+        if name in available:
+            return name
+    return ""
+
+
 FONT = _pick_font()
+MONO_FONT = _pick_mono_font() or FONT
 
 
 def T(text, font_size=24, color=B3_WHITE, **kwargs):
@@ -287,9 +298,76 @@ def _fmt_num(v) -> str:
 # VISUAL POLISH HELPERS: BACKGROUND, CARDS, GLOW, TITLE, CAPTION
 # ══════════════════════════════════════════════════════════════════════════════
 
+def _hex_to_rgb(hex_color: str):
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _get_cached_background_path(w: int, h: int, fw: float, fh: float) -> str:
+    """Renders and caches the static chalkboard + glow + dot-lattice background PNG once per resolution."""
+    cache_dir = os.path.join(BASE_DIR, "media", "bg_cache")
+    bg_path = os.path.join(cache_dir, f"bg_{w}x{h}.png")
+    if os.path.exists(bg_path) and os.path.getsize(bg_path) > 0:
+        return bg_path
+
+    from PIL import Image
+    os.makedirs(cache_dir, exist_ok=True)
+    canvas = np.empty((h, w, 3), dtype=np.float32)
+    canvas[:, :] = _hex_to_rgb(B3_BG)
+
+    xs = np.linspace(-fw / 2.0, fw / 2.0, w, dtype=np.float32)[None, :]
+    ys = np.linspace(fh / 2.0, -fh / 2.0, h, dtype=np.float32)[:, None]
+
+    glow_specs = (
+        (-5.5, 2.8, 4.8, B3_BLUE, 0.035),
+        (5.8, -2.5, 5.2, B3_PURPLE, 0.03),
+        (0.0, 0.5, 3.8, B3_TEAL, 0.025),
+    )
+    for cx, cy, r, col_hex, alpha in glow_specs:
+        mask = ((xs - cx) ** 2 + (ys - cy) ** 2) <= (r * r)
+        rgb = np.array(_hex_to_rgb(col_hex), dtype=np.float32)
+        canvas[mask] = canvas[mask] * (1.0 - alpha) + rgb * alpha
+
+    dot_rgb = np.array(_hex_to_rgb(B3_GRID), dtype=np.float32)
+    dot_alpha = 0.85
+    dot_r_px = max(1.0, (0.016 / fw) * w)
+    for xi in np.arange(-7.0, 7.5, 1.2):
+        px_c = (xi / fw + 0.5) * (w - 1)
+        x0, x1 = max(0, int(math.floor(px_c - dot_r_px - 1))), min(w, int(math.ceil(px_c + dot_r_px + 2)))
+        for yi in np.arange(-4.0, 4.5, 1.2):
+            py_c = (0.5 - yi / fh) * (h - 1)
+            y0, y1 = max(0, int(math.floor(py_c - dot_r_px - 1))), min(h, int(math.ceil(py_c + dot_r_px + 2)))
+            if x0 >= x1 or y0 >= y1:
+                continue
+            gx = np.arange(x0, x1, dtype=np.float32)[None, :] - px_c
+            gy = np.arange(y0, y1, dtype=np.float32)[:, None] - py_c
+            d2 = gx * gx + gy * gy
+            cov = np.clip(1.0 - (np.sqrt(d2) - dot_r_px + 0.5), 0.0, 1.0) * dot_alpha
+            sub = canvas[y0:y1, x0:x1]
+            canvas[y0:y1, x0:x1] = sub * (1.0 - cov[:, :, None]) + dot_rgb * cov[:, :, None]
+
+    img = Image.fromarray(np.clip(canvas, 0, 255).astype(np.uint8), mode="RGB")
+    tmp_path = os.path.join(cache_dir, f"bg_{w}x{h}.{os.getpid()}.tmp.png")
+    img.save(tmp_path, format="PNG", optimize=False)
+    os.replace(tmp_path, bg_path)
+    return bg_path
+
+
 def make_3b1b_background(scene: Scene):
     """Deep obsidian chalkboard with subtle ambient corner glows and dot lattice."""
     scene.camera.background_color = B3_BG
+    try:
+        bg_path = _get_cached_background_path(
+            int(config.pixel_width), int(config.pixel_height),
+            float(config.frame_width), float(config.frame_height),
+        )
+        bg_img = ImageMobject(bg_path)
+        bg_img.set(width=config.frame_width, height=config.frame_height).move_to(ORIGIN).set_z_index(-30)
+        scene.add(bg_img)
+        return bg_img, None
+    except Exception:
+        pass
+
     bg = Rectangle(
         width=config.frame_width + 0.5, height=config.frame_height + 0.5,
         fill_color=B3_BG, fill_opacity=1, stroke_width=0,
@@ -486,8 +564,7 @@ class Chrome:
             run_time=1.0,
         )
 
-    def step(self, idx: int):
-        """Animations that move the 'Step i of n' pill and glowing progress bar."""
+    def _build_step_pill(self, idx: int):
         idx = max(0, min(idx, self.total - 1))
         txt = T(f"STEP {idx + 1} / {self.total}", font_size=15, color=B3_DIM, weight=BOLD)
         pill = RoundedRectangle(
@@ -495,9 +572,22 @@ class Chrome:
             fill_color=B3_CARD, fill_opacity=0.85, stroke_color=B3_CARD_EDGE, stroke_width=1.2,
         )
         txt.move_to(pill)
-        label = VGroup(pill, txt).to_corner(UR, buff=0.38).set_z_index(10)
-
         end_x = max(self._x0 + self._W * (idx + 1) / self.total, self._x0 + 0.05)
+        return VGroup(pill, txt).to_corner(UR, buff=0.38).set_z_index(10), end_x
+
+    def set_step(self, idx: int):
+        """Immediately sets the progress bar and step pill to idx without animation."""
+        label, end_x = self._build_step_pill(idx)
+        self._fill.put_start_and_end_on([self._x0, self._y, 0], [end_x, self._y, 0])
+        self._head.move_to([end_x, self._y, 0])
+        if self._counter is not None:
+            self.scene.remove(self._counter)
+        self._counter = label
+        self.scene.add(self._counter)
+
+    def step(self, idx: int):
+        """Animations that move the 'Step i of n' pill and glowing progress bar."""
+        label, end_x = self._build_step_pill(idx)
         anims = [
             self._fill.animate.put_start_and_end_on([self._x0, self._y, 0], [end_x, self._y, 0]),
             self._head.animate.move_to([end_x, self._y, 0]),
@@ -583,7 +673,7 @@ def _safe_eval(func, x, default=0.0):
         return default
 
 
-def _auto_y_range(func, x_lo=-3.5, x_hi=3.5, samples=300):
+def _auto_y_range(func, x_lo=-3.5, x_hi=3.5, samples=160):
     xs = np.linspace(x_lo, x_hi, samples)
     ys = []
     for x in xs:
@@ -602,7 +692,7 @@ def _auto_y_range(func, x_lo=-3.5, x_hi=3.5, samples=300):
     return lo - margin, hi + margin
 
 
-def safe_plot(axes, func, x_range=(-3.0, 3.0), color=B3_BLUE, stroke_width=3.5, y_clip=None, samples=400):
+def safe_plot(axes, func, x_range=(-3.0, 3.0), color=B3_BLUE, stroke_width=3.5, y_clip=None, samples=200):
     """
     Plot func and cut the curve where it leaves the visible y-range
     (no flat 'clamped' lines along the top/bottom of the axes).
@@ -699,6 +789,7 @@ class UniversalMathAnimation(Scene):
                     steps = c_res[-1]
                     title_str = method_name or f"Cardano's Method: {input_str}"
                 elif method_id == "integral-symbolic":
+                    import integral
                     from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
@@ -707,6 +798,7 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_node(node)
                     title_str = method_name or "Symbolic Integration"
                 elif method_id in ["integral-simpson", "integral-trapezoid", "integral-midpoint"]:
+                    import integral
                     from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
@@ -716,6 +808,7 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_numerical(node, 0, 1, 6, rule_type)
                     title_str = method_name or f"{rule_type.capitalize()} Rule Quadrature"
                 elif method_id == "derive-rules":
+                    import derivative
                     from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('derive(') and clean_expr.endswith(')'):
@@ -724,6 +817,7 @@ class UniversalMathAnimation(Scene):
                     _, steps = derivative.derive(node)
                     title_str = method_name or "Differentiation Rules"
                 elif method_id in ["linear-rref", "matrix-rref"]:
+                    import linear_algebra_solver as solvers
                     matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
                     if matrices:
                         matrix = ast.literal_eval(matrices[0])
@@ -735,6 +829,7 @@ class UniversalMathAnimation(Scene):
                             _, steps = solvers.reduced_row_echelon(matrix)
                     title_str = method_name or "Gaussian Elimination (RREF)"
                 elif method_id == "linear-cramer":
+                    import linear_algebra_solver as solvers
                     matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
                     if matrices:
                         matrix = ast.literal_eval(matrices[0])
@@ -743,6 +838,7 @@ class UniversalMathAnimation(Scene):
                         _, steps = solvers.cremer(A, b)
                     title_str = method_name or "Cramer's Rule"
                 elif method_id == "linear-inverse":
+                    import linear_algebra_solver as solvers
                     matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
                     if matrices:
                         matrix = ast.literal_eval(matrices[0])
@@ -771,9 +867,11 @@ class UniversalMathAnimation(Scene):
             title_str, steps = trigonometry.solve_trigonometry(input_str)
             self.render_math_steps(steps, title_str)
         elif problem_type == "statistics":
+            import stats_engine
             title_str, steps = stats_engine.solve_statistics(input_str)
             self.render_math_steps(steps, title_str)
         elif problem_type == "geometry":
+            import geometry
             title_str, steps = geometry.solve_geometry(input_str)
             self.render_geometry(steps, title_str)
         else:
@@ -790,6 +888,7 @@ class UniversalMathAnimation(Scene):
         Glowing curve f(x), live tangent line with slope triangle & projection line,
         HUD card tracking x and slope, framed symbolic steps, and traced f'(x).
         """
+        import derivative
         from main import parse_expr
         try:
             node = parse_expr(input_str)
@@ -832,8 +931,12 @@ class UniversalMathAnimation(Scene):
         def slope(x):
             return (_safe_eval(func, x + 1e-3) - _safe_eval(func, x - 1e-3)) / 2e-3
 
+        _geom_cache = {"x": None, "val": None}
+
         def geom():
             x = x_t.get_value()
+            if _geom_cache["x"] == x and _geom_cache["val"] is not None:
+                return _geom_cache["val"]
             y = _safe_eval(func, x)
             m = slope(x)
             h = 1.2
@@ -842,7 +945,10 @@ class UniversalMathAnimation(Scene):
             h = min(h, X_MAX - x, x - X_MIN)
             visible = (y_min <= y <= y_max) and h > 0.12
             dx = max(min(0.6, X_MAX - x - 0.1), 0.15)
-            return x, y, m, max(h, 0.12), dx, visible
+            res = (x, y, m, max(h, 0.12), dx, visible)
+            _geom_cache["x"] = x
+            _geom_cache["val"] = res
+            return res
 
         def vis(mob, v):
             return mob if v else mob.set_opacity(0)
@@ -972,6 +1078,7 @@ class UniversalMathAnimation(Scene):
 
     def render_integral_3b1b(self, input_str: str):
         """Riemann rectangles -> thinner rectangles -> exact area, then framed symbolic steps."""
+        import integral
         from main import parse_expr
         try:
             clean_expr = input_str
@@ -1417,8 +1524,9 @@ def _prepare_output(output_path: str, quality: str = None):
         os.makedirs(output_dir, exist_ok=True)
     config.media_dir = output_dir
     config.output_file = output_file
-    q = (quality or os.environ.get("MATH_VIDEO_QUALITY", "high")).lower()
-    w, h, fps = _QUALITY.get(q, _QUALITY["high"])
+    config.max_files_cached = 500
+    q = (quality or os.environ.get("MATH_VIDEO_QUALITY", "medium")).lower()
+    w, h, fps = _QUALITY.get(q, _QUALITY["medium"])
     config.pixel_width, config.pixel_height, config.frame_rate = w, h, fps
 
 
@@ -1437,6 +1545,154 @@ def generate_solver_video(
 # ══════════════════════════════════════════════════════════════════════════════
 # WORD PROBLEMS
 # ══════════════════════════════════════════════════════════════════════════════
+
+def _build_wp_scene_mobjects(sc: dict):
+    """Builds (group, caption, math_mob, narr) for a single word-problem scene dict."""
+    parts = []
+    phase = sc.get("phase_label", "")
+    if phase:
+        parts.append(rule_badge(phase, B3_BLUE))
+    title_txt = sc.get("title", "")
+    if title_txt:
+        parts.append(fit(T(title_txt, font_size=34, color=B3_WHITE, weight=BOLD), 11.0, 0.9))
+
+    vt = sc.get("visual_type")
+    vp = sc.get("visual_params") or {}
+
+    if vt == "extremum_graph" and isinstance(vp, dict):
+        try:
+            a3 = float(vp.get("a3", 0.0))
+            a = float(vp.get("a", 0.0 if a3 != 0.0 else 1.0))
+            b = float(vp.get("b", 8.0))
+            c = float(vp.get("c", 0.0))
+            x_crit = float(vp.get("x_crit", -4.0))
+            y_crit = float(vp.get("y_crit", -16.0))
+            is_min = vp.get("is_min", True)
+
+            x_span = max(abs(x_crit) * 1.8, 6.0)
+            y_span = max(abs(y_crit) * 1.5, 12.0)
+            y_low = y_crit - 2.0 if is_min else y_crit - y_span
+            y_high = y_crit + y_span if is_min else y_crit + 2.0
+
+            ax = Axes(
+                x_range=[x_crit - x_span, x_crit + x_span, max(1.0, round(x_span / 3))],
+                y_range=[y_low, y_high, max(2.0, round(y_span / 3))],
+                x_length=5.8,
+                y_length=2.45,
+                axis_config={"include_numbers": False, "color": B3_DIM, "stroke_width": 2},
+            )
+            curve = ax.plot(lambda x: a3 * x**3 + a * x**2 + b * x + c, color=B3_BLUE, stroke_width=3.5)
+            curve_glow = curve.copy().set_stroke(color=B3_BLUE, width=9, opacity=0.22)
+            g_items = [ax, curve_glow, curve]
+
+            if vp.get("show_derivative", True):
+                d_line = ax.plot(lambda x: 3 * a3 * x**2 + 2 * a * x + b, color=B3_GOLD, stroke_width=2.4)
+                g_items.append(d_line)
+
+            if vp.get("show_critical_point", True):
+                pt = ax.c2p(x_crit, y_crit)
+                halo = Dot(pt, color=B3_RED, radius=0.16, fill_opacity=0.25)
+                dot = Dot(pt, color=B3_RED, radius=0.08)
+                drop = DashedLine(ax.c2p(x_crit, y_low), pt, color=B3_DIM, stroke_width=1.5)
+                t_seg = Line(
+                    ax.c2p(x_crit - x_span * 0.35, y_crit),
+                    ax.c2p(x_crit + x_span * 0.35, y_crit),
+                    color=B3_GREEN, stroke_width=3,
+                )
+                coord_lbl = MathTex(
+                    rf"({_fmt_num(x_crit)},\,{_fmt_num(y_crit)})",
+                    font_size=22, color=B3_RED,
+                ).next_to(dot, DOWN if is_min else UP, buff=0.14)
+                g_items.extend([drop, t_seg, halo, dot, coord_lbl])
+
+            parts.append(VGroup(*g_items))
+        except Exception as e:
+            _log_error(f"Manim extremum graph: {e}")
+
+    elif vt == "truth_table" and isinstance(vp, dict):
+        try:
+            headers = [str(h)[:18] for h in vp.get("headers", [])]
+            rows = vp.get("rows", [])[:5]
+            if headers and rows:
+                col_w = max(1.1, min(10.0 / max(len(headers), 1), 2.2))
+                table_rows = []
+                hdr_cells = VGroup(*[
+                    T(h, font_size=18, color=B3_BLUE, weight=BOLD).move_to([c * col_w, 0, 0])
+                    for c, h in enumerate(headers)
+                ])
+                table_rows.append(hdr_cells)
+                for r_idx, row in enumerate(rows):
+                    r_cells = VGroup(*[
+                        T(
+                            str(cell),
+                            font_size=18,
+                            color=B3_GREEN if str(cell) == "T" else (B3_RED if str(cell) == "F" else B3_WHITE),
+                        ).move_to([c * col_w, 0, 0])
+                        for c, cell in enumerate(row[:len(headers)])
+                    ])
+                    table_rows.append(r_cells)
+                tbl = VGroup(*table_rows).arrange(DOWN, buff=0.18, aligned_edge=LEFT)
+                fit(tbl, 10.6, 2.8)
+                parts.append(make_card(tbl, accent_color=B3_BLUE, pad_x=0.45, pad_y=0.25))
+        except Exception as e:
+            _log_error(f"Manim truth table: {e}")
+
+    elif vt == "test_table" and isinstance(vp, dict):
+        try:
+            results = vp.get("results", [])[:5]
+            passed_cnt = vp.get("passed_count", 0)
+            total_cnt = vp.get("total_count", 0)
+            lines = [T(f"Tests Passed: {passed_cnt} / {total_cnt}", font_size=22,
+                       color=B3_GREEN if passed_cnt == total_cnt and total_cnt > 0 else B3_YELLOW, weight=BOLD)]
+            for r in results:
+                ok = bool(r.get("passed"))
+                lbl = _truncate(str(r.get("label", "case")), 26)
+                out_str = _truncate(str(r.get("actual")), 22)
+                row_grp = VGroup(
+                    T("PASS" if ok else "FAIL", font_size=17, color=B3_GREEN if ok else B3_RED, weight=BOLD),
+                    T(f"{lbl}: -> {out_str}", font_size=17, color=B3_WHITE),
+                ).arrange(RIGHT, buff=0.25)
+                lines.append(row_grp)
+            tbl = VGroup(*lines).arrange(DOWN, buff=0.16, aligned_edge=LEFT)
+            fit(tbl, 10.6, 2.8)
+            parts.append(make_card(tbl, accent_color=B3_GREEN if passed_cnt == total_cnt else B3_YELLOW, pad_x=0.45, pad_y=0.25))
+        except Exception as e:
+            _log_error(f"Manim test table: {e}")
+
+    math_mob = None
+    latex_callout = sc.get("latex_callout")
+    code_callout = sc.get("code_callout")
+    text_callout = sc.get("text_callout")
+    if latex_callout:
+        eq = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.15)
+        fit(eq, 9.8, 1.8)
+        math_mob = make_card(eq, accent_color=B3_GOLD, pad_x=0.5, pad_y=0.26)
+        parts.append(math_mob)
+    elif code_callout:
+        code_txt = Text(str(code_callout), font_size=17, color=B3_TEAL, font=MONO_FONT, line_spacing=1.15)
+        fit(code_txt, 10.6, 2.75)
+        math_mob = make_card(code_txt, accent_color=B3_TEAL, pad_x=0.45, pad_y=0.25)
+        parts.append(math_mob)
+    elif text_callout:
+        txt_mob = rich_text(str(text_callout), color=B3_GOLD, font_size=24, width_chars=60)
+        fit(txt_mob, 10.2, 2.0)
+        math_mob = make_card(txt_mob, accent_color=B3_GOLD, pad_x=0.45, pad_y=0.26)
+        parts.append(math_mob)
+    if not parts:
+        parts.append(T(" "))
+    group = VGroup(*parts).arrange(DOWN, buff=0.38).move_to([0, 0.18, 0])
+    fit(group, 11.6, 4.45)
+
+    narr = _truncate(sc.get("narration", ""), 220)
+    cap = make_3b1b_annotation(narr or " ", color=B3_BLUE)
+    return group, cap, math_mob, narr
+
+
+def _wp_wait_time(narr: str, scene_durations, idx: int) -> float:
+    if scene_durations and idx < len(scene_durations):
+        return max(scene_durations[idx] - 0.5, 2.0)
+    return reading_time(narr, lo=2.0)
+
 
 class WordProblemManimScene(Scene):
 
@@ -1458,92 +1714,14 @@ class WordProblemManimScene(Scene):
 
         cur_group, cur_cap, last_math = None, None, None
         for i, sc in enumerate(self.scenes_data):
-            parts = []
-            phase = sc.get("phase_label", "")
-            if phase:
-                parts.append(rule_badge(phase, B3_BLUE))
-            title_txt = sc.get("title", "")
-            if title_txt:
-                parts.append(fit(T(title_txt, font_size=34, color=B3_WHITE, weight=BOLD), 11.0, 0.9))
-
-            vt = sc.get("visual_type")
-            vp = sc.get("visual_params") or {}
-
-            if vt == "extremum_graph" and isinstance(vp, dict):
-                try:
-                    a3 = float(vp.get("a3", 0.0))
-                    a = float(vp.get("a", 0.0 if a3 != 0.0 else 1.0))
-                    b = float(vp.get("b", 8.0))
-                    c = float(vp.get("c", 0.0))
-                    x_crit = float(vp.get("x_crit", -4.0))
-                    y_crit = float(vp.get("y_crit", -16.0))
-                    is_min = vp.get("is_min", True)
-
-                    x_span = max(abs(x_crit) * 1.8, 6.0)
-                    y_span = max(abs(y_crit) * 1.5, 12.0)
-                    y_low = y_crit - 2.0 if is_min else y_crit - y_span
-                    y_high = y_crit + y_span if is_min else y_crit + 2.0
-
-                    ax = Axes(
-                        x_range=[x_crit - x_span, x_crit + x_span, max(1.0, round(x_span / 3))],
-                        y_range=[y_low, y_high, max(2.0, round(y_span / 3))],
-                        x_length=5.8,
-                        y_length=2.45,
-                        axis_config={"include_numbers": False, "color": B3_DIM, "stroke_width": 2},
-                    )
-                    curve = ax.plot(lambda x: a3 * x**3 + a * x**2 + b * x + c, color=B3_BLUE, stroke_width=3.5)
-                    curve_glow = curve.copy().set_stroke(color=B3_BLUE, width=9, opacity=0.22)
-                    g_items = [ax, curve_glow, curve]
-
-                    if vp.get("show_derivative", True):
-                        d_line = ax.plot(lambda x: 3 * a3 * x**2 + 2 * a * x + b, color=B3_GOLD, stroke_width=2.4)
-                        g_items.append(d_line)
-
-                    if vp.get("show_critical_point", True):
-                        pt = ax.c2p(x_crit, y_crit)
-                        halo = Dot(pt, color=B3_RED, radius=0.16, fill_opacity=0.25)
-                        dot = Dot(pt, color=B3_RED, radius=0.08)
-                        drop = DashedLine(ax.c2p(x_crit, y_low), pt, color=B3_DIM, stroke_width=1.5)
-                        t_seg = Line(
-                            ax.c2p(x_crit - x_span * 0.35, y_crit),
-                            ax.c2p(x_crit + x_span * 0.35, y_crit),
-                            color=B3_GREEN, stroke_width=3,
-                        )
-                        coord_lbl = MathTex(
-                            rf"({_fmt_num(x_crit)},\,{_fmt_num(y_crit)})",
-                            font_size=22, color=B3_RED,
-                        ).next_to(dot, DOWN if is_min else UP, buff=0.14)
-                        g_items.extend([drop, t_seg, halo, dot, coord_lbl])
-
-                    parts.append(VGroup(*g_items))
-                except Exception as e:
-                    _log_error(f"Manim extremum graph: {e}")
-
-            math_mob = None
-            latex_callout = sc.get("latex_callout")
-            if latex_callout:
-                eq = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.15)
-                fit(eq, 9.8, 1.5)
-                math_mob = make_card(eq, accent_color=B3_GOLD, pad_x=0.5, pad_y=0.26)
-                parts.append(math_mob)
-            if not parts:
-                parts.append(T(" "))
-            group = VGroup(*parts).arrange(DOWN, buff=0.38).move_to([0, 0.18, 0])
-            fit(group, 11.6, 4.45)
-
-            narr = _truncate(sc.get("narration", ""), 220)
-            cap = make_3b1b_annotation(narr or " ", color=B3_BLUE)
+            group, cap, math_mob, narr = _build_wp_scene_mobjects(sc)
 
             anims = chrome.step(i)
             anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
             anims += swap(cur_group, group) if cur_group is not None else [FadeIn(group, shift=UP * 0.15)]
             self.play(*anims, run_time=1.0)
 
-            if self.scene_durations and i < len(self.scene_durations):
-                wait_time = max(self.scene_durations[i] - 0.5, 2.0)
-            else:
-                wait_time = reading_time(narr, lo=2.0)
-            self.wait(wait_time)
+            self.wait(_wp_wait_time(narr, self.scene_durations, i))
             cur_group, cur_cap = group, cap
             if math_mob is not None:
                 last_math = math_mob
@@ -1551,10 +1729,107 @@ class WordProblemManimScene(Scene):
         chrome.outro(focus=last_math, label="Verified")
 
 
+class _WordProblemChunkScene(Scene):
+    """Renders a single deterministic slice ('intro', 'step', or 'outro') for parallel assembly."""
+
+    def __init__(self, chunk_type: str, scenes_data, title_str: str,
+                 scene_durations=None, step_idx: int = 0, **kwargs):
+        self.chunk_type = chunk_type
+        self.scenes_data = scenes_data
+        self.title_str = title_str
+        self.scene_durations = scene_durations
+        self.step_idx = step_idx
+        super().__init__(**kwargs)
+
+    def construct(self):
+        make_3b1b_background(self)
+        n = len(self.scenes_data)
+        chrome = Chrome(self, self.title_str, n, subtitle="GUIDED PROBLEM SOLUTION")
+
+        if self.chunk_type == "intro":
+            chrome.play_intro()
+            return
+
+        self.add(chrome.title, chrome._track, chrome._fill, chrome._head)
+
+        if self.chunk_type == "step":
+            i = self.step_idx
+            prev_group = prev_cap = None
+            if i > 0:
+                chrome.set_step(i - 1)
+                prev_group, prev_cap, _, _ = _build_wp_scene_mobjects(self.scenes_data[i - 1])
+                self.add(prev_group, prev_cap)
+
+            group, cap, _, narr = _build_wp_scene_mobjects(self.scenes_data[i])
+            anims = chrome.step(i)
+            anims += swap(prev_cap, cap) if prev_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
+            anims += swap(prev_group, group) if prev_group is not None else [FadeIn(group, shift=UP * 0.15)]
+            self.play(*anims, run_time=1.0)
+            self.wait(_wp_wait_time(narr, self.scene_durations, i))
+            return
+
+        if self.chunk_type == "outro":
+            chrome.set_step(n - 1)
+            last_group, last_cap, last_math, _ = _build_wp_scene_mobjects(self.scenes_data[-1])
+            self.add(last_group, last_cap)
+            chrome.outro(focus=last_math, label="Verified")
+
+
+def _find_rendered_mp4(search_dir: str, scene: Scene = None) -> str:
+    if scene is not None:
+        fw_path = getattr(getattr(getattr(scene, "renderer", None), "file_writer", None), "movie_file_path", None)
+        if fw_path and os.path.exists(str(fw_path)):
+            return str(fw_path)
+    for root, dirs, files in os.walk(search_dir):
+        dirs[:] = [d for d in dirs if d != "partial_movie_files"]
+        for f in files:
+            if f.endswith(".mp4"):
+                return os.path.join(root, f)
+    return ""
+
+
+def _render_wp_chunk_worker(task: dict) -> str:
+    """Top-level picklable worker for parallel WordProblemManimScene chunk rendering."""
+    chunk_dir = task["chunk_dir"]
+    os.makedirs(chunk_dir, exist_ok=True)
+    chunk_out = os.path.join(chunk_dir, "chunk.mp4")
+    _prepare_output(chunk_out, task["quality"])
+    scene = _WordProblemChunkScene(
+        chunk_type=task["chunk_type"],
+        scenes_data=task["scenes_data"],
+        title_str=task["title"],
+        scene_durations=task["scene_durations"],
+        step_idx=task.get("step_idx", 0),
+    )
+    scene.render()
+    rendered = _find_rendered_mp4(chunk_dir, scene)
+    if not rendered or not os.path.exists(rendered) or os.path.getsize(rendered) == 0:
+        raise RuntimeError(f"Chunk {task['chunk_type']}:{task.get('step_idx', '')} produced no MP4")
+    return rendered
+
+
+def _concat_mp4_chunks(chunk_files: List[str], output_path: str, work_dir: str) -> bool:
+    """Losslessly concatenates Manim chunk MP4s with FFmpeg concat demuxer."""
+    list_path = os.path.join(work_dir, "concat_list.txt")
+    with open(list_path, "w", encoding="utf-8") as f:
+        for p in chunk_files:
+            norm = os.path.abspath(p).replace("\\", "/").replace("'", "'\\''")
+            f.write(f"file '{norm}'\n")
+    cmd = [
+        "ffmpeg", "-y",
+        "-f", "concat", "-safe", "0",
+        "-i", list_path,
+        "-c", "copy",
+        output_path,
+    ]
+    res = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    return res.returncode == 0 and os.path.exists(output_path) and os.path.getsize(output_path) > 0
+
+
 def render_word_problem_manim(scenes_data: list, title: str, output_path: str, quality: str = None, add_voice: bool = True):
     from voice import build_manim_voiceover_and_srt, mux_video_and_audio
-    import tempfile
-    import shutil
+    import concurrent.futures
+    import multiprocessing
 
     temp_dir = tempfile.mkdtemp(prefix="manim_voice_")
     scene_durations = None
@@ -1576,29 +1851,66 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
     if needs_mux:
         raw_video_path = os.path.join(temp_dir, "raw_video.mp4")
 
-    _prepare_output(raw_video_path, quality)
-    scene = WordProblemManimScene(scenes_data, title, scene_durations=scene_durations)
-    scene.render()
+    rendered_parallel = False
+    if scenes_data and len(scenes_data) >= 2:
+        try:
+            tasks = [{
+                "chunk_type": "intro",
+                "scenes_data": scenes_data,
+                "title": title,
+                "scene_durations": scene_durations,
+                "quality": quality,
+                "chunk_dir": os.path.join(temp_dir, "chunk_intro"),
+            }]
+            for idx in range(len(scenes_data)):
+                tasks.append({
+                    "chunk_type": "step",
+                    "step_idx": idx,
+                    "scenes_data": scenes_data,
+                    "title": title,
+                    "scene_durations": scene_durations,
+                    "quality": quality,
+                    "chunk_dir": os.path.join(temp_dir, f"chunk_step_{idx}"),
+                })
+            tasks.append({
+                "chunk_type": "outro",
+                "scenes_data": scenes_data,
+                "title": title,
+                "scene_durations": scene_durations,
+                "quality": quality,
+                "chunk_dir": os.path.join(temp_dir, "chunk_outro"),
+            })
+
+            max_workers = min(len(tasks), max(os.cpu_count() or 2, 2), 6)
+            mp_ctx = multiprocessing.get_context("spawn")
+            with concurrent.futures.ProcessPoolExecutor(max_workers=max_workers, mp_context=mp_ctx) as pool:
+                chunk_files = list(pool.map(_render_wp_chunk_worker, tasks))
+
+            os.makedirs(os.path.dirname(os.path.abspath(raw_video_path)), exist_ok=True)
+            rendered_parallel = _concat_mp4_chunks(chunk_files, raw_video_path, temp_dir)
+        except Exception as e:
+            print(f"[video] Parallel render fallback to sequential: {e}", file=sys.stderr)
+            rendered_parallel = False
+
+    if not rendered_parallel:
+        _prepare_output(raw_video_path, quality)
+        scene = WordProblemManimScene(scenes_data, title, scene_durations=scene_durations)
+        scene.render()
+        if not os.path.exists(raw_video_path):
+            found = _find_rendered_mp4(temp_dir if needs_mux else os.path.dirname(raw_video_path), scene)
+            if found:
+                raw_video_path = found
 
     if needs_mux:
-        actual_manim_file = raw_video_path
-        if not os.path.exists(actual_manim_file):
-            cand = os.path.join(config.media_dir, config.output_file)
-            if os.path.exists(cand):
-                actual_manim_file = cand
-            else:
-                for root, dirs, files in os.walk(temp_dir):
-                    for f in files:
-                        if f.endswith(".mp4") and not f.startswith("raw_video"):
-                            actual_manim_file = os.path.join(root, f)
-                            break
-
-        if os.path.exists(actual_manim_file):
+        actual_manim_file = raw_video_path if os.path.exists(raw_video_path) else _find_rendered_mp4(temp_dir)
+        if actual_manim_file and os.path.exists(actual_manim_file):
             success = mux_video_and_audio(actual_manim_file, master_audio_path, output_path, srt_path=srt_path)
             if not success:
                 shutil.copy2(actual_manim_file, output_path)
         else:
             print(f"[video] Manim raw video not found for {raw_video_path}", file=sys.stderr)
+    elif not os.path.exists(output_path) and os.path.exists(raw_video_path):
+        shutil.copy2(raw_video_path, output_path)
 
     try:
         shutil.rmtree(temp_dir, ignore_errors=True)
