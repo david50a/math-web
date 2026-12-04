@@ -209,6 +209,51 @@ class IsolateVariableOperation(Operation):
                             if target_var in new_state.system.variables:
                                 new_state.system.variables[target_var].value = round(sol_num, 4)
 
+                            # Emit intermediate algebraic breakdown so Axiom explains HOW it solved for target_var
+                            try:
+                                expanded = sp.expand(num_zero_expr)
+                                poly = sp.Poly(expanded, target_sym)
+                                deg = poly.degree()
+                                coeffs = poly.all_coeffs()
+                                if deg == 1 and len(coeffs) == 2:
+                                    a_c, b_c = coeffs
+                                    if b_c != 0:
+                                        new_state.step_count += 1
+                                        new_state.derivation_steps.append(MathStepRecord(
+                                            step_number=new_state.step_count,
+                                            title=f"Step {new_state.step_count}: Move Constant & Isolate Term",
+                                            latex=rf"{sp.latex(a_c * target_sym)} = {sp.latex(-b_c)}",
+                                            explanation=f"Move the constant term to the other side to isolate {a_c * target_sym}, then divide by {a_c}.",
+                                            rule="Inverse Operations",
+                                            operation_name=self.name,
+                                        ))
+                                elif deg == 2 and len(coeffs) == 3:
+                                    a_c, b_c, c_c = coeffs
+                                    factored = sp.factor(expanded)
+                                    if factored != expanded:
+                                        new_state.step_count += 1
+                                        new_state.derivation_steps.append(MathStepRecord(
+                                            step_number=new_state.step_count,
+                                            title=f"Step {new_state.step_count}: Factor Quadratic Expression",
+                                            latex=rf"{sp.latex(factored)} = 0",
+                                            explanation=f"Factor {expanded} = 0 into {factored} = 0 and solve each factor.",
+                                            rule="Factoring",
+                                            operation_name=self.name,
+                                        ))
+                                    else:
+                                        disc = sp.simplify(b_c**2 - 4 * a_c * c_c)
+                                        new_state.step_count += 1
+                                        new_state.derivation_steps.append(MathStepRecord(
+                                            step_number=new_state.step_count,
+                                            title=f"Step {new_state.step_count}: Apply Quadratic Formula",
+                                            latex=rf"\Delta = {sp.latex(disc)}, \quad {target_var} = \frac{{-{sp.latex(b_c)} \pm \sqrt{{{sp.latex(disc)}}}}}{{{sp.latex(2 * a_c)}}}",
+                                            explanation=f"Compute discriminant Delta = {disc} and substitute into the quadratic formula.",
+                                            rule="Quadratic Formula",
+                                            operation_name=self.name,
+                                        ))
+                            except Exception:
+                                pass
+
                             new_state.step_count += 1
                             new_state.derivation_steps.append(MathStepRecord(
                                 step_number=new_state.step_count,
@@ -251,12 +296,93 @@ class SimplificationOperation(Operation):
         return new_state
 
 
+class SolveSystemOperation(Operation):
+    """
+    Solves a system of 2 or more simultaneous equations in 2+ unknowns using SymPy.
+    """
+    name = "solve_system"
+    difficulty_score = 1.6
+
+    def applicable(self, state: ReasoningState) -> bool:
+        if len(state.system.constraints) < 2:
+            return False
+        unsolved = set()
+        for c in state.system.constraints:
+            for v in c.involved_variables:
+                if v not in state.solved_values:
+                    unsolved.add(v)
+        return len(unsolved) >= 2 and len(state.system.constraints) >= len(unsolved)
+
+    def execute(self, state: ReasoningState) -> ReasoningState:
+        new_state = state.clone()
+        subs_dict = {sp.Symbol(k): v for k, v in new_state.solved_values.items()}
+        eqs = []
+        unsolved = []
+        for c in new_state.system.constraints:
+            if c.zero_expr is not None:
+                eqs.append(sp.Eq(c.zero_expr.subs(subs_dict), 0))
+            for v in c.involved_variables:
+                if v not in new_state.solved_values and v not in unsolved:
+                    unsolved.append(v)
+
+        if not eqs or not unsolved:
+            return new_state
+
+        syms = [sp.Symbol(v) for v in unsolved]
+        sol = sp.solve(eqs, syms, dict=True)
+        if not sol:
+            return new_state
+
+        chosen = sol[0]
+        # Prefer positive solution if variables have positive domain
+        for cand in sol:
+            ok = True
+            for sym_obj, val_expr in cand.items():
+                meta = new_state.system.variables.get(str(sym_obj))
+                try:
+                    vf = float(val_expr.evalf())
+                    if meta and meta.domain == "positive" and vf <= 0:
+                        ok = False
+                        break
+                except Exception:
+                    ok = False
+                    break
+            if ok:
+                chosen = cand
+                break
+
+        solved_pairs = []
+        for sym_obj, val_expr in chosen.items():
+            name = str(sym_obj)
+            try:
+                num_val = round(float(val_expr.evalf()), 4)
+            except Exception:
+                continue
+            new_state.solved_values[name] = num_val
+            if name in new_state.system.variables:
+                new_state.system.variables[name].value = num_val
+            solved_pairs.append(f"{name} = {num_val:g}")
+
+        if solved_pairs:
+            new_state.step_count += 1
+            new_state.derivation_steps.append(MathStepRecord(
+                step_number=new_state.step_count,
+                title=f"Step {new_state.step_count}: Solve System of Equations",
+                latex=r",\; ".join(solved_pairs),
+                explanation=f"Solve the simultaneous constraint equations for ({', '.join(unsolved)}): {', '.join(solved_pairs)}.",
+                rule="Simultaneous System Elimination",
+                operation_name=self.name,
+            ))
+            new_state.system.constraints = []
+        return new_state
+
+
 class QuadraticFormulaOperation(Operation):
     """
     Applies the quadratic formula x = (-b +- sqrt(b^2 - 4ac)) / (2a) to 2nd-degree polynomials.
     """
     name = "quadratic_formula"
-    difficulty_score = 2.5
+    difficulty_score = 1.4  # Lower than isolate_variable when quadratic so step breakdown is shown
 
     def applicable(self, state: ReasoningState) -> bool:
         for c in state.system.constraints:
@@ -266,16 +392,66 @@ class QuadraticFormulaOperation(Operation):
                 z = c.zero_expr
                 if z is not None:
                     try:
-                        deg = sp.degree(z, sp.Symbol(var))
-                        if deg == 2:
+                        poly = sp.Poly(sp.expand(z), sp.Symbol(var))
+                        if poly.degree() == 2:
                             return True
                     except Exception:
                         pass
         return False
 
     def execute(self, state: ReasoningState) -> ReasoningState:
-        # Delegate to isolation or solve quadratic with discriminant breakdown
-        return IsolateVariableOperation().execute(state)
+        new_state = state.clone()
+        subs_dict = {sp.Symbol(k): v for k, v in new_state.solved_values.items()}
+        new_constraints = []
+        for c in new_state.system.constraints:
+            rem = [v for v in c.involved_variables if v not in new_state.solved_values]
+            if len(rem) == 1:
+                var = rem[0]
+                sym = sp.Symbol(var)
+                z = c.zero_expr.subs(subs_dict)
+                try:
+                    poly = sp.Poly(sp.expand(z), sym)
+                    if poly.degree() == 2:
+                        a, b, c_coef = [float(x.evalf()) for x in poly.all_coeffs()]
+                        disc = b * b - 4 * a * c_coef
+                        new_state.step_count += 1
+                        new_state.derivation_steps.append(MathStepRecord(
+                            step_number=new_state.step_count,
+                            title=f"Step {new_state.step_count}: Quadratic Discriminant",
+                            latex=rf"\Delta = b^2 - 4ac = ({b:g})^2 - 4({a:g})({c_coef:g}) = {disc:g}",
+                            explanation=f"Rewrite as {a:g}{var}^2 + {b:g}{var} + {c_coef:g} = 0 and compute discriminant Δ = {disc:g}.",
+                            rule="Quadratic Formula",
+                            operation_name=self.name,
+                        ))
+                        if disc >= 0:
+                            r1 = round((-b - math.sqrt(disc)) / (2 * a), 4)
+                            r2 = round((-b + math.sqrt(disc)) / (2 * a), 4)
+                            roots = [r1] if abs(r1 - r2) < 1e-9 else [r1, r2]
+                            var_meta = new_state.system.variables.get(var)
+                            chosen = roots[0]
+                            if var_meta and var_meta.domain == "positive":
+                                pos = [r for r in roots if r > 0]
+                                if pos:
+                                    chosen = pos[0]
+                            new_state.solved_values[var] = chosen
+                            if var in new_state.system.variables:
+                                new_state.system.variables[var].value = chosen
+                            roots_ltx = r",\; ".join(f"{var} = {r:g}" for r in roots)
+                            new_state.step_count += 1
+                            new_state.derivation_steps.append(MathStepRecord(
+                                step_number=new_state.step_count,
+                                title=f"Step {new_state.step_count}: Quadratic Roots",
+                                latex=roots_ltx,
+                                explanation=f"Apply the quadratic formula to obtain {', '.join(f'{var} = {r:g}' for r in roots)}.",
+                                rule="Quadratic Formula",
+                                operation_name=self.name,
+                            ))
+                            continue
+                except Exception:
+                    pass
+            new_constraints.append(c)
+        new_state.system.constraints = new_constraints
+        return new_state
 
 
 class FactorizationOperation(Operation):
@@ -323,9 +499,10 @@ class OperationRegistry:
         self.operations: List[Operation] = [
             SubstitutionOperation(),
             TrigonometricEvaluationOperation(),
+            SolveSystemOperation(),
+            QuadraticFormulaOperation(),
             IsolateVariableOperation(),
             SimplificationOperation(),
-            QuadraticFormulaOperation(),
             FactorizationOperation()
         ]
 

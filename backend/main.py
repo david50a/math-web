@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, Header, Request, Response, Cookie
-from fastapi.responses import StreamingResponse, HTMLResponse
+from fastapi.responses import StreamingResponse, HTMLResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from datetime import datetime, timedelta
@@ -13,8 +13,9 @@ import json
 import subprocess
 import hashlib
 import uuid
-import db
-from db import repository
+import tempfile
+import shutil
+import traceback
 import asyncio
 import httpx
 import base64
@@ -27,11 +28,37 @@ import secrets
 import stripe
 from openai import OpenAI
 import dotenv
+import uvicorn
 
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
+    types = None
+
+# Ensure backend root and engine directory are on sys.path before local imports
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if BASE_DIR not in sys.path:
+    sys.path.insert(0, BASE_DIR)
+ENGINE_DIR = os.path.join(BASE_DIR, "engine")
+if ENGINE_DIR not in sys.path:
+    sys.path.append(ENGINE_DIR)
+
+# Load environment variables (.env)
+dotenv.load_dotenv()
+dotenv.load_dotenv(os.path.join(BASE_DIR, ".env"))
+
+import db
+from db import repository
 import security
 from security import (
     limiter,
+    password_tracker,
     get_client_ip,
+    extract_tls_fingerprint,
+    observe_tls_fingerprint,
+    extract_device_info,
     validate_email_format,
     validate_password_strength,
     sanitize_input_text,
@@ -61,13 +88,19 @@ from security import (
     AI_RATE_LIMIT_WINDOW,
 )
 
-# Load environment variables (.env)
-dotenv.load_dotenv()
-
-# Add engine to path
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-sys.path.append(os.path.join(BASE_DIR, "engine"))
-dotenv.load_dotenv(os.path.join(BASE_DIR, ".env"))
+from voice import (
+    synthesize_solver_intro_async,
+    add_voice_to_video_file,
+    apply_timeline_voiceover,
+    build_manim_voiceover_and_srt,
+)
+from video import render_word_problem_manim
+from word_problem import run_word_problem_pipeline
+from engine.vector_engine import solve_vector_operation, get_vector_presets
+from engine.complex_engine import solve_complex_operation, get_complex_presets
+from engine.geometry_pipeline import run_geometry_pipeline
+from engine.core import orchestrator, tutor_manager, domain_result_to_manim_scenes
+from engine.logic import validate_user_proof_step
 
 try:
     import algebra
@@ -296,6 +329,51 @@ class ChatMessageCreate(BaseModel):
 async def root():
     return 'Hello World'
 
+def _record_auth_device_and_tls(
+    session,
+    raw_req: Request,
+    user_id: str,
+    email: str,
+    endpoint: str,
+) -> Dict[str, Any]:
+    """Extracts TLS fingerprint + device profile, persists KnownDevice, and logs new-device alerts."""
+    client_ip = get_client_ip(raw_req)
+    tls_info = extract_tls_fingerprint(raw_req)
+    observe_tls_fingerprint(tls_info, client_ip, endpoint=endpoint, user_id=user_id)
+    dev_info = extract_device_info(raw_req, tls_info=tls_info)
+    device, is_new_alert, total_devices = repository.upsert_known_device(
+        db=session,
+        user_id=user_id,
+        device_fingerprint=dev_info["device_fingerprint"],
+        device_name=dev_info["device_name"],
+        user_agent=dev_info["user_agent"],
+        tls_fingerprint=dev_info["tls_fingerprint"],
+        ip_address=client_ip,
+    )
+    if is_new_alert:
+        log_security_event(
+            "NEW_DEVICE_DETECTED",
+            "WARNING",
+            client_ip,
+            endpoint,
+            {
+                "user_id": user_id,
+                "email": email,
+                "device_name": device.device_name,
+                "device_fingerprint": device.device_fingerprint,
+                "tls_fingerprint": device.tls_fingerprint,
+            },
+        )
+    return {
+        "device_id": device.id,
+        "device_name": device.device_name,
+        "device_fingerprint": device.device_fingerprint,
+        "tls_fingerprint": tls_info["fingerprint"],
+        "is_new_device": is_new_alert,
+        "total_devices": total_devices,
+    }
+
+
 # Auth & Payment Routes with Security Hardening, JWT, OAuth, and Account Management
 @app.post("/api/auth/signup", response_model=UserResponse)
 async def auth_signup(req: UserSignUp, raw_req: Request, res: Response):
@@ -343,6 +421,7 @@ async def auth_signup(req: UserSignUp, raw_req: Request, res: Response):
         )
         if display_name:
             repository.update_user_profile(session, user, display_name=display_name)
+        dev_ctx = _record_auth_device_and_tls(session, raw_req, user_id, email, "/api/auth/signup")
     
     # Set HttpOnly Cookie for session persistence
     res.set_cookie(
@@ -353,7 +432,12 @@ async def auth_signup(req: UserSignUp, raw_req: Request, res: Response):
         max_age=SESSION_EXPIRY_SECONDS
     )
 
-    log_security_event("USER_REGISTERED", "INFO", client_ip, "/api/auth/signup", {"email": email, "user_id": user_id})
+    log_security_event("USER_REGISTERED", "INFO", client_ip, "/api/auth/signup", {
+        "email": email,
+        "user_id": user_id,
+        "tls_fingerprint": dev_ctx["tls_fingerprint"],
+        "device_name": dev_ctx["device_name"],
+    })
     return UserResponse(
         id=user_id,
         email=email,
@@ -369,16 +453,24 @@ async def auth_signup(req: UserSignUp, raw_req: Request, res: Response):
 async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
     client_ip = get_client_ip(raw_req)
     email = req.email.strip().lower()
+    tls_info = extract_tls_fingerprint(raw_req)
+    observe_tls_fingerprint(tls_info, client_ip, endpoint="/api/auth/signin")
     
     # Check brute force lockouts on IP and Email
     is_locked_ip, retry_ip = limiter.is_locked_out(f"lock:ip:{client_ip}", max_failures=5, lock_duration=600)
     if is_locked_ip:
-        log_security_event("ACCOUNT_LOCKED", "ALERT", client_ip, "/api/auth/signin", {"reason": "IP locked out", "retry_in": retry_ip})
+        password_tracker.record_attempt(client_ip, email, success=False, endpoint="/api/auth/signin")
+        log_security_event("ACCOUNT_LOCKED", "ALERT", client_ip, "/api/auth/signin", {
+            "reason": "IP locked out", "retry_in": retry_ip, "tls_fingerprint": tls_info["fingerprint"]
+        })
         raise HTTPException(status_code=429, detail=f"Too many failed login attempts from this address. Try again in {retry_ip} seconds.")
 
     is_locked_user, retry_user = limiter.is_locked_out(f"lock:email:{email}", max_failures=5, lock_duration=600)
     if is_locked_user:
-        log_security_event("ACCOUNT_LOCKED", "ALERT", client_ip, "/api/auth/signin", {"reason": "Email locked out", "email": email, "retry_in": retry_user})
+        password_tracker.record_attempt(client_ip, email, success=False, endpoint="/api/auth/signin")
+        log_security_event("ACCOUNT_LOCKED", "ALERT", client_ip, "/api/auth/signin", {
+            "reason": "Email locked out", "email": email, "retry_in": retry_user, "tls_fingerprint": tls_info["fingerprint"]
+        })
         raise HTTPException(status_code=429, detail=f"Account temporarily locked due to repeated failed logins. Try again in {retry_user} seconds.")
 
     # General rate limit for signin requests: 20 per minute
@@ -392,12 +484,18 @@ async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
         if not user or not verify_password(user.password, req.password):
             limiter.record_failure(f"lock:ip:{client_ip}")
             limiter.record_failure(f"lock:email:{email}")
-            log_security_event("AUTH_FAILED", "WARNING", client_ip, "/api/auth/signin", {"email": email})
+            pw_metrics = password_tracker.record_attempt(client_ip, email, success=False, endpoint="/api/auth/signin")
+            log_security_event("AUTH_FAILED", "WARNING", client_ip, "/api/auth/signin", {
+                "email": email,
+                "tls_fingerprint": tls_info["fingerprint"],
+                "ip_failure_rate_pct": pw_metrics["ip_failure_rate_pct"],
+            })
             raise HTTPException(status_code=401, detail="Invalid email or password.")
         
-        # Reset failure counters on successful signin
+        # Reset failure counters on successful signin & record successful password attempt
         limiter.reset_failures(f"lock:ip:{client_ip}")
         limiter.reset_failures(f"lock:email:{email}")
+        password_tracker.record_attempt(client_ip, email, success=True, endpoint="/api/auth/signin")
 
         # Issue fresh JWT access and refresh tokens
         user_id = user.id
@@ -413,6 +511,7 @@ async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
         expires_at = time.time() + SESSION_EXPIRY_SECONDS
 
         repository.update_session(session, user, token_hash, expires_at)
+        dev_ctx = _record_auth_device_and_tls(session, raw_req, user_id, user_email, "/api/auth/signin")
     
     # Set HttpOnly Cookie for session persistence
     res.set_cookie(
@@ -423,7 +522,13 @@ async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
         max_age=SESSION_EXPIRY_SECONDS
     )
 
-    log_security_event("AUTH_SUCCESS", "INFO", client_ip, "/api/auth/signin", {"email": email, "user_id": user_id})
+    log_security_event("AUTH_SUCCESS", "INFO", client_ip, "/api/auth/signin", {
+        "email": email,
+        "user_id": user_id,
+        "tls_fingerprint": dev_ctx["tls_fingerprint"],
+        "device_name": dev_ctx["device_name"],
+        "is_new_device": dev_ctx["is_new_device"],
+    })
     return UserResponse(
         id=user_id,
         email=user_email,
@@ -490,6 +595,7 @@ async def auth_oauth(req: OAuthLoginRequest, raw_req: Request, res: Response):
         expires_at = time.time() + SESSION_EXPIRY_SECONDS
 
         repository.update_session(session, user, token_hash, expires_at)
+        dev_ctx = _record_auth_device_and_tls(session, raw_req, user_id, email, "/api/auth/oauth")
 
     res.set_cookie(
         key="session_token",
@@ -499,7 +605,13 @@ async def auth_oauth(req: OAuthLoginRequest, raw_req: Request, res: Response):
         max_age=SESSION_EXPIRY_SECONDS
     )
 
-    log_security_event("OAUTH_SUCCESS", "INFO", client_ip, "/api/auth/oauth", {"email": email, "provider": provider, "user_id": user_id})
+    log_security_event("OAUTH_SUCCESS", "INFO", client_ip, "/api/auth/oauth", {
+        "email": email,
+        "provider": provider,
+        "user_id": user_id,
+        "tls_fingerprint": dev_ctx["tls_fingerprint"],
+        "device_name": dev_ctx["device_name"],
+    })
     return UserResponse(
         id=user_id,
         email=email,
@@ -638,8 +750,11 @@ async def auth_change_password(
 
     # Verify current password if user has traditional password
     if user.provider == "email" and not verify_password(user.password, req.current_password):
+        password_tracker.record_attempt(client_ip, user.email, success=False, endpoint="/api/auth/change-password")
         log_security_event("PASSWORD_CHANGE_FAILED", "WARNING", client_ip, "/api/auth/change-password", {"user_id": user.id, "reason": "wrong_current_password"})
         raise HTTPException(status_code=400, detail="Current password does not match records.")
+
+    password_tracker.record_attempt(client_ip, user.email, success=True, endpoint="/api/auth/change-password")
 
     valid_pw, pw_err = validate_password_strength(req.new_password)
     if not valid_pw:
@@ -744,6 +859,78 @@ async def auth_me(
     
     clean_token = token.replace("Bearer ", "").strip()
     return build_user_response(user, session_token=clean_token)
+
+
+class DeviceTrustUpdate(BaseModel):
+    is_trusted: bool
+
+
+def _require_auth_user(authorization: Optional[str], session_token: Optional[str]):
+    token = authorization or (f"Bearer {session_token}" if session_token else None)
+    if not token:
+        raise HTTPException(status_code=401, detail="Authentication credentials required.")
+    user = get_user_by_token(token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Invalid or expired session.")
+    return user
+
+
+@app.get("/api/auth/devices")
+async def list_known_devices_api(
+    authorization: Optional[str] = Header(None),
+    session_token: Optional[str] = Cookie(None),
+):
+    user = _require_auth_user(authorization, session_token)
+    with db.get_db_context() as session:
+        devices = repository.list_known_devices(session, user.id)
+        return {"devices": [d.to_dict() for d in devices]}
+
+
+@app.patch("/api/auth/devices/{device_id}/trust")
+async def update_device_trust_api(
+    device_id: str,
+    req: DeviceTrustUpdate,
+    raw_req: Request,
+    authorization: Optional[str] = Header(None),
+    session_token: Optional[str] = Cookie(None),
+):
+    user = _require_auth_user(authorization, session_token)
+    client_ip = get_client_ip(raw_req)
+    with db.get_db_context() as session:
+        device = repository.set_known_device_trust(session, user.id, device_id, req.is_trusted)
+        if not device:
+            raise HTTPException(status_code=404, detail="Known device not found")
+        log_security_event(
+            "DEVICE_TRUST_UPDATED",
+            "INFO",
+            client_ip,
+            f"/api/auth/devices/{device_id}/trust",
+            {"user_id": user.id, "device_id": device_id, "is_trusted": req.is_trusted},
+        )
+        return {"success": True, "device": device.to_dict()}
+
+
+@app.delete("/api/auth/devices/{device_id}")
+async def revoke_known_device_api(
+    device_id: str,
+    raw_req: Request,
+    authorization: Optional[str] = Header(None),
+    session_token: Optional[str] = Cookie(None),
+):
+    user = _require_auth_user(authorization, session_token)
+    client_ip = get_client_ip(raw_req)
+    with db.get_db_context() as session:
+        ok = repository.revoke_known_device(session, user.id, device_id)
+        if not ok:
+            raise HTTPException(status_code=404, detail="Known device not found")
+        log_security_event(
+            "DEVICE_REVOKED",
+            "INFO",
+            client_ip,
+            f"/api/auth/devices/{device_id}",
+            {"user_id": user.id, "device_id": device_id},
+        )
+        return {"success": True}
 
 # --- Stripe Gateway & Payment Configuration ---
 STRIPE_SECRET_KEY = os.getenv("STRIPE_SECRET_KEY", "").strip()
@@ -1823,9 +2010,9 @@ async def security_telemetry_api(raw_req: Request):
     is_limited, _ = limiter.check_rate_limit(f"telemetry:{client_ip}", max_requests=60, window_seconds=60)
     if is_limited:
         raise HTTPException(status_code=429, detail="Telemetry rate limit exceeded")
-    return get_security_telemetry()
-
-from fastapi.responses import FileResponse
+    with db.get_db_context() as session:
+        kd_summary = repository.get_known_devices_summary(session)
+    return get_security_telemetry(request=raw_req, known_devices_summary=kd_summary)
 
 @app.get("/api/media/{file_path:path}")
 async def get_media(file_path: str, authorization: Optional[str] = Header(None)):
@@ -1857,15 +2044,22 @@ async def security_and_logging_middleware(request: Request, call_next):
         await asyncio.to_thread(lambda: open(log_path, "a", encoding="utf-8").write(log_entry))
     except Exception:
         pass
+
+    tls_info = extract_tls_fingerprint(request)
+    try:
+        observe_tls_fingerprint(tls_info, get_client_ip(request), endpoint=request.url.path)
+    except Exception:
+        pass
     
     response = await call_next(request)
     
-    # Standard HTTP Security Headers & Content-Security-Policy
+    # Standard HTTP Security Headers, TLS Fingerprint & Content-Security-Policy
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["X-XSS-Protection"] = "1; mode=block"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    response.headers["X-TLS-Fingerprint"] = tls_info.get("fingerprint", "")
     response.headers["Content-Security-Policy"] = (
         "default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob: http: https:; "
         "img-src 'self' data: blob: https:; "
@@ -2458,9 +2652,8 @@ async def chat_api(request: ChatRequest, raw_req: Request):
 
     # 0. Check for Gemini Key directly if supplied or configured
     gemini_key = (custom_key if (custom_key and custom_key.startswith("AIzaSy")) else None) or os.environ.get("GEMINI_API_KEY")
-    if gemini_key:
+    if gemini_key and genai is not None:
         try:
-            from google import genai
             client = genai.Client(api_key=gemini_key)
             prompt = (
                 f"You are Axiom, a friendly, brilliant, human-like AI Math Tutor.\n"
@@ -2635,10 +2828,8 @@ async def ocr_api(request: OCRRequest, raw_req: Request):
         img_data = base64.b64decode(base64_str)
 
         gemini_key = os.environ.get("GEMINI_API_KEY")
-        if gemini_key:
+        if gemini_key and genai is not None and types is not None:
             try:
-                from google import genai
-                from google.genai import types
                 client = genai.Client(api_key=gemini_key)
                 prompt = (
                     "You are an expert mathematical, geometric, and trigonometric visual reasoning engine.\n"
@@ -2734,7 +2925,6 @@ async def shape_ocr_api(request: ShapeOCRRequest, raw_req: Request):
     except HTTPException:
         raise
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -2800,7 +2990,6 @@ async def solve_shape_api(request: ShapeSolveRequest):
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
         
@@ -3707,9 +3896,10 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
     env["PYTHONPATH"] = f"{BASE_DIR};{os.path.join(BASE_DIR, 'engine')}"
     
     video_id = str(uuid.uuid4())
+    narration_file = os.path.join(tempfile.gettempdir(), f"math_narr_{video_id}.json")
+    env["MATH_NARRATION_FILE"] = narration_file
     tts_task = None
     try:
-        from voice import synthesize_solver_intro_async, add_voice_to_video_file
         tts_task = asyncio.create_task(
             synthesize_solver_intro_async(input_str, op, request.method_name or "")
         )
@@ -3720,7 +3910,7 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
         video_script = os.path.join(BASE_DIR, "video.py")
         cmd = ["python", "-m", "manim", quality_flag, "-o", f"{video_id}.mp4", "--media_dir", MEDIA_DIR, video_script, "UniversalMathAnimation"]
         def run_manim_safe(cmd, env):
-            subprocess.run(cmd, env=env, cwd=BASE_DIR, capture_output=True, text=True, check=True, timeout=120, shell=False)
+            subprocess.run(cmd, env=env, cwd=BASE_DIR, capture_output=True, text=True, check=True, timeout=180, shell=False)
         await asyncio.to_thread(run_manim_safe, cmd, env)        
         expected_file = os.path.join(MEDIA_DIR, "videos", "video", quality_dir, f"{video_id}.mp4")
         if not os.path.exists(expected_file) and os.path.exists(default_file):
@@ -3728,16 +3918,19 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
 
         if os.path.exists(expected_file):
             try:
-                pre_synth = await tts_task if tts_task is not None else None
-                from voice import add_voice_to_video_file
-                await asyncio.to_thread(
-                    add_voice_to_video_file,
-                    expected_file,
-                    input_str,
-                    op,
-                    request.method_name or "",
-                    pre_synth,
-                )
+                applied_timeline = False
+                if os.path.exists(narration_file):
+                    applied_timeline = await asyncio.to_thread(apply_timeline_voiceover, expected_file, narration_file)
+                if not applied_timeline:
+                    pre_synth = await tts_task if tts_task is not None else None
+                    await asyncio.to_thread(
+                        add_voice_to_video_file,
+                        expected_file,
+                        input_str,
+                        op,
+                        request.method_name or "",
+                        pre_synth,
+                    )
             except Exception:
                 pass
         elif tts_task is not None and not tts_task.done():
@@ -3767,6 +3960,11 @@ async def render_video(request: SolveRequest, raw_req: Request, authorization: O
     finally:
         if tts_task is not None and not tts_task.done():
             tts_task.cancel()
+        if os.path.exists(narration_file):
+            try:
+                os.remove(narration_file)
+            except Exception:
+                pass
 
 @app.post("/api/solve", response_model=EquationSolution)
 async def solve_api(request: SolveRequest, raw_req: Request, authorization: Optional[str] = Header(None)):
@@ -3886,7 +4084,6 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
 
         elif any(vk in input_str.lower() for vk in ['dot(', 'cross(', 'proj(', 'angle(', 'triple(', 'vector(']):
             equation_type = "Vectors"
-            from engine.vector_engine import solve_vector_operation
             lower_s = input_str.lower()
             if 'cross' in lower_s:
                 v_op = 'cross'
@@ -3916,7 +4113,6 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
 
         elif any(ck in input_str.lower() for ck in ['polar(', 'cis(', 'roots(']):
             equation_type = "Complex Numbers"
-            from engine.complex_engine import solve_complex_operation
             if 'roots' in input_str.lower():
                 m_root = re.search(r'roots\(([^,]+),\s*(\d+)\)', input_str, re.I)
                 if m_root:
@@ -4165,7 +4361,6 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
         )
 
     except Exception as e:
-        import traceback
         traceback.print_exc()
         err_msg = str(e)
         if any(term in err_msg.lower() for term in ["traceback", "file ", "line ", "c:\\", "/usr/"]):
@@ -4191,7 +4386,6 @@ async def analyze_function_api(request: FunctionAnalysisRequest):
         res = function_analyzer.analyze_function(request.function.strip(), domain_min=domain_min, domain_max=domain_max)
         return res
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=400, detail=f"Function analysis error: {str(e)}")
 
@@ -4213,7 +4407,6 @@ def prove_statement_api(request: ProofRequest):
         )
         return res
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=400, detail=f"Proof Engine error: {str(e)}")
 
@@ -4267,13 +4460,11 @@ async def solve_word_problem_api(request: WordProblemRequest, raw_req: Request):
         log_security_event("AI_OFF_TOPIC_BLOCKED", "INFO", client_ip, "/api/word-problem/solve", {"reason": subject_reason})
         raise HTTPException(status_code=400, detail="Word problem solver only accepts mathematical, geometric, algebraic, or STEM word problems.")
     try:
-        from word_problem import run_word_problem_pipeline
         response = await run_word_problem_pipeline(clean_q)
         return response
     except HTTPException:
         raise
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Word problem solver encountered an error: {str(e)}")
 
@@ -4401,7 +4592,6 @@ async def render_word_problem_manim_api(request: WordProblemVideoRenderRequest, 
     quality_dir = quality_dir_map[quality]
 
     try:
-        from video import render_word_problem_manim
         filename = f"word_problem_{uuid.uuid4().hex[:8]}.mp4"
         output_path = os.path.join(MEDIA_DIR, "videos", quality_dir, filename)
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
@@ -4416,7 +4606,6 @@ async def render_word_problem_manim_api(request: WordProblemVideoRenderRequest, 
             "video_url": f"/api/media/videos/{quality_dir}/{filename}"
         }
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Manim render error: {str(e)}")
 
@@ -4434,10 +4623,6 @@ async def generate_word_problem_audio_api(request: WordProblemVideoRenderRequest
         raise HTTPException(status_code=400, detail="Maximum 25 scenes allowed per render.")
 
     try:
-        from voice import build_manim_voiceover_and_srt
-        import tempfile
-        import shutil
-
         temp_dir = tempfile.mkdtemp(prefix="audio_api_")
         audio_filename = f"audio_{uuid.uuid4().hex[:8]}.mp3"
         dest_dir = os.path.join(MEDIA_DIR, "audio")
@@ -4473,7 +4658,6 @@ async def generate_word_problem_audio_api(request: WordProblemVideoRenderRequest
             }
         raise HTTPException(status_code=500, detail="Could not generate voice audio.")
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Audio generation error: {str(e)}")
 
@@ -4498,11 +4682,9 @@ async def solve_geometry_api(request: GeometrySolveApiRequest):
     if not request.question or not request.question.strip():
         raise HTTPException(status_code=400, detail="Geometry question cannot be empty.")
     try:
-        from engine.geometry_pipeline import run_geometry_pipeline
         response = await run_geometry_pipeline(request.question.strip(), api_key=request.api_key)
         return response
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Geometry pipeline error: {str(e)}")
 
@@ -4653,9 +4835,8 @@ async def ask_geometry_teacher_api(request: GeometryAskTeacherApiRequest, raw_re
         )
 
         reply_text = ""
-        if gemini_key:
+        if gemini_key and genai is not None:
             try:
-                from google import genai
                 client = genai.Client(api_key=gemini_key)
                 resp = client.models.generate_content(
                     model="gemini-2.5-flash",
@@ -4741,7 +4922,6 @@ async def solve_complex_api(request: ComplexSolveApiRequest):
     if not request.z1 or not request.z1.strip():
         raise HTTPException(status_code=400, detail="Complex number z1 cannot be empty.")
     try:
-        from engine.complex_engine import solve_complex_operation
         res = solve_complex_operation(
             op=request.operation,
             z1_str=request.z1,
@@ -4750,13 +4930,11 @@ async def solve_complex_api(request: ComplexSolveApiRequest):
         )
         return res
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Complex engine error: {str(e)}")
 
 @app.get("/api/complex/presets")
 def get_complex_presets_api():
-    from engine.complex_engine import get_complex_presets
     return get_complex_presets()
 
 class VectorSolveApiRequest(BaseModel):
@@ -4773,7 +4951,6 @@ async def solve_vector_api(request: VectorSolveApiRequest):
     if not request.u or not request.u.strip():
         raise HTTPException(status_code=400, detail="Vector u cannot be empty.")
     try:
-        from engine.vector_engine import solve_vector_operation
         res = solve_vector_operation(
             op=request.operation,
             u_str=request.u,
@@ -4785,13 +4962,11 @@ async def solve_vector_api(request: VectorSolveApiRequest):
         )
         return res
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Vector engine error: {str(e)}")
 
 @app.get("/api/vector/presets")
 def get_vector_presets_api():
-    from engine.vector_engine import get_vector_presets
     return get_vector_presets()
 
 class MultiDomainSolveRequest(BaseModel):
@@ -4832,7 +5007,6 @@ def _execute_domain_solve(
         log_security_event("AI_PROMPT_INJECTION_BLOCKED", "ALERT", client_ip, endpoint_name, {"matched_pattern": pattern})
         raise HTTPException(status_code=400, detail="Adversarial prompt injection pattern detected.")
     try:
-        from engine.core import orchestrator
         res = orchestrator.solve(
             query=clean_q,
             domain=domain,
@@ -4843,7 +5017,6 @@ def _execute_domain_solve(
     except HTTPException:
         raise
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Axiom reasoning error: {str(e)}")
 
@@ -4901,7 +5074,6 @@ def validate_logic_step_api(request: LogicStepValidateRequest):
     if not request.premises or not request.candidate_expr.strip():
         raise HTTPException(status_code=400, detail="Premises and candidate expression are required.")
     try:
-        from engine.logic import validate_user_proof_step
         return validate_user_proof_step(request.premises, request.candidate_expr.strip())
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
@@ -4910,7 +5082,6 @@ def validate_logic_step_api(request: LogicStepValidateRequest):
 @app.post("/api/tutor/respond")
 def tutor_respond_api(request: TutorRespondRequest):
     try:
-        from engine.core import tutor_manager
         return tutor_manager.evaluate_response(
             session_id=request.session_id,
             student_answer=request.answer,
@@ -4947,9 +5118,6 @@ async def render_axiom_multidomain_video_api(request: MultiDomainVideoRequest, r
     quality_dir = quality_dir_map[quality]
 
     try:
-        from engine.core import orchestrator, domain_result_to_manim_scenes
-        from video import render_word_problem_manim
-
         result_dict = request.result
         if not result_dict:
             res = orchestrator.solve(query=clean_q, domain=request.domain or "auto", interactive=False)
@@ -4970,13 +5138,11 @@ async def render_axiom_multidomain_video_api(request: MultiDomainVideoRequest, r
             "video_url": f"/api/media/videos/{quality_dir}/{filename}",
         }
     except Exception as e:
-        import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Axiom video render error: {str(e)}")
 
 
 if __name__ == "__main__":
-    import uvicorn
     
     cert_path = os.getenv("SSL_CERTFILE", os.path.join(BASE_DIR, "certs", "cert.pem"))
     key_path = os.getenv("SSL_KEYFILE", os.path.join(BASE_DIR, "certs", "key.pem"))

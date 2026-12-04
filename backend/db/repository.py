@@ -3,7 +3,8 @@ import logging
 from typing import Optional, List, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
-from .models import User, ProblemHistory, VideoGeneration, Notebook, CustomFormula, ChatSession, ChatMessage, PaymentInvoice
+from datetime import datetime
+from .models import User, ProblemHistory, VideoGeneration, Notebook, CustomFormula, ChatSession, ChatMessage, PaymentInvoice, KnownDevice
 
 logger = logging.getLogger("math_web.repository")
 
@@ -525,4 +526,125 @@ def reactivate_user_subscription(db: Session, user: User) -> User:
     db.commit()
     db.refresh(user)
     return user
+
+
+# --- Known Devices Repository ---
+
+def upsert_known_device(
+    db: Session,
+    user_id: str,
+    device_fingerprint: str,
+    device_name: str,
+    user_agent: str,
+    tls_fingerprint: str,
+    ip_address: str,
+) -> tuple[KnownDevice, bool, int]:
+    """
+    Records or updates a user's known device.
+    Returns (device, is_new_device_for_existing_user, total_user_devices).
+    """
+    existing_count = db.query(KnownDevice).filter(KnownDevice.user_id == user_id).count()
+    device = (
+        db.query(KnownDevice)
+        .filter(
+            KnownDevice.user_id == user_id,
+            KnownDevice.device_fingerprint == device_fingerprint,
+        )
+        .first()
+    )
+    now = datetime.utcnow()
+    if device:
+        device.device_name = device_name or device.device_name
+        device.user_agent = (user_agent or "")[:512]
+        device.tls_fingerprint = (tls_fingerprint or "")[:128]
+        device.ip_address = (ip_address or "127.0.0.1")[:64]
+        device.login_count = int(device.login_count or 0) + 1
+        device.last_seen_at = now
+        db.commit()
+        db.refresh(device)
+        return device, False, existing_count
+
+    device = KnownDevice(
+        user_id=user_id,
+        device_fingerprint=device_fingerprint[:128],
+        device_name=(device_name or "Unknown Device")[:128],
+        user_agent=(user_agent or "")[:512],
+        tls_fingerprint=(tls_fingerprint or "")[:128],
+        ip_address=(ip_address or "127.0.0.1")[:64],
+        is_trusted=True,
+        login_count=1,
+        first_seen_at=now,
+        last_seen_at=now,
+    )
+    db.add(device)
+    db.commit()
+    db.refresh(device)
+    is_new_alert = existing_count > 0
+    return device, is_new_alert, existing_count + 1
+
+
+def list_known_devices(db: Session, user_id: str) -> List[KnownDevice]:
+    return (
+        db.query(KnownDevice)
+        .filter(KnownDevice.user_id == user_id)
+        .order_by(desc(KnownDevice.last_seen_at))
+        .all()
+    )
+
+
+def set_known_device_trust(db: Session, user_id: str, device_id: str, is_trusted: bool) -> Optional[KnownDevice]:
+    device = (
+        db.query(KnownDevice)
+        .filter(KnownDevice.id == device_id, KnownDevice.user_id == user_id)
+        .first()
+    )
+    if not device:
+        return None
+    device.is_trusted = bool(is_trusted)
+    db.commit()
+    db.refresh(device)
+    return device
+
+
+def revoke_known_device(db: Session, user_id: str, device_id: str) -> bool:
+    device = (
+        db.query(KnownDevice)
+        .filter(KnownDevice.id == device_id, KnownDevice.user_id == user_id)
+        .first()
+    )
+    if not device:
+        return False
+    db.delete(device)
+    db.commit()
+    return True
+
+
+def get_known_devices_summary(db: Session, limit: int = 8) -> dict:
+    total = db.query(KnownDevice).count()
+    trusted = db.query(KnownDevice).filter(KnownDevice.is_trusted == True).count()
+    recent = (
+        db.query(KnownDevice)
+        .order_by(desc(KnownDevice.last_seen_at))
+        .limit(limit)
+        .all()
+    )
+    return {
+        "total_devices": total,
+        "trusted_devices": trusted,
+        "untrusted_devices": max(0, total - trusted),
+        "recent_devices": [
+            {
+                "id": d.id,
+                "device_name": d.device_name,
+                "device_fingerprint": d.device_fingerprint[:14] + "...",
+                "tls_fingerprint": d.tls_fingerprint,
+                "ip_address": d.ip_address,
+                "is_trusted": bool(d.is_trusted),
+                "login_count": int(d.login_count or 1),
+                "last_seen_at": d.last_seen_at.isoformat() if d.last_seen_at else None,
+            }
+            for d in recent
+        ],
+    }
+
 

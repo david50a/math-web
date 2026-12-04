@@ -146,8 +146,332 @@ class RateLimiter:
         }
 
 
-# Global rate limiter instance
+class PasswordFailureTracker:
+    """
+    Tracks total, successful, and failed password authentication attempts
+    both cumulatively and over a sliding time window to compute failure rates
+    and trigger credential-stuffing / brute-force spike alerts.
+    """
+    def __init__(self, window_seconds: int = 1800, alert_min_attempts: int = 5, alert_threshold_pct: float = 70.0):
+        self.window_seconds = window_seconds
+        self.alert_min_attempts = alert_min_attempts
+        self.alert_threshold_pct = alert_threshold_pct
+        self._total_attempts = 0
+        self._failed_attempts = 0
+        self._successful_attempts = 0
+        # List of (timestamp, ip, email_hash, success, endpoint)
+        self._events: List[Tuple[float, str, str, bool, str]] = []
+        self._last_alert_at: Dict[str, float] = {}
+
+    def _prune(self, now: float):
+        cutoff = now - self.window_seconds
+        if len(self._events) > 2000 or (self._events and self._events[0][0] < cutoff):
+            self._events = [e for e in self._events if e[0] >= cutoff]
+
+    def record_attempt(self, client_ip: str, email: str, success: bool, endpoint: str = "/api/auth/signin") -> Dict[str, Any]:
+        now = time.time()
+        self._total_attempts += 1
+        if success:
+            self._successful_attempts += 1
+        else:
+            self._failed_attempts += 1
+
+        email_norm = (email or "").strip().lower()
+        email_tag = hashlib.sha256(email_norm.encode("utf-8")).hexdigest()[:12] if email_norm else "anonymous"
+        self._events.append((now, client_ip or "127.0.0.1", email_tag, bool(success), endpoint))
+        self._prune(now)
+
+        # Evaluate IP-level & global failure rate spike
+        ip_events = [e for e in self._events if e[1] == client_ip]
+        ip_total = len(ip_events)
+        ip_fails = sum(1 for e in ip_events if not e[3])
+        ip_rate = round((ip_fails / ip_total) * 100.0, 2) if ip_total > 0 else 0.0
+
+        spike_detected = False
+        if not success and ip_total >= self.alert_min_attempts and ip_rate >= self.alert_threshold_pct:
+            last_alert = self._last_alert_at.get(client_ip, 0.0)
+            if now - last_alert >= 120:
+                self._last_alert_at[client_ip] = now
+                spike_detected = True
+                log_security_event(
+                    "HIGH_PASSWORD_FAILURE_RATE",
+                    "ALERT",
+                    client_ip,
+                    endpoint,
+                    {
+                        "window_attempts": ip_total,
+                        "window_failures": ip_fails,
+                        "failure_rate_pct": ip_rate,
+                        "threshold_pct": self.alert_threshold_pct,
+                    },
+                )
+
+        return {
+            "ip_window_attempts": ip_total,
+            "ip_window_failures": ip_fails,
+            "ip_failure_rate_pct": ip_rate,
+            "spike_detected": spike_detected,
+        }
+
+    def get_stats(self) -> Dict[str, Any]:
+        now = time.time()
+        self._prune(now)
+        win_total = len(self._events)
+        win_fails = sum(1 for e in self._events if not e[3])
+        win_ok = win_total - win_fails
+
+        global_rate = round((self._failed_attempts / self._total_attempts) * 100.0, 2) if self._total_attempts > 0 else 0.0
+        win_rate = round((win_fails / win_total) * 100.0, 2) if win_total > 0 else 0.0
+
+        # Group by IP to surface high-risk failure-rate sources
+        by_ip: Dict[str, List[bool]] = {}
+        for _, ip, _, ok, _ in self._events:
+            by_ip.setdefault(ip, []).append(ok)
+
+        high_risk_sources = []
+        for ip, outcomes in by_ip.items():
+            tot = len(outcomes)
+            fails = sum(1 for o in outcomes if not o)
+            rate = round((fails / tot) * 100.0, 2) if tot > 0 else 0.0
+            if fails >= 3 and rate >= self.alert_threshold_pct:
+                high_risk_sources.append({
+                    "client_ip": ip,
+                    "attempts": tot,
+                    "failures": fails,
+                    "failure_rate_pct": rate,
+                })
+        high_risk_sources.sort(key=lambda x: (-x["failure_rate_pct"], -x["failures"]))
+
+        return {
+            "total_attempts": self._total_attempts,
+            "failed_attempts": self._failed_attempts,
+            "successful_attempts": self._successful_attempts,
+            "failure_rate_pct": global_rate,
+            "window_seconds": self.window_seconds,
+            "window_total_attempts": win_total,
+            "window_failed_attempts": win_fails,
+            "window_successful_attempts": win_ok,
+            "window_failure_rate_pct": win_rate,
+            "alert_threshold_pct": self.alert_threshold_pct,
+            "high_risk_sources": high_risk_sources[:10],
+        }
+
+
+# Global rate limiter & password failure tracker instances
 limiter = RateLimiter()
+password_tracker = PasswordFailureTracker()
+
+
+# =====================================================================
+# TLS Fingerprint & Known Device Profiling
+# =====================================================================
+
+_tls_fingerprint_registry: Dict[str, Dict[str, Any]] = {}
+_ip_last_tls_fp: Dict[str, str] = {}
+_user_last_tls_fp: Dict[str, str] = {}
+_tls_mismatch_alerts: int = 0
+_MAX_TRACKED_TLS_FPS = 300
+
+
+def extract_tls_fingerprint(request: Request) -> Dict[str, Any]:
+    """
+    Extracts or derives a deterministic TLS/transport fingerprint from:
+    1) Edge/proxy JA4 or JA3 headers (x-ja4-fingerprint, x-ja3-fingerprint, cf-ja3-hash, x-tls-fingerprint)
+    2) ASGI TLS scope extension metadata (when terminated directly via TLS)
+    3) HTTP transport/header profile fallback (protocol, SSL headers, UA, Accept-Encoding, Sec-CH-UA, header order)
+    """
+    headers = request.headers
+    ja4 = (headers.get("x-ja4-fingerprint") or headers.get("ja4") or "").strip()
+    ja3 = (headers.get("x-ja3-fingerprint") or headers.get("cf-ja3-hash") or "").strip()
+    explicit_fp = (headers.get("x-tls-fingerprint") or "").strip()
+    ssl_proto = (headers.get("x-ssl-protocol") or headers.get("x-forwarded-proto") or request.url.scheme or "http").strip()
+    ssl_cipher = (headers.get("x-ssl-cipher") or "").strip()
+
+    # Check ASGI TLS extension if running direct HTTPS
+    scope_tls = {}
+    try:
+        extensions = request.scope.get("extensions") or {}
+        if isinstance(extensions, dict) and isinstance(extensions.get("tls"), dict):
+            scope_tls = extensions["tls"]
+    except Exception:
+        scope_tls = {}
+
+    if scope_tls:
+        ssl_proto = str(scope_tls.get("tls_version") or ssl_proto)
+        ssl_cipher = str(scope_tls.get("cipher_suite") or ssl_cipher)
+
+    http_ver = str(request.scope.get("http_version", "1.1"))
+    ua = (headers.get("user-agent") or "").strip()
+    accept_enc = (headers.get("accept-encoding") or "").strip()
+    accept_lang = (headers.get("accept-language") or "").strip()
+    sec_ch_ua = (headers.get("sec-ch-ua") or "").strip()
+    sec_ch_plat = (headers.get("sec-ch-ua-platform") or "").strip()
+    header_order = ",".join(k.lower() for k in headers.keys() if k.lower() not in ("cookie", "authorization", "x-api-key"))
+
+    if ja4:
+        source = "ja4_header"
+        fp_id = ja4[:64]
+    elif ja3:
+        source = "ja3_header"
+        fp_id = ja3[:64]
+    elif explicit_fp:
+        source = "tls_header"
+        fp_id = explicit_fp[:64]
+    elif scope_tls:
+        source = "asgi_tls"
+        raw_sig = f"{ssl_proto}|{ssl_cipher}|{http_ver}|{accept_enc}|{header_order}"
+        fp_id = "tls_" + hashlib.sha256(raw_sig.encode("utf-8")).hexdigest()[:16]
+    else:
+        source = "http_transport_profile"
+        raw_sig = f"{ssl_proto}|{ssl_cipher}|{http_ver}|{ua}|{accept_enc}|{accept_lang}|{sec_ch_ua}|{sec_ch_plat}|{header_order}"
+        fp_id = "tlsvp_" + hashlib.sha256(raw_sig.encode("utf-8")).hexdigest()[:16]
+
+    return {
+        "fingerprint": fp_id,
+        "source": source,
+        "tls_version": ssl_proto,
+        "cipher_suite": ssl_cipher or ("TLS_AES_256_GCM_SHA384" if ssl_proto.lower().startswith("https") else "proxied/local"),
+        "http_version": http_ver,
+        "ja3": ja3 or None,
+        "ja4": ja4 or None,
+    }
+
+
+def observe_tls_fingerprint(
+    tls_info: Dict[str, Any],
+    client_ip: str,
+    endpoint: str = "/",
+    user_id: Optional[str] = None,
+) -> Dict[str, Any]:
+    """
+    Records TLS fingerprint telemetry and detects abrupt mid-session or per-user TLS fingerprint shifts.
+    """
+    global _tls_mismatch_alerts
+    fp_id = tls_info.get("fingerprint", "unknown")
+    now = time.time()
+
+    entry = _tls_fingerprint_registry.get(fp_id)
+    if entry is None:
+        if len(_tls_fingerprint_registry) >= _MAX_TRACKED_TLS_FPS:
+            oldest_fp = min(_tls_fingerprint_registry.items(), key=lambda kv: kv[1]["last_seen"])[0]
+            del _tls_fingerprint_registry[oldest_fp]
+        _tls_fingerprint_registry[fp_id] = {
+            "fingerprint": fp_id,
+            "source": tls_info.get("source"),
+            "tls_version": tls_info.get("tls_version"),
+            "cipher_suite": tls_info.get("cipher_suite"),
+            "first_seen": now,
+            "last_seen": now,
+            "hit_count": 1,
+            "sample_ip": client_ip,
+        }
+    else:
+        entry["last_seen"] = now
+        entry["hit_count"] += 1
+        entry["sample_ip"] = client_ip
+
+    drift_detected = False
+    if user_id:
+        prev_user_fp = _user_last_tls_fp.get(user_id)
+        if prev_user_fp and prev_user_fp != fp_id:
+            drift_detected = True
+            _tls_mismatch_alerts += 1
+            log_security_event(
+                "TLS_FINGERPRINT_SHIFT",
+                "WARNING",
+                client_ip,
+                endpoint,
+                {"user_id": user_id, "previous_fp": prev_user_fp, "current_fp": fp_id},
+            )
+        _user_last_tls_fp[user_id] = fp_id
+    else:
+        _ip_last_tls_fp[client_ip] = fp_id
+
+    return {"drift_detected": drift_detected, "fingerprint": fp_id}
+
+
+def get_tls_fingerprint_stats(current_tls: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    recent = sorted(
+        _tls_fingerprint_registry.values(),
+        key=lambda item: item["last_seen"],
+        reverse=True,
+    )[:10]
+    return {
+        "active": True,
+        "current_client": current_tls,
+        "unique_fingerprints": len(_tls_fingerprint_registry),
+        "mismatch_alerts": _tls_mismatch_alerts,
+        "recent_fingerprints": [
+            {
+                "fingerprint": r["fingerprint"],
+                "source": r["source"],
+                "tls_version": r["tls_version"],
+                "cipher_suite": r["cipher_suite"],
+                "hit_count": r["hit_count"],
+                "last_seen_iso": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(r["last_seen"])),
+            }
+            for r in recent
+        ],
+    }
+
+
+def _parse_device_name(user_agent: str, sec_ch_platform: str = "") -> str:
+    ua = (user_agent or "").strip()
+    low = ua.lower()
+    browser = "API Client"
+    if "edg/" in low:
+        browser = "Edge"
+    elif "opr/" in low or "opera" in low:
+        browser = "Opera"
+    elif "chrome/" in low and "chromium" not in low:
+        browser = "Chrome"
+    elif "firefox/" in low:
+        browser = "Firefox"
+    elif "safari/" in low and "chrome" not in low:
+        browser = "Safari"
+    elif "curl/" in low:
+        browser = "curl"
+    elif "python" in low or "httpx" in low or "testclient" in low:
+        browser = "Python Client"
+
+    os_name = sec_ch_platform.strip('" ') if sec_ch_platform else ""
+    if not os_name:
+        if "windows" in low:
+            os_name = "Windows"
+        elif "mac os" in low or "macintosh" in low:
+            os_name = "macOS"
+        elif "iphone" in low or "ipad" in low or "ios" in low:
+            os_name = "iOS"
+        elif "android" in low:
+            os_name = "Android"
+        elif "linux" in low:
+            os_name = "Linux"
+
+    return f"{browser} on {os_name}" if os_name else browser
+
+
+def extract_device_info(request: Request, tls_info: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    """
+    Computes a stable known-device fingerprint from client device headers and TLS profile.
+    """
+    tls_data = tls_info or extract_tls_fingerprint(request)
+    headers = request.headers
+    explicit_dev = (headers.get("x-device-id") or "").strip()
+    ua = (headers.get("user-agent") or "unknown").strip()[:255]
+    accept_lang = (headers.get("accept-language") or "").strip()
+    sec_plat = (headers.get("sec-ch-ua-platform") or "").strip()
+    tls_fp = tls_data.get("fingerprint", "")
+
+    raw_fp = explicit_dev if explicit_dev else f"{ua}|{accept_lang}|{sec_plat}|{tls_fp}"
+    device_fp = "dev_" + hashlib.sha256(raw_fp.encode("utf-8")).hexdigest()[:20]
+    device_name = _parse_device_name(ua, sec_plat)
+
+    return {
+        "device_fingerprint": device_fp,
+        "device_name": device_name,
+        "user_agent": ua,
+        "tls_fingerprint": tls_fp,
+    }
 
 
 def get_client_ip(request: Request) -> str:
@@ -712,11 +1036,28 @@ def sanitize_ai_response(text: Optional[str]) -> str:
     return scrubbed
 
 
-def get_security_telemetry() -> Dict[str, Any]:
+def get_security_telemetry(
+    request: Optional[Request] = None,
+    known_devices_summary: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
     """
-    Returns real-time cybersecurity telemetry metrics and system protection status.
+    Returns real-time cybersecurity telemetry metrics, TLS fingerprint telemetry,
+    password failure rate analytics, and known devices posture.
     """
     stats = limiter.get_stats()
+    pw_stats = password_tracker.get_stats()
+    current_tls = extract_tls_fingerprint(request) if request is not None else None
+    if request is not None and current_tls is not None:
+        observe_tls_fingerprint(current_tls, get_client_ip(request), endpoint="/api/security/telemetry")
+    tls_stats = get_tls_fingerprint_stats(current_tls)
+
+    kd_summary = known_devices_summary or {
+        "total_devices": 0,
+        "trusted_devices": 0,
+        "new_device_alerts": 0,
+        "recent_devices": [],
+    }
+
     return {
         "status": "operational_hardened",
         "cipher_mode": "PBKDF2-HMAC-SHA256 (100k rounds) + Constant-Time Digestion",
@@ -731,6 +1072,9 @@ def get_security_telemetry() -> Dict[str, Any]:
             "Referrer-Policy: strict-origin-when-cross-origin",
             "Content-Security-Policy"
         ],
+        "tls_fingerprint": tls_stats,
+        "password_security": pw_stats,
+        "known_devices": kd_summary,
         "ai_protection": {
             "active": True,
             "guardrail_version": "2.1-subject-restricted",

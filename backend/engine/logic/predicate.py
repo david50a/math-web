@@ -100,7 +100,7 @@ def try_solve_predicate_logic(problem_text: str) -> Optional[DomainResult]:
     if not universal_rules or target_fact is None:
         return None
 
-    # Forward-chain Universal Instantiation + Modus Ponens
+    # Forward-chain Universal Instantiation + Modus Ponens + Modus Tollens + Universal Chaining
     proof_lines = []
     line_no = 1
     for ant, con, neg in universal_rules:
@@ -118,18 +118,35 @@ def try_solve_predicate_logic(problem_text: str) -> Optional[DomainResult]:
         changed = False
         for ant, con, neg in universal_rules:
             for pred, ent, f_neg in list(derived):
+                # Modus Ponens: P(a), forall x (P(x) -> (~)Q(x)) |- (~)Q(a)
                 if pred == ant and not f_neg:
-                    inst_con = rf"\neg {_norm_pred_name(con)}({ent})" if neg else rf"{_norm_pred_name(con)}({ent})"
-                    proof_lines.append((
-                        line_no,
-                        rf"{_norm_pred_name(ant)}({ent}) \to {inst_con}",
-                        f"Universal Instantiation (x := {ent})",
-                    ))
-                    line_no += 1
                     new_fact = (con, ent, neg)
                     if new_fact not in derived:
+                        inst_con = rf"\neg {_norm_pred_name(con)}({ent})" if neg else rf"{_norm_pred_name(con)}({ent})"
+                        proof_lines.append((
+                            line_no,
+                            rf"{_norm_pred_name(ant)}({ent}) \to {inst_con}",
+                            f"Universal Instantiation (x := {ent})",
+                        ))
+                        line_no += 1
                         derived.add(new_fact)
                         proof_lines.append((line_no, inst_con, "Modus Ponens"))
+                        line_no += 1
+                        changed = True
+                # Modus Tollens: ~Q(a), forall x (P(x) -> Q(x)) |- ~P(a) (or Q(a) with P->~Q)
+                if pred == con and f_neg != neg:
+                    new_fact = (ant, ent, True)
+                    if new_fact not in derived:
+                        inst_con = rf"\neg {_norm_pred_name(con)}({ent})" if neg else rf"{_norm_pred_name(con)}({ent})"
+                        neg_ant = rf"\neg {_norm_pred_name(ant)}({ent})"
+                        proof_lines.append((
+                            line_no,
+                            rf"{_norm_pred_name(ant)}({ent}) \to {inst_con}",
+                            f"Universal Instantiation (x := {ent})",
+                        ))
+                        line_no += 1
+                        derived.add(new_fact)
+                        proof_lines.append((line_no, neg_ant, "Modus Tollens"))
                         line_no += 1
                         changed = True
 

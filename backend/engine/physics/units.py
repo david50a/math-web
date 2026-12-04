@@ -21,6 +21,11 @@ DIM_ANG_VEL: Dim = (0, 0, -1, 0)
 DIM_ANG_ACC: Dim = (0, 0, -2, 0)
 DIM_SPRING_K: Dim = (0, 1, -2, 0)
 DIM_INERTIA: Dim = (2, 1, 0, 0)
+DIM_AREA: Dim = (2, 0, 0, 0)
+DIM_VOLUME: Dim = (3, 0, 0, 0)
+DIM_DENSITY: Dim = (-3, 1, 0, 0)
+DIM_PRESSURE: Dim = (-1, 1, -2, 0)
+DIM_CHARGE: Dim = (0, 0, 1, 1)
 
 # unit_name -> (scale_to_si, si_unit, dim)
 UNIT_TABLE: Dict[str, Tuple[float, str, Dim]] = {
@@ -86,6 +91,25 @@ UNIT_TABLE: Dict[str, Tuple[float, str, Dim]] = {
     "n/m": (1.0, "N/m", DIM_SPRING_K),
     "n*m": (1.0, "N*m", DIM_ENERGY),
     "kg*m^2": (1.0, "kg*m^2", DIM_INERTIA),
+    "m^2": (1.0, "m^2", DIM_AREA),
+    "m2": (1.0, "m^2", DIM_AREA),
+    "cm^2": (1e-4, "m^2", DIM_AREA),
+    "m^3": (1.0, "m^3", DIM_VOLUME),
+    "m3": (1.0, "m^3", DIM_VOLUME),
+    "l": (0.001, "m^3", DIM_VOLUME),
+    "liter": (0.001, "m^3", DIM_VOLUME),
+    "liters": (0.001, "m^3", DIM_VOLUME),
+    "ml": (1e-6, "m^3", DIM_VOLUME),
+    "kg/m^3": (1.0, "kg/m^3", DIM_DENSITY),
+    "g/cm^3": (1000.0, "kg/m^3", DIM_DENSITY),
+    "pa": (1.0, "Pa", DIM_PRESSURE),
+    "pascal": (1.0, "Pa", DIM_PRESSURE),
+    "pascals": (1.0, "Pa", DIM_PRESSURE),
+    "kpa": (1000.0, "Pa", DIM_PRESSURE),
+    "atm": (101325.0, "Pa", DIM_PRESSURE),
+    "c": (1.0, "C", DIM_CHARGE),
+    "coulomb": (1.0, "C", DIM_CHARGE),
+    "coulombs": (1.0, "C", DIM_CHARGE),
 }
 
 VAR_DIMENSIONS: Dict[str, Tuple[Dim, str, str]] = {
@@ -115,6 +139,13 @@ VAR_DIMENSIONS: Dict[str, Tuple[Dim, str, str]] = {
     "alpha": (DIM_ANG_ACC, "rad/s^2", "angular acceleration"),
     "Irot": (DIM_INERTIA, "kg*m^2", "moment of inertia"),
     "tau": (DIM_ENERGY, "N*m", "torque"),
+    "area": (DIM_AREA, "m^2", "area"),
+    "V_vol": (DIM_VOLUME, "m^3", "volume"),
+    "rho": (DIM_DENSITY, "kg/m^3", "density"),
+    "P_pres": (DIM_PRESSURE, "Pa", "pressure"),
+    "T_per": (DIM_TIME, "s", "period"),
+    "q_chg": (DIM_CHARGE, "C", "electric charge"),
+    "J_imp": (DIM_MOMENTUM, "N*s", "impulse"),
 }
 
 

@@ -19,7 +19,9 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  RefreshCw
+  RefreshCw,
+  Laptop,
+  Trash2
 } from "lucide-react";
 
 interface AccountSettingsModalProps {
@@ -70,6 +72,43 @@ export default function AccountSettingsModal({
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
 
+  // Known Devices states
+  const [knownDevices, setKnownDevices] = useState<any[]>([]);
+  const [loadingDevices, setLoadingDevices] = useState(false);
+
+  const fetchKnownDevices = async () => {
+    if (!userToken) return;
+    setLoadingDevices(true);
+    try {
+      const res = await fetch("/api/auth/devices", {
+        headers: { Authorization: `Bearer ${userToken}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setKnownDevices(data.devices || []);
+      }
+    } catch {
+      // Ignored
+    } finally {
+      setLoadingDevices(false);
+    }
+  };
+
+  const handleRevokeDevice = async (deviceId: string) => {
+    if (!userToken) return;
+    try {
+      const res = await fetch(`/api/auth/devices/${deviceId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${userToken}` }
+      });
+      if (res.ok) {
+        setKnownDevices((prev) => prev.filter((d) => d.id !== deviceId));
+      }
+    } catch {
+      // Ignored
+    }
+  };
+
   // Load subscription information
   const fetchSubscriptionInfo = async () => {
     if (!userToken) return;
@@ -92,6 +131,7 @@ export default function AccountSettingsModal({
   React.useEffect(() => {
     if (isOpen && userToken) {
       fetchSubscriptionInfo();
+      fetchKnownDevices();
     }
   }, [isOpen, userToken, isPremium]);
 
@@ -568,6 +608,55 @@ export default function AccountSettingsModal({
               {isChangingPassword ? "Renewing Cipher..." : "Renew Password Cipher"}
             </button>
           </form>
+        </div>
+
+        {/* Section 3.5: Known Devices */}
+        <div className="mb-6 border-t border-amber-900/40 pt-5">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <Laptop className="w-4 h-4 text-emerald-400" />
+              <h3 className="text-sm font-bold font-scholar-title text-amber-100">
+                Known Devices
+              </h3>
+            </div>
+            <span className="text-[10px] font-mono text-amber-200/50">
+              {loadingDevices ? "Loading..." : `${knownDevices.length} active`}
+            </span>
+          </div>
+          {knownDevices.length === 0 ? (
+            <p className="text-xs text-amber-200/40 italic">No known devices recorded yet.</p>
+          ) : (
+            <div className="space-y-2 max-h-36 overflow-y-auto pr-1">
+              {knownDevices.map((dev) => (
+                <div
+                  key={dev.id}
+                  className="bg-[#111f18] border border-amber-900/30 rounded-lg px-3 py-2 flex items-center justify-between gap-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-bold text-amber-100 flex items-center gap-1.5">
+                      <span className="truncate">{dev.device_name}</span>
+                      {dev.is_trusted && (
+                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                          Trusted
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] font-mono text-amber-200/50 truncate">
+                      IP: {dev.ip_address} • TLS: {dev.tls_fingerprint || "n/a"} • Logins: {dev.login_count}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRevokeDevice(dev.id)}
+                    title="Remove known device"
+                    className="p-1.5 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Section 4: Hub Navigation & Sign Out */}

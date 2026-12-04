@@ -120,11 +120,20 @@ def _solve_custom_with_ai(problem_text: str, explanation_style: str) -> DomainRe
             )
         )
 
+    first_pass_answer = None
+    if exec_report.results:
+        first_res = exec_report.results[0]
+        first_pass_answer = {
+            "sample_input": first_res.inputs,
+            "sample_output": first_res.actual,
+            "function": problem.function_name,
+        }
+
     return DomainResult(
         domain="programming",
         problem_text=problem_text,
         success=exec_report.all_passed,
-        final_answer=problem.function_name,
+        final_answer=first_pass_answer or problem.function_name,
         steps=steps,
         verification=VerificationReport(
             verified=exec_report.all_passed,

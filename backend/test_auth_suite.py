@@ -139,5 +139,63 @@ class TestAuthSuite(unittest.TestCase):
         self.assertEqual(gh_data["display_name"], "Alan Turing")
         self.assertTrue(gh_data["session_token"])
 
+    def test_tls_fingerprint_password_failure_rate_and_known_devices(self):
+        email = f"sec_test_{int(time.time()*1000)}@academy.edu"
+        pw = "StrongCipher987!"
+        ua1 = {"user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0", "x-ja3-fingerprint": "771,4865-4866,0-23"}
+        ua2 = {"user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15", "x-ja4-fingerprint": "t13d1516h2_8daaf6152771_e5627efa2ab1"}
+
+        # 1. Signup registers initial known device + returns X-TLS-Fingerprint header
+        r_up = client.post("/api/auth/signup", json={"email": email, "password": pw, "display_name": "Emmy Noether"}, headers=ua1)
+        self.assertEqual(r_up.status_code, 200, r_up.text)
+        self.assertEqual(r_up.headers.get("x-tls-fingerprint"), "771,4865-4866,0-23")
+        token1 = r_up.json()["session_token"]
+
+        # 2. Failed password attempts update password failure rate
+        for _ in range(3):
+            bad = client.post("/api/auth/signin", json={"email": email, "password": "WrongPassword1!"}, headers=ua1)
+            self.assertEqual(bad.status_code, 401)
+
+        # 3. Signin from a second device registers a second known device & triggers NEW_DEVICE_DETECTED
+        r_in2 = client.post("/api/auth/signin", json={"email": email, "password": pw}, headers=ua2)
+        self.assertEqual(r_in2.status_code, 200)
+        self.assertEqual(r_in2.headers.get("x-tls-fingerprint"), "t13d1516h2_8daaf6152771_e5627efa2ab1")
+        token2 = r_in2.json()["session_token"]
+
+        # 4. List known devices -> should contain 2 distinct devices with TLS fingerprints
+        r_devs = client.get("/api/auth/devices", headers={"Authorization": f"Bearer {token2}"})
+        self.assertEqual(r_devs.status_code, 200)
+        devices = r_devs.json()["devices"]
+        self.assertEqual(len(devices), 2)
+        tls_fps = {d["tls_fingerprint"] for d in devices}
+        self.assertIn("771,4865-4866,0-23", tls_fps)
+        self.assertIn("t13d1516h2_8daaf6152771_e5627efa2ab1", tls_fps)
+
+        # 5. Toggle trust and revoke first device
+        dev_id = devices[0]["id"]
+        r_trust = client.patch(
+            f"/api/auth/devices/{dev_id}/trust",
+            json={"is_trusted": False},
+            headers={"Authorization": f"Bearer {token2}"},
+        )
+        self.assertEqual(r_trust.status_code, 200)
+        self.assertFalse(r_trust.json()["device"]["is_trusted"])
+
+        r_del = client.delete(f"/api/auth/devices/{dev_id}", headers={"Authorization": f"Bearer {token2}"})
+        self.assertEqual(r_del.status_code, 200)
+        r_devs_after = client.get("/api/auth/devices", headers={"Authorization": f"Bearer {token2}"})
+        self.assertEqual(len(r_devs_after.json()["devices"]), 1)
+
+        # 6. Telemetry endpoint exposes TLS fingerprint, password failure rate, and known devices
+        r_tel = client.get("/api/security/telemetry", headers=ua2)
+        self.assertEqual(r_tel.status_code, 200)
+        tel = r_tel.json()
+        self.assertEqual(tel["tls_fingerprint"]["current_client"]["fingerprint"], "t13d1516h2_8daaf6152771_e5627efa2ab1")
+        self.assertGreaterEqual(tel["tls_fingerprint"]["unique_fingerprints"], 2)
+        self.assertGreaterEqual(tel["password_security"]["failed_attempts"], 3)
+        self.assertGreater(tel["password_security"]["failure_rate_pct"], 0.0)
+        self.assertGreaterEqual(tel["known_devices"]["total_devices"], 1)
+        self.assertIsInstance(token1, str)
+
 if __name__ == "__main__":
     unittest.main()

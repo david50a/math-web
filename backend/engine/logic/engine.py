@@ -1,6 +1,7 @@
 from ..core.models import DomainResult, SolutionStep, TutorCheckpoint, VerificationReport
 from .predicate import try_solve_predicate_logic
 from .prover import build_truth_table, parse_logic_problem, prove_entailment
+from .puzzle_solver import try_solve_logic_puzzle
 
 
 def solve_logic(problem_text: str, explanation_style: str = "guided") -> DomainResult:
@@ -11,6 +12,9 @@ def solve_logic(problem_text: str, explanation_style: str = "guided") -> DomainR
     try:
         problem = parse_logic_problem(problem_text)
     except Exception as exc:
+        puzzle_res = try_solve_logic_puzzle(problem_text)
+        if puzzle_res is not None:
+            return puzzle_res
         return DomainResult(
             domain="logic",
             problem_text=problem_text,
@@ -20,13 +24,13 @@ def solve_logic(problem_text: str, explanation_style: str = "guided") -> DomainR
                 SolutionStep(
                     index=1,
                     title="Logic Parse Error",
-                    explanation=f"Could not parse propositional formula: {exc}. Example format: `P -> Q, P |- Q`.",
+                    explanation=f"Could not parse propositional formula or logic puzzle: {exc}. Example propositional format: `P -> Q, P |- Q`.",
                     kind="text",
                 )
             ],
             verification=VerificationReport(
                 verified=False,
-                method="Propositional AST Parser",
+                method="Propositional AST Parser & Puzzle Solver",
                 summary=str(exc),
             ),
             difficulty="beginner",
@@ -34,11 +38,14 @@ def solve_logic(problem_text: str, explanation_style: str = "guided") -> DomainR
 
     if problem.mode == "entailment":
         res = prove_entailment(problem)
+        legend_note = ""
+        if problem.symbol_legend:
+            legend_note = " Symbol legend: " + "; ".join(f"{k} = '{v}'" for k, v in sorted(problem.symbol_legend.items())) + "."
         steps = [
             SolutionStep(
                 index=1,
                 title="Parsed Premises & Conclusion",
-                explanation=f"Premises: {', '.join(p.to_str() for p in problem.premises)}. Conclusion: {problem.conclusion.to_str()}.",
+                explanation=f"Premises: {', '.join(p.to_str() for p in problem.premises)}. Conclusion: {problem.conclusion.to_str()}.{legend_note}",
                 math_or_code=r",\; ".join(p.to_latex() for p in problem.premises) + rf" \vdash {problem.conclusion.to_latex()}",
                 kind="latex",
             )

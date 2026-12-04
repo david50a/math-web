@@ -9,9 +9,13 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
+from fastapi import HTTPException
+from starlette.requests import Request
 from engine.core import domain_result_to_manim_scenes, orchestrator, tutor_manager
 from engine.programming.runner import validate_safe_python_ast
 from engine.logic import validate_user_proof_step
+import main
+import video
 
 
 class TestAxiomMultiDomain(unittest.TestCase):
@@ -212,29 +216,46 @@ class TestAxiomMultiDomain(unittest.TestCase):
     def test_video_bridge_and_manim_render(self):
         prog = orchestrator.solve("Find the second-largest distinct element in an array.", domain="programming", interactive=False)
         title, scenes = domain_result_to_manim_scenes(prog.to_dict())
-        self.assertTrue(any("code_callout" in sc for sc in scenes))
-        self.assertTrue(any(sc.get("visual_type") == "test_table" for sc in scenes))
+        self.assertTrue(scenes[0]["phase_label"].startswith("1"))
+        self.assertEqual(scenes[1]["phase_label"], "2 • Visual Intuition")
+        self.assertEqual(scenes[1]["visual_type"], "array_bars")
+        self.assertNotIn("code_callout", scenes[1])
+        self.assertNotIn("latex_callout", scenes[1])
+        self.assertTrue(any(sc.get("layout") == "split" and "text_callout" in sc for sc in scenes))
+        self.assertFalse(any("def second_largest_distinct" in str(sc.get("code_callout", "")) for sc in scenes))
+        self.assertTrue(any("Trace Step" in str(sc.get("phase_label", "")) for sc in scenes))
+        self.assertTrue(any(sc.get("is_why_moment") for sc in scenes))
+        self.assertTrue(scenes[-1]["phase_label"].startswith("4"))
 
         logic_res = orchestrator.solve("P -> Q, P |- Q", domain="logic", interactive=False)
         _, logic_scenes = domain_result_to_manim_scenes(logic_res.to_dict())
+        self.assertEqual(logic_scenes[1]["visual_type"], "logic_gates")
         self.assertTrue(any(sc.get("visual_type") == "truth_table" for sc in logic_scenes))
 
-        # Render a real 2-scene code/test-table video (plain text, zero LaTeX/MiKTeX needed)
-        import video
+        self.assertEqual(video.plain_label("Discriminant"), "Number of solutions")
+        self.assertEqual(video.plain_label("Coefficient"), "Multiplier")
+        blocks = video.UniversalMathAnimation._parse_balance_blocks("x + 3 = 7")
+        self.assertIsNotNone(blocks)
+        self.assertEqual(len(blocks[0]), 2)
+        self.assertEqual(blocks[0][0]["label"], "x")
+
+        # Render a real 4-part beginner video (Question -> Visual Intuition -> Linked Split Step -> Takeaway)
         tmp = tempfile.mkdtemp(prefix="test_axiom_video_")
         try:
             out_mp4 = os.path.join(tmp, "prog_video.mp4")
-            no_latex_scenes = [sc for sc in scenes if "latex_callout" not in sc][:2]
-            video.render_word_problem_manim(no_latex_scenes, title, out_mp4, quality="low", add_voice=False)
+            four_part = [
+                scenes[0],
+                scenes[1],
+                next(sc for sc in scenes if sc.get("layout") == "split" and "Trace Step" in str(sc.get("phase_label", ""))),
+                scenes[-1],
+            ]
+            video.render_word_problem_manim(four_part, title, out_mp4, quality="low", add_voice=False)
             self.assertTrue(os.path.exists(out_mp4) and os.path.getsize(out_mp4) > 0)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
     # ── Phase 4: FastAPI Endpoints Smoke Test ──────────────────────────────────
     def test_fastapi_endpoints(self):
-        from starlette.requests import Request
-        import main
-
         paths = {getattr(r, "path", None) for r in main.app.routes}
         for expected_path in (
             "/api/axiom/solve",
@@ -279,8 +300,6 @@ class TestAxiomMultiDomain(unittest.TestCase):
         self.assertTrue(d4["verification"]["verified"])
 
         # Verify get_media allows public axiom_*.mp4 at 720p30 while gating private 720p30 files
-        from fastapi import HTTPException
-
         def _run_no_await(coro):
             try:
                 coro.send(None)

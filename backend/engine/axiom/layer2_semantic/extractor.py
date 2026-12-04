@@ -167,6 +167,9 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
     targets = []
     text_lower = text.lower()
 
+    # Explicit variable target ("solve for y", "find z", "what is x")
+    m_var = re.search(r'(?:solve\s+for|find\s+(?:the\s+value\s+of\s+)?|what\s+is\s+)\s*([a-zA-Z])\b', text_lower)
+
     # Question matching
     if any(p in text_lower for p in ["how high", "what is the height", "how tall", "height of"]):
         targets.append(SemanticQuantity(
@@ -178,7 +181,7 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
             symbol_hint="h",
             source_text="height target"
         ))
-    elif any(p in text_lower for p in ["how fast", "speed", "velocity", "rate", "what is the average speed"]):
+    elif any(p in text_lower for p in ["how fast", "speed", "velocity", "what is the average speed"]):
         targets.append(SemanticQuantity(
             id="target_rate",
             dimension="rate",
@@ -198,27 +201,17 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
             symbol_hint="t",
             source_text="time target"
         ))
-    elif any(p in text_lower for p in ["how far", "distance", "what is the distance"]):
+    elif any(p in text_lower for p in ["how far", "what is the distance", "find the distance", "hypotenuse"]):
         targets.append(SemanticQuantity(
             id="target_distance",
             dimension="length",
             value=None,
             unit="km",
             is_target=True,
-            symbol_hint="d",
+            symbol_hint="c" if "hypotenuse" in text_lower else "d",
             source_text="distance target"
         ))
-    elif any(p in text_lower for p in ["what is x", "solve for x", "find x"]):
-        targets.append(SemanticQuantity(
-            id="target_x",
-            dimension="dimensionless",
-            value=None,
-            unit=None,
-            is_target=True,
-            symbol_hint="x",
-            source_text="variable x target"
-        ))
-    elif any(p in text_lower for p in ["area", "what is the area", "find the area"]):
+    elif any(p in text_lower for p in ["what is the area", "find the area", "area of"]):
         targets.append(SemanticQuantity(
             id="target_area",
             dimension="area",
@@ -227,6 +220,37 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
             is_target=True,
             symbol_hint="A",
             source_text="area target"
+        ))
+    elif any(p in text_lower for p in ["perimeter", "circumference"]):
+        targets.append(SemanticQuantity(
+            id="target_perimeter",
+            dimension="length",
+            value=None,
+            unit="m",
+            is_target=True,
+            symbol_hint="P",
+            source_text="perimeter target"
+        ))
+    elif any(p in text_lower for p in ["sale price", "final price", "discount", "total cost", "total price", "simple interest", "interest earned"]):
+        targets.append(SemanticQuantity(
+            id="target_money",
+            dimension="money",
+            value=None,
+            unit="$",
+            is_target=True,
+            symbol_hint="I" if "interest" in text_lower else "P_final",
+            source_text="financial target"
+        ))
+    elif m_var:
+        v_sym = m_var.group(1)
+        targets.append(SemanticQuantity(
+            id=f"target_{v_sym}",
+            dimension="dimensionless",
+            value=None,
+            unit=None,
+            is_target=True,
+            symbol_hint=v_sym,
+            source_text=f"variable {v_sym} target"
         ))
 
     # If no explicit question matched, default to generic unknown 'x'
@@ -255,7 +279,7 @@ def infer_semantic_relations(
     text_lower = text.lower()
     rel_counter = 1
 
-    # 1. Check for explicit embedded equations (e.g. 3x + 5 = 20)
+    # 1. Check for explicit embedded equations / inequalities (e.g. 3x + 5 = 20, x + y = 10)
     for eq_str in extracted_math:
         relations.append(SemanticRelation(
             id=f"rel_explicit_{rel_counter}",
@@ -266,22 +290,19 @@ def infer_semantic_relations(
         ))
         rel_counter += 1
 
-    # 2. Right-Triangle Trigonometric / Pythagorean Relation
-    # If we have an angle, a distance/base, and a vertical/height target
+    if relations:
+        return relations
+
+    # 2. Right-Triangle Trigonometric OR Pythagorean Relation
     has_angle = any(q.dimension == "angle" for q in quantities)
-    has_length = any(q.dimension == "length" for q in quantities)
-    has_height_target = any("height" in q.id for q in quantities)
+    non_target_lengths = [q for q in quantities if q.dimension == "length" and not q.is_target]
 
-    if (has_angle and has_length) or ("ladder" in text_lower and "wall" in text_lower):
+    if (has_angle and non_target_lengths) or ("ladder" in text_lower and "wall" in text_lower and has_angle):
         angle_q = next((q for q in quantities if q.dimension == "angle"), None)
-        length_q = next((q for q in quantities if q.dimension == "length" and not q.is_target), None)
+        length_q = non_target_lengths[0] if non_target_lengths else None
         target_q = next((q for q in quantities if q.is_target), None)
-        
-        operands = []
-        if length_q: operands.append(length_q.id)
-        if angle_q: operands.append(angle_q.id)
-        if target_q: operands.append(target_q.id)
 
+        operands = [q.id for q in (length_q, angle_q, target_q) if q]
         relations.append(SemanticRelation(
             id=f"rel_right_triangle_{rel_counter}",
             relation_type="right_triangle",
@@ -295,24 +316,43 @@ def infer_semantic_relations(
             }
         ))
         rel_counter += 1
+    elif ("right triangle" in text_lower or "hypotenuse" in text_lower or "pythagor" in text_lower) and len(non_target_lengths) >= 2:
+        a_q, b_q = non_target_lengths[0], non_target_lengths[1]
+        target_q = next((q for q in quantities if q.is_target), None)
+        q_tail = text_lower.split("?")[-1] if "?" in text_lower else text_lower
+        asking_hypotenuse = bool(re.search(r"(?:find|what\s+is|calculate|compute|determine)\s+(?:the\s+)?hypotenuse", text_lower)) or ("hypotenuse" in q_tail and not re.search(r"hypotenuse\s+(?:is|of|=)\s*\d", q_tail))
+        find_leg = (not asking_hypotenuse) and bool(re.search(r"(?:find|what\s+is|calculate|compute)\s+(?:the\s+)?(?:other\s+)?leg|hypotenuse\s+(?:is|of|=)\s*\d", text_lower))
+        relations.append(SemanticRelation(
+            id=f"rel_pythagorean_{rel_counter}",
+            relation_type="pythagorean",
+            operands=[a_q.id, b_q.id] + ([target_q.id] if target_q else []),
+            source_clause="Pythagorean theorem a^2 + b^2 = c^2",
+            metadata={
+                "a_id": a_q.id,
+                "b_id": b_q.id,
+                "c_id": target_q.id if target_q else None,
+                "find_leg": find_leg,
+            }
+        ))
+        rel_counter += 1
 
     # 3. Kinematic / Rate-Distance-Time Relation
-    # If we have distance and time, or distance and speed
-    has_distance = any(q.dimension == "length" for q in quantities)
-    has_time = any(q.dimension == "time" for q in quantities)
-    has_rate = any(q.dimension == "rate" for q in quantities)
-    has_rate_target = any("rate" in q.id for q in quantities)
+    has_distance = any(q.dimension == "length" and not q.is_target for q in quantities)
+    has_time = any(q.dimension == "time" and not q.is_target for q in quantities)
+    has_rate = any(q.dimension == "rate" and not q.is_target for q in quantities)
+    has_rate_target = any("rate" in q.id for q in quantities if q.is_target)
 
-    if (has_distance and has_time) or (has_distance and has_rate) or has_rate_target or ("travel" in text_lower or "speed" in text_lower):
+    if not relations and (
+        (has_distance and has_time)
+        or (has_distance and has_rate)
+        or (has_rate and has_time)
+        or (has_rate_target and (has_distance or has_time))
+    ):
         dist_q = next((q for q in quantities if q.dimension == "length" and not q.is_target), None)
         time_q = next((q for q in quantities if q.dimension == "time" and not q.is_target), None)
         rate_q = next((q for q in quantities if q.dimension == "rate" or "rate" in q.id), None)
 
-        operands = []
-        if dist_q: operands.append(dist_q.id)
-        if time_q: operands.append(time_q.id)
-        if rate_q: operands.append(rate_q.id)
-
+        operands = [q.id for q in (dist_q, time_q, rate_q) if q]
         relations.append(SemanticRelation(
             id=f"rel_rate_{rel_counter}",
             relation_type="rate_definition",
@@ -326,6 +366,41 @@ def infer_semantic_relations(
             }
         ))
         rel_counter += 1
+
+    # 4. Percentage / Discount / Markup Relation
+    pct_qs = [q for q in quantities if q.unit == "%"]
+    non_pct_qs = [q for q in quantities if not q.is_target and q.unit != "%" and q.value is not None]
+    if not relations and pct_qs and non_pct_qs:
+        pct_q = pct_qs[0]
+        base_q = non_pct_qs[0]
+        target_q = next((q for q in quantities if q.is_target), None)
+        mode = "part"
+        if any(w in text_lower for w in ["discount", "off", "sale price", "decrease", "reduced"]):
+            mode = "discount"
+        elif any(w in text_lower for w in ["markup", "increase", "tax", "tip", "raised"]):
+            mode = "increase"
+        relations.append(SemanticRelation(
+            id=f"rel_pct_{rel_counter}",
+            relation_type="percentage_relation",
+            operands=[pct_q.id, base_q.id] + ([target_q.id] if target_q else []),
+            source_clause=f"percentage ({mode}) relation",
+            metadata={"pct_id": pct_q.id, "base_id": base_q.id, "target_id": target_q.id if target_q else None, "mode": mode}
+        ))
+        rel_counter += 1
+
+    # 5. Pure arithmetic / algebraic expression (e.g. "2 + 3 * 4" or "evaluate (10 + 5) / 3")
+    if not relations and not any(q.is_target and q.dimension != "dimensionless" for q in quantities):
+        # Check if normalized text is or contains an arithmetic expression
+        expr_clean = re.sub(r'^(?:calculate|compute|evaluate|simplify|what\s+is)\s+', '', text_lower).strip(' ?.!')
+        if expr_clean and re.fullmatch(r'[0-9\.\+\-\*/\^\(\)\s]+', expr_clean) and any(op in expr_clean for op in '+-*/^'):
+            relations.append(SemanticRelation(
+                id=f"rel_expr_{rel_counter}",
+                relation_type="pure_expression",
+                operands=[],
+                source_clause=expr_clean,
+                metadata={"expression": expr_clean}
+            ))
+            rel_counter += 1
 
     return relations
 

@@ -12,6 +12,7 @@ class LogicProblem:
     mode: str  # 'entailment' | 'classification'
     premises: List[LogicNode]
     conclusion: Optional[LogicNode]
+    symbol_legend: Optional[Dict[str, str]] = None
 
 
 @dataclass
@@ -31,6 +32,76 @@ def _preprocess_natural_logic(text: str) -> str:
     return s
 
 
+def _normalize_clause_to_atom(clause: str, clause_to_sym: Dict[str, str]) -> str:
+    """Maps a natural-language atomic English clause (possibly negated) to ~?P."""
+    s = clause.strip().strip(".?()")
+    neg = False
+    for pat in (
+        r"^(?:it is not the case that|not)\s+(.+)$",
+        r"^(.+?)\s+(?:does not|do not|did not|is not|are not|cannot|can not|will not|won't|isn't|aren't|doesn't|don't)\s+(.+)$",
+    ):
+        m = re.match(pat, s, flags=re.IGNORECASE)
+        if m:
+            neg = True
+            if len(m.groups()) == 1:
+                s = m.group(1).strip()
+            else:
+                subj, rest = m.group(1).strip(), m.group(2).strip()
+                # Normalize simple verb conjugation e.g. "is not X" -> "is X"
+                if "is not" in clause.lower():
+                    s = f"{subj} is {rest}"
+                elif "are not" in clause.lower():
+                    s = f"{subj} are {rest}"
+                else:
+                    s = f"{subj} {rest}"
+            break
+
+    key = re.sub(r"\s+", " ", s.lower()).strip()
+    # Fuzzy stem normalization for simple verb tense pairs like "it rains" vs "it is raining"
+    key = re.sub(r"\bis\s+(\w+)ing\b", r"\1s", key)
+    if key not in clause_to_sym:
+        sym = chr(ord("P") + len(clause_to_sym)) if len(clause_to_sym) < 11 else f"P{len(clause_to_sym) + 1}"
+        clause_to_sym[key] = sym
+    sym = clause_to_sym[key]
+    return f"~{sym}" if neg else sym
+
+
+def _try_parse_natural_entailment(raw_text: str) -> Optional[LogicProblem]:
+    """Parses multi-word English propositional arguments into symbolic LogicProblem + legend."""
+    parts = re.split(r"\s*(?:\|-|⊢|∴|\btherefore\b|\bconclude\b|\bso\b|\bthus\b|\bconclusion\s*:)\s*", raw_text.strip(), maxsplit=1, flags=re.IGNORECASE)
+    if len(parts) != 2:
+        return None
+    prem_part, conc_part = parts[0].strip(), parts[1].strip(" .?")
+    raw_clauses = [c.strip() for c in re.split(r"[.;\n]+", prem_part) if c.strip()]
+    if not raw_clauses:
+        return None
+
+    clause_to_sym: Dict[str, str] = {}
+    prem_nodes: List[LogicNode] = []
+
+    for cl in raw_clauses:
+        m_if = re.match(r"^(?:\(\s*)?if\s+(.+?)(?:\s*,\s*then\s+|\s+then\s+|\s*,\s*)(.+?)(?:\s*\))?$", cl, flags=re.IGNORECASE)
+        if not m_if:
+            m_if = re.match(r"^\((.+?)\)\s*->\s*\((.+?)\)$", cl)
+        if m_if:
+            ant_s = _normalize_clause_to_atom(m_if.group(1), clause_to_sym)
+            con_s = _normalize_clause_to_atom(m_if.group(2), clause_to_sym)
+            prem_nodes.append(parse_logic_expr(f"{ant_s} -> {con_s}"))
+            continue
+        m_or = re.match(r"^(?:either\s+)?(.+?)\s+\bor\b\s+(.+)$", cl, flags=re.IGNORECASE)
+        if m_or:
+            l_s = _normalize_clause_to_atom(m_or.group(1), clause_to_sym)
+            r_s = _normalize_clause_to_atom(m_or.group(2), clause_to_sym)
+            prem_nodes.append(parse_logic_expr(f"{l_s} | {r_s}"))
+            continue
+        atom_s = _normalize_clause_to_atom(cl, clause_to_sym)
+        prem_nodes.append(parse_logic_expr(atom_s))
+
+    conc_node = parse_logic_expr(_normalize_clause_to_atom(conc_part, clause_to_sym))
+    legend = {sym: phrase for phrase, sym in clause_to_sym.items()}
+    return LogicProblem(mode="entailment", premises=prem_nodes, conclusion=conc_node, symbol_legend=legend)
+
+
 def parse_logic_problem(problem_text: str) -> LogicProblem:
     raw = _preprocess_natural_logic(problem_text)
 
@@ -41,9 +112,15 @@ def parse_logic_problem(problem_text: str) -> LogicProblem:
         prem_part = re.sub(r"^\s*premises?\s*:\s*", "", prem_part, flags=re.IGNORECASE)
         conc_part = re.sub(r"[.?]+$", "", conc_part).strip()
         prem_strs = [p.strip() for p in re.split(r"[,;.]|\band\s+(?=[A-Z~¬(])", prem_part) if p.strip()]
-        premises = [parse_logic_expr(p) for p in prem_strs]
-        conclusion = parse_logic_expr(conc_part)
-        return LogicProblem(mode="entailment", premises=premises, conclusion=conclusion)
+        try:
+            premises = [parse_logic_expr(p) for p in prem_strs]
+            conclusion = parse_logic_expr(conc_part)
+            return LogicProblem(mode="entailment", premises=premises, conclusion=conclusion)
+        except Exception:
+            nat = _try_parse_natural_entailment(problem_text)
+            if nat is not None:
+                return nat
+            raise
 
     # Single expression classification (tautology / contradiction / contingent / equivalence)
     cleaned = re.sub(r"^\s*(?:is|check|prove|evaluate|truth table(?: for| of)?)\s+", "", raw, flags=re.IGNORECASE)

@@ -8,7 +8,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from engine.geometry_pipeline.pipeline import run_geometry_pipeline
-from engine.axiom.layer3_math_model.geometry_model import GeometricKnowledgeBase
+from engine.axiom.layer3_math_model.geometry_model import GeometricKnowledgeBase, Polygon
 from engine.axiom.layer4_reasoning.geometry_rules import GeometricInferenceEngine
 
 class TestAxiomGeometryEngine(unittest.TestCase):
@@ -36,7 +36,6 @@ class TestAxiomGeometryEngine(unittest.TestCase):
         kb.get_or_create_point("B")
         kb.get_or_create_point("C")
         kb.polygons["ABC"] = kb.get_or_create_point("A") and None or kb.polygons.get("ABC")
-        from engine.axiom.layer3_math_model.geometry_model import Polygon
         kb.polygons["ABC"] = Polygon(name="ABC", vertices=["A", "B", "C"], polygon_type="triangle")
         kb.get_or_create_angle("A", "B", "C", degrees=90.0, is_right=True)
         kb.get_or_create_segment("A", "B", length=6.0)
@@ -52,7 +51,6 @@ class TestAxiomGeometryEngine(unittest.TestCase):
 
     def test_triangle_angle_sum_relational(self):
         kb = GeometricKnowledgeBase()
-        from engine.axiom.layer3_math_model.geometry_model import Polygon
         kb.polygons["ABC"] = Polygon(name="ABC", vertices=["A", "B", "C"], polygon_type="triangle")
         kb.get_or_create_angle("B", "A", "C", degrees=40.0)
         kb.get_or_create_angle("A", "B", "C", degrees=60.0)

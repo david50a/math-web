@@ -7,6 +7,12 @@ import sympy as sp
 from .formulas import FORMULA_DB, PhysicsFormula
 from .units import VAR_DIMENSIONS, convert_to_si
 
+try:
+    from ..word_problem.number_translator import translate_words_to_numbers
+except Exception:
+    def translate_words_to_numbers(text: str) -> str:
+        return text
+
 
 @dataclass
 class ExtractedQuantity:
@@ -43,7 +49,14 @@ _TARGET_KEYWORDS: List[Tuple[str, str]] = [
     ("spring constant", "k"),
     ("wavelength", "lam"),
     ("frequency", "freq"),
+    ("period", "T_per"),
     ("torque", "tau"),
+    ("density", "rho"),
+    ("pressure", "P_pres"),
+    ("impulse", "J_imp"),
+    ("electric charge", "q_chg"),
+    ("charge", "q_chg"),
+    ("weight", "F"),
     ("final velocity", "v"),
     ("final speed", "v"),
     ("initial velocity", "v0"),
@@ -58,6 +71,8 @@ _TARGET_KEYWORDS: List[Tuple[str, str]] = [
     ("height", "h"),
     ("how high", "h"),
     ("radius", "r"),
+    ("volume", "V_vol"),
+    ("area", "area"),
     ("time", "t"),
     ("how long", "t"),
     ("mass", "m"),
@@ -72,6 +87,7 @@ _TARGET_KEYWORDS: List[Tuple[str, str]] = [
 
 
 def _extract_quantities_and_target(text: str) -> Tuple[Dict[str, ExtractedQuantity], Optional[str]]:
+    text = translate_words_to_numbers(text)
     lower = text.lower()
     knowns: Dict[str, ExtractedQuantity] = {}
 
@@ -82,13 +98,17 @@ def _extract_quantities_and_target(text: str) -> Tuple[Dict[str, ExtractedQuanti
         knowns["v"] = ExtractedQuantity("v", 0.0, "m/s", 0.0, "m/s", "comes to rest -> v = 0")
     if any(p in lower for p in ("dropped", "free fall", "falls freely")):
         knowns["a"] = ExtractedQuantity("a", 9.81, "m/s^2", 9.81, "m/s^2", "free fall -> a = 9.81 m/s^2")
+    if any(p in lower for p in ("weight", "gravity", "gravitational", "on earth")):
+        knowns["g"] = ExtractedQuantity("g", 9.81, "m/s^2", 9.81, "m/s^2", "Earth gravity -> g = 9.81 m/s^2")
 
     # Match "<context> <number> <unit>" and "<var> = <number> <unit>"
     unit_regex = (
         r"(m/s\^2|m/s2|m/s²|km/h|kph|mph|m/s|kg\*m/s|kg\*m\^2|rad/s\^2|rad/s|N/m|N\*m|"
+        r"kg/m\^3|g/cm\^3|m\^3|m3|m\^2|m2|cm\^2|"
         r"kilometers|kilometer|meters|meter|seconds|second|minutes|minute|hours|hour|"
         r"newtons|newton|joules|joule|watts|watt|grams|volts|volt|amps|amp|ohms|ohm|hertz|"
-        r"km|cm|mm|mi|ft|ms|min|hr|kg|kn|kj|kw|khz|hz|m|s|h|g|n|j|w|v|a|ω)"
+        r"pascals|pascal|kpa|pa|atm|liters|liter|coulombs|coulomb|"
+        r"km|cm|mm|mi|ft|ms|min|hr|kg|kn|kj|kw|khz|hz|ml|l|m|s|h|g|n|j|w|v|a|c|ω)"
     )
 
     # Explicit equations like v0 = 10 m/s, a = 2 m/s^2, m = 5 kg
@@ -163,6 +183,16 @@ def _extract_quantities_and_target(text: str) -> Tuple[Dict[str, ExtractedQuanti
             var = "I"
         elif si_unit == "ohm":
             var = "R"
+        elif si_unit == "m^2":
+            var = "area"
+        elif si_unit == "m^3":
+            var = "V_vol"
+        elif si_unit == "kg/m^3":
+            var = "rho"
+        elif si_unit == "Pa":
+            var = "P_pres"
+        elif si_unit == "C":
+            var = "q_chg"
 
         if var and var not in knowns:
             knowns[var] = ExtractedQuantity(var, val, unit, si_val, si_unit, m.group(0))
@@ -258,7 +288,7 @@ def _select_formula_chain(known_vars: set[str], target_var: str, text_lower: str
         cur_known, chain = queue.popleft()
         if target_var in cur_known:
             return chain
-        if len(chain) >= 2:
+        if len(chain) >= 3:
             continue
         for f in scored_formulas:
             f_vars = set(f.variables)

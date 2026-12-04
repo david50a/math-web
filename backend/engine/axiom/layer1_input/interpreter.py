@@ -49,25 +49,51 @@ def normalize_math_symbols(text: str) -> str:
     return text
 
 def extract_embedded_math(text: str) -> List[str]:
-    """Finds explicit mathematical equations like 3x + 5 = 20 or v = d/t."""
-    # Match standard equality statements
-    math_patterns = [
-        r'[a-zA-Z0-9_\^\+\-\*/\(\)\s\.]+\s*=\s*[a-zA-Z0-9_\^\+\-\*/\(\)\s\.]+',
-        r'\$[^\$]+\$',
-        r'\\\([^\)]+\\\)'
-    ]
-    matches = []
-    for pat in math_patterns:
-        for m in re.finditer(pat, text):
-            cand = m.group(0).strip(' $()\\')
-            # Strip English command prefixes like 'Solve the equation', 'Find', etc.
-            while re.match(r'^(?:solve|the|equation|calculate|find|given that|given|where)\s+', cand, flags=re.IGNORECASE):
-                cand = re.sub(r'^(?:solve|the|equation|calculate|find|given that|given|where)\s+', '', cand, flags=re.IGNORECASE).strip()
+    """Finds explicit mathematical equations, systems, or expressions like 3x + 5 = 20, x+y=10, x^2-4=0."""
+    cleaned = text.strip()
+    # Strip outer $...$ or \(...\)
+    for m in re.finditer(r'\$([^\$]+)\$|\\\(([^\)]+)\\\)', cleaned):
+        inner = (m.group(1) or m.group(2) or "").strip()
+        if inner:
+            cleaned = cleaned.replace(m.group(0), f" {inner} ")
 
-            # Check if it has actual operators or equality and not just prose
-            if '=' in cand and len(cand) >= 3 and any(c.isdigit() or c in "+-*/^" for c in cand):
-                if cand not in matches:
-                    matches.append(cand)
+    # Split potential multi-equation systems separated by comma, semicolon, newline, or " and "
+    candidate_chunks = re.split(r'[;\n]+|,(?![^()]*\))|\band\b', cleaned, flags=re.IGNORECASE)
+    matches: List[str] = []
+
+    eq_pat = re.compile(r'[a-zA-Z0-9_\^\+\-\*/\(\)\s\.\%]+\s*(?:<=|>=|=|<|>)\s*[a-zA-Z0-9_\^\+\-\*/\(\)\s\.\%]+')
+
+    for chunk in candidate_chunks:
+        for m in eq_pat.finditer(chunk):
+            cand = m.group(0).strip(' $()\\.,;:')
+            # Strip English command prefixes like 'Solve the equation', 'Find', etc.
+            while re.match(
+                r'^(?:solve|for|the|equation|equations|system|calculate|compute|evaluate|simplify|find|given\s+that|given|where|if|when)\s+',
+                cand,
+                flags=re.IGNORECASE,
+            ):
+                cand = re.sub(
+                    r'^(?:solve|for|the|equation|equations|system|calculate|compute|evaluate|simplify|find|given\s+that|given|where|if|when)\s+',
+                    '',
+                    cand,
+                    flags=re.IGNORECASE,
+                ).strip()
+
+            # Ensure left and right sides look mathematical (not English prose like "speed = fast")
+            if '=' in cand and not any(op in cand for op in ('<=', '>=')):
+                lhs_s, rhs_s = cand.split('=', 1)
+                lhs_s, rhs_s = lhs_s.strip(), rhs_s.strip()
+                # Reject multi-word English sentences around '='
+                if len(lhs_s.split()) > 6 or len(rhs_s.split()) > 6:
+                    continue
+                if any(c.isdigit() or c in "+-*/^" for c in cand) or (len(lhs_s) <= 3 and len(rhs_s) <= 8):
+                    if cand and cand not in matches:
+                        matches.append(cand)
+            elif any(op in cand for op in ('<=', '>=', '<', '>')):
+                if any(c.isdigit() or c in "+-*/^" for c in cand):
+                    if cand not in matches:
+                        matches.append(cand)
+
     return matches
 
 def segment_into_clauses(text: str) -> List[str]:

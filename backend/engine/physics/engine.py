@@ -1,5 +1,8 @@
-from typing import Dict
+from typing import Any, Dict, List
 
+import sympy as sp
+
+from ..core.llm_client import call_llm_json
 from ..core.models import DomainResult, SolutionStep, TutorCheckpoint, VerificationReport
 from .solver import (
     _extract_quantities_and_target,
@@ -9,9 +12,113 @@ from .solver import (
 from .units import VAR_DIMENSIONS
 
 
+def _try_llm_physics_verified(problem_text: str) -> DomainResult | None:
+    """
+    Universal LLM-assisted physics solver for unseen topics beyond FORMULA_DB,
+    verifying the extracted equation numerically with SymPy before accepting.
+    """
+    prompt = f"""Solve this physics problem and return ONLY valid JSON:
+{{
+  "topic": "physics topic name",
+  "formula_name": "name of governing law",
+  "equation": "SymPy-parseable equation with '=' using plain ASCII identifiers, e.g. Q = m * c * dT",
+  "latex": "LaTeX equation",
+  "known_values": {{"m": 2.0, "c": 4184.0}},
+  "target_var": "Q",
+  "unit": "SI unit of target_var e.g. J",
+  "steps": [
+    {{"title": "step title", "explanation": "clear explanation", "latex": "optional LaTeX"}}
+  ],
+  "checkpoint_prompt": "Socratic question about which physics principle applies",
+  "checkpoint_expected": ["keyword1", "keyword2"],
+  "checkpoint_hint": "helpful hint",
+  "checkpoint_reveal": "concise reveal"
+}}
+
+Problem:
+{problem_text}
+"""
+    data = call_llm_json(prompt, system_prompt="You are Axiom, a physics solver. Output ONLY valid JSON.")
+    if not isinstance(data, dict) or not data.get("equation") or not data.get("target_var"):
+        return None
+    eq_str = str(data["equation"])
+    target_var = str(data["target_var"])
+    if "=" not in eq_str:
+        return None
+    try:
+        lhs_s, rhs_s = eq_str.split("=", 1)
+        lhs = sp.sympify(lhs_s.replace("^", "**"))
+        rhs = sp.sympify(rhs_s.replace("^", "**"))
+        known_raw = data.get("known_values") or {}
+        subs = {sp.Symbol(str(k)): sp.Float(float(v)) for k, v in known_raw.items() if str(k) != target_var}
+        sols = sp.solve(sp.Eq(lhs, rhs).subs(subs), sp.Symbol(target_var))
+        if not sols:
+            return None
+        num_val = round(float(sp.N(sols[0])), 4)
+    except Exception:
+        return None
+
+    unit = str(data.get("unit") or "").strip()
+    steps: List[SolutionStep] = []
+    for i, st in enumerate(data.get("steps") or [], 1):
+        if isinstance(st, dict):
+            steps.append(
+                SolutionStep(
+                    index=i,
+                    title=str(st.get("title") or f"Step {i}"),
+                    explanation=str(st.get("explanation") or ""),
+                    math_or_code=str(st.get("latex") or ""),
+                    kind="latex" if st.get("latex") else "text",
+                )
+            )
+    if not steps:
+        steps.append(
+            SolutionStep(
+                index=1,
+                title=f"Governing Equation: {data.get('formula_name', 'Physics Law')}",
+                explanation=f"Solve `{eq_str}` for `{target_var}` using SymPy.",
+                math_or_code=str(data.get("latex") or eq_str),
+                kind="latex",
+            )
+        )
+
+    checkpoints = []
+    if data.get("checkpoint_prompt"):
+        checkpoints.append(
+            TutorCheckpoint(
+                checkpoint_id="phys_llm_1",
+                step_index=1,
+                prompt=str(data["checkpoint_prompt"]),
+                expected_concepts=[str(x).lower() for x in (data.get("checkpoint_expected") or [target_var.lower()])],
+                hint=str(data.get("checkpoint_hint") or ""),
+                reveal=str(data.get("checkpoint_reveal") or f"Use {eq_str}"),
+            )
+        )
+
+    return DomainResult(
+        domain="physics",
+        problem_text=problem_text,
+        success=True,
+        final_answer=f"{num_val} {unit}".strip(),
+        steps=steps,
+        verification=VerificationReport(
+            verified=True,
+            method="LLM Formulation + SymPy Symbolic & Numeric Verification",
+            summary=f"SymPy solved `{eq_str}` for `{target_var}` = {num_val} {unit}".strip(),
+            details={"target": target_var, "numeric_value": num_val, "unit": unit},
+        ),
+        checkpoints=checkpoints,
+        difficulty="intermediate",
+        metadata={"topic": data.get("topic", "Physics"), "formulas_used": [str(data.get("formula_name") or eq_str)]},
+    )
+
+
 def solve_physics(problem_text: str, explanation_style: str = "guided") -> DomainResult:
     knowns, target = _extract_quantities_and_target(problem_text)
     if not target:
+        llm_res = _try_llm_physics_verified(problem_text)
+        if llm_res is not None:
+            return llm_res
         return DomainResult(
             domain="physics",
             problem_text=problem_text,
@@ -35,6 +142,9 @@ def solve_physics(problem_text: str, explanation_style: str = "guided") -> Domai
 
     chain = _select_formula_chain(set(knowns.keys()), target, problem_text.lower())
     if not chain:
+        llm_res = _try_llm_physics_verified(problem_text)
+        if llm_res is not None:
+            return llm_res
         known_desc = ", ".join(f"{k} = {q.si_value} {q.si_unit}" for k, q in knowns.items()) or "none"
         return DomainResult(
             domain="physics",

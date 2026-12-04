@@ -15,6 +15,8 @@ class AxiomOrchestrator:
     _LOGIC_PATTERNS = re.compile(
         r"(premise|conclusion|therefore|modus ponens|modus tollens|syllogism|"
         r"tautology|contradiction|truth table|propositional|predicate|"
+        r"mislabeled|not labeled accurately|every single label|knight|knave|"
+        r"always tells the truth|always lies|truth-teller|logic puzzle|\bdeduce\b|"
         r"\bforall\b|\bexists\b|∀|∃|⊢|∴|"
         r"\|-|->|<->|¬|∧|∨|→|↔|\biff\b|\bimplies\b)",
         re.IGNORECASE,
@@ -24,16 +26,29 @@ class AxiomOrchestrator:
         r"\bstring\b|\bsubstring\b|\bsubarray\b|\bintervals?\b|\bsorted\b|\bdistinct\b|\bsecond[- ]largest\b|"
         r"\btwo[- ]sum\b|\bpalindrome\b|\banagram\b|\bbinary search\b|\bsliding window\b|"
         r"\bfrequency\b|\bfrequent\b|\bmajority element\b|\bparentheses\b|\bbrackets\b|\bclimbing stairs\b|"
-        r"\bfibonacci\b|\bprime\b|\bgcd\b|\bcomplexity\b|\bo\(n\)\b|\bdef\s+\w+)",
+        r"\bfibonacci\b|\bprime\b|\bgcd\b|\bcomplexity\b|\bo\(n\)\b|\bdef\s+\w+|"
+        r"\bfactorial\b|\bfizzbuzz\b|\bvowels?\b|\bmissing number\b|\bsingle number\b|\bpower of two\b|"
+        r"\btranspose\b|\bflatten\b|\bmergesort\b|\bquicksort\b|\brotate array\b|\bsum of digits\b|"
+        r"\blongest\s+(?:word|string|common\s+prefix)\b|\bshortest\s+(?:word|string)\b|\b(?:largest|smallest|biggest)\s+word\b|"
+        r"\breverse\s+words\b|\bfilter\s+(?:even|odd)\b)",
         re.IGNORECASE,
     )
     _PHYSICS_PATTERNS = re.compile(
         r"(\bvelocity\b|\bspeed\b|\bacceleration\b|\bkinematics\b|\bdisplacement\b|"
-        r"\bmass\b|\bforce\b|\bnewton\b|\bkinetic energy\b|\bpotential energy\b|"
-        r"\bwork\b|\bpower\b|\bmomentum\b|\bcentripetal\b|\bvoltage\b|\bcurrent\b|\bresistance\b|"
-        r"\bwavelength\b|\bfrequency\b|\btorque\b|\bangular\b|\bspring\b|\bhooke\b|\binertia\b|"
+        r"\bmass\b|\bforce\b|\bweight\b|\bnewton|\bkinetic energy\b|\bpotential energy\b|"
+        r"\bwork\b|\bpower\b|\bmomentum\b|\bimpulse\b|\bcentripetal\b|\bvoltage\b|\bcurrent\b|\bresistance\b|"
+        r"\bdensity\b|\bpressure\b|\bwavelength\b|\bfrequency\b|\bperiod\b|\bcharge\b|\btorque\b|\bangular\b|\bspring\b|\bhooke\b|\binertia\b|"
         r"\bstarts from rest\b|\bcomes to a stop\b|\bdropped\b|\bfree fall\b|"
-        r"\bm/s\b|\bkm/h\b|\bm/s\^2\b|\bkg\b|\bjoule|\bwatt|\bnewton|\bhz\b|\brad/s\b|\bn/m\b)",
+        r"\bm/s\b|\bkm/h\b|\bm/s\^2\b|\bkg/m\^3\b|\bkg\b|\bjoule|\bwatt|\bnewton|\bhz\b|\brad/s\b|\bn/m\b|\bpa\b|\bkpa\b)",
+        re.IGNORECASE,
+    )
+
+    _MATH_STRONG_PATTERNS = re.compile(
+        r"(\bderive\b|\bderivative\b|\bdifferentiate\b|\bintegrate\b|\bintegral\b|\bantiderivative\b|"
+        r"\blimit\b|\blim\b|\beigen|\bdeterminant\b|\bdet\(|\brref\b|\bcramer\b|"
+        r"\bmean\b|\bmedian\b|\bvariance\b|\bstd_?dev\b|\bstandard deviation\b|\bregression\b|\banova\b|\bchi_?square\b|\bt_?test\b|"
+        r"\bdot\(|\bcross\(|\bpolar\(|\broots\(|\bfactor\b|\bexpand\b|\bsimplify\b|"
+        r"\bsolve\s+(?:for|the\s+equation|the\s+system|the\s+inequality)\b|\bquadratic\b|\bhypotenuse\b|\barea\s+of\b|\bperimeter\b)",
         re.IGNORECASE,
     )
 
@@ -45,17 +60,24 @@ class AxiomOrchestrator:
         logic_score = len(self._LOGIC_PATTERNS.findall(q))
         prog_score = len(self._PROGRAMMING_PATTERNS.findall(q))
         phys_score = len(self._PHYSICS_PATTERNS.findall(q))
+        math_score = len(self._MATH_STRONG_PATTERNS.findall(q)) * 2
 
         # Strong syntactic signals
         if "|-" in q or "∴" in q or any(sym in q for sym in ("¬", "∧", "∨", "→", "↔")):
             logic_score += 3
         if re.search(r"\[.*\]", q) and prog_score > 0:
             prog_score += 2
+        if re.search(r"\[\s*\[.*\]\s*\]", q):
+            math_score += 3
         if re.search(r"\d+(\.\d+)?\s*(m/s\^2|m/s|km/h|kg|n\b|j\b|w\b|v\b|ohm)", q, re.I):
-            phys_score += 2
+            # Distance + time speed word problems like "travels 150 km in 3 hours" stay in math unless physics cues present
+            if re.search(r"(m/s\^2|kg|newton|\bn\b|\bj\b|\bw\b|\bohm|hz|kinetic|potential|force|acceleration|momentum|torque|spring|wavelength|starts from rest|dropped)", q, re.I):
+                phys_score += 2
+        if "=" in q and prog_score == 0 and phys_score == 0 and logic_score == 0:
+            math_score += 2
 
         best_domain, best_score = max(
-            [("programming", prog_score), ("physics", phys_score), ("logic", logic_score)],
+            [("math", math_score), ("programming", prog_score), ("physics", phys_score), ("logic", logic_score)],
             key=lambda kv: kv[1],
         )
         if best_score > 0:
@@ -107,7 +129,7 @@ class AxiomOrchestrator:
             from ..logic.engine import solve_logic
             result = solve_logic(query, explanation_style=explanation_style)
         else:
-            result = self._solve_math_fallback(query)
+            result = self._solve_math_fallback(query, explanation_style=explanation_style)
 
         if not result.difficulty:
             result.difficulty = difficulty
@@ -123,34 +145,9 @@ class AxiomOrchestrator:
         return result
 
     @staticmethod
-    def _solve_math_fallback(query: str) -> DomainResult:
-        from ..axiom import solve_axiom
-        ax = solve_axiom(query)
-        steps = [
-            SolutionStep(
-                index=i + 1,
-                title=s.title,
-                explanation=s.explanation,
-                math_or_code=s.latex or s.expression or "",
-                kind="latex" if s.latex else "text",
-            )
-            for i, s in enumerate(ax.explanation.steps)
-        ]
-        return DomainResult(
-            domain="math",
-            problem_text=query,
-            success=ax.success,
-            final_answer=ax.explanation.final_answer,
-            steps=steps,
-            verification=VerificationReport(
-                verified=ax.verification.is_verified,
-                method="Axiom 5-Layer Verifier",
-                summary=ax.verification.notes if hasattr(ax.verification, "notes") else (
-                    "Verified by Axiom constraint solver." if ax.verification.is_verified else "Verification incomplete."
-                ),
-            ),
-            metadata={"execution_time_ms": ax.execution_time_ms},
-        )
+    def _solve_math_fallback(query: str, explanation_style: str = "guided") -> DomainResult:
+        from .math_router import solve_universal_math
+        return solve_universal_math(query, explanation_style=explanation_style)
 
 
 orchestrator = AxiomOrchestrator()

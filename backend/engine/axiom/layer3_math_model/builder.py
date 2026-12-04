@@ -1,8 +1,24 @@
 import math
 import sympy as sp
+from sympy.parsing.sympy_parser import (
+    parse_expr,
+    standard_transformations,
+    implicit_multiplication_application,
+    convert_xor,
+)
 from typing import Dict, List, Any, Optional
 from ..layer2_semantic.semantic_model import SemanticProblem, SemanticQuantity, SemanticRelation
 from .constraint_system import MathVariable, MathConstraint, ConstraintSystem
+
+_SYMPY_TRANSFORMS = standard_transformations + (
+    implicit_multiplication_application,
+    convert_xor,
+)
+
+
+def _safe_parse_sympy(expr_str: str):
+    cleaned = (expr_str or "").strip().replace("²", "^2").replace("³", "^3")
+    return parse_expr(cleaned, transformations=_SYMPY_TRANSFORMS)
 
 def choose_symbol(quantity: SemanticQuantity, used_symbols: set) -> str:
     """Assigns an intuitive mathematical symbol based on dimension and role."""
@@ -128,24 +144,119 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
             system.system_type = "trigonometric"
             c_idx += 1
 
+        elif rel.relation_type == "pythagorean":
+            a_id = rel.metadata.get("a_id")
+            b_id = rel.metadata.get("b_id")
+            c_id = rel.metadata.get("c_id")
+            a_sym = q_to_symbol.get(a_id, 'a')
+            b_sym = q_to_symbol.get(b_id, 'b')
+            c_sym = q_to_symbol.get(c_id, 'c')
+            v_a, v_b, v_c = sp.Symbol(a_sym), sp.Symbol(b_sym), sp.Symbol(c_sym)
+            if rel.metadata.get("find_leg"):
+                # One given length is hypotenuse, target is leg
+                lhs = v_c**2 + v_a**2
+                rhs = v_b**2
+                eq_str = f"{c_sym}^2 + {a_sym}^2 = {b_sym}^2"
+                latex_str = rf"{c_sym}^2 + {a_sym}^2 = {b_sym}^2"
+            else:
+                lhs = v_a**2 + v_b**2
+                rhs = v_c**2
+                eq_str = f"{a_sym}^2 + {b_sym}^2 = {c_sym}^2"
+                latex_str = rf"{a_sym}^2 + {b_sym}^2 = {c_sym}^2"
+            system.constraints.append(MathConstraint(
+                id=f"c_pyth_{c_idx}",
+                raw_equation=eq_str,
+                lhs_expr=lhs,
+                rhs_expr=rhs,
+                latex=latex_str,
+                description="Pythagorean theorem for a right triangle",
+                involved_variables=[a_sym, b_sym, c_sym],
+            ))
+            system.system_type = "geometric"
+            c_idx += 1
+
+        elif rel.relation_type == "percentage_relation":
+            pct_id = rel.metadata.get("pct_id")
+            base_id = rel.metadata.get("base_id")
+            target_id = rel.metadata.get("target_id")
+            mode = rel.metadata.get("mode", "part")
+            p_sym = q_to_symbol.get(pct_id, 'p')
+            b_sym = q_to_symbol.get(base_id, 'B')
+            t_sym = q_to_symbol.get(target_id, 'x')
+            v_p, v_b, v_t = sp.Symbol(p_sym), sp.Symbol(b_sym), sp.Symbol(t_sym)
+            if mode == "discount":
+                rhs = v_b * (1 - v_p / 100)
+                raw_eq = f"{t_sym} = {b_sym} * (1 - {p_sym}/100)"
+                ltx = rf"{t_sym} = {b_sym} \cdot \left(1 - \frac{{{p_sym}}}{{100}}\right)"
+            elif mode == "increase":
+                rhs = v_b * (1 + v_p / 100)
+                raw_eq = f"{t_sym} = {b_sym} * (1 + {p_sym}/100)"
+                ltx = rf"{t_sym} = {b_sym} \cdot \left(1 + \frac{{{p_sym}}}{{100}}\right)"
+            else:
+                rhs = v_b * (v_p / 100)
+                raw_eq = f"{t_sym} = {b_sym} * ({p_sym}/100)"
+                ltx = rf"{t_sym} = {b_sym} \cdot \frac{{{p_sym}}}{{100}}"
+            system.constraints.append(MathConstraint(
+                id=f"c_pct_{c_idx}",
+                raw_equation=raw_eq,
+                lhs_expr=v_t,
+                rhs_expr=rhs,
+                latex=ltx,
+                description=f"Percentage ({mode}) relationship",
+                involved_variables=[t_sym, b_sym, p_sym],
+            ))
+            system.system_type = "algebraic"
+            c_idx += 1
+
+        elif rel.relation_type == "pure_expression":
+            expr_str = rel.metadata.get("expression", "")
+            try:
+                rhs = _safe_parse_sympy(expr_str)
+                t_sym = system.target_symbol or "x"
+                if t_sym not in system.variables:
+                    system.variables[t_sym] = MathVariable(symbol=t_sym, name="result", value=None, is_target=True)
+                system.constraints.append(MathConstraint(
+                    id=f"c_expr_{c_idx}",
+                    raw_equation=f"{t_sym} = {expr_str}",
+                    lhs_expr=sp.Symbol(t_sym),
+                    rhs_expr=rhs,
+                    latex=rf"{t_sym} = {sp.latex(rhs)}",
+                    description="Direct arithmetic / algebraic expression evaluation",
+                    involved_variables=[t_sym],
+                ))
+                system.system_type = "algebraic"
+                c_idx += 1
+            except Exception:
+                pass
+
         elif rel.relation_type == "algebraic_equality":
             eq_str = rel.metadata.get("equation", "")
-            if '=' in eq_str:
+            if '=' in eq_str and not any(op in eq_str for op in ('<=', '>=')):
                 lhs_str, rhs_str = eq_str.split('=', 1)
                 try:
-                    lhs = sp.sympify(lhs_str.replace('^', '**'))
-                    rhs = sp.sympify(rhs_str.replace('^', '**'))
-                    inv_vars = [str(s) for s in (lhs.free_symbols | rhs.free_symbols)]
+                    lhs = _safe_parse_sympy(lhs_str)
+                    rhs = _safe_parse_sympy(rhs_str)
+                    inv_vars = sorted(str(s) for s in (lhs.free_symbols | rhs.free_symbols))
+                    # Drop heuristic numeric-only quantities extracted from the equation coefficients
+                    for k in list(system.variables.keys()):
+                        if system.variables[k].name.startswith("quantity_") or system.variables[k].name == "target_unknown":
+                            del system.variables[k]
+                    preferred_target = system.target_symbol if system.target_symbol in inv_vars else None
                     for iv in inv_vars:
-                        # Free symbol in the equation is the unknown variable and target
-                        system.variables[iv] = MathVariable(
-                            symbol=iv,
-                            name=f"variable_{iv}",
-                            value=None,
-                            is_target=True,
-                            domain="real"
-                        )
-                        system.target_symbol = iv
+                        existing = system.variables.get(iv)
+                        is_tgt = (preferred_target is None or iv == preferred_target)
+                        if existing is None or existing.name.startswith(("quantity_", "variable_", "target_")):
+                            system.variables[iv] = MathVariable(
+                                symbol=iv,
+                                name=f"variable_{iv}",
+                                value=None,
+                                is_target=is_tgt,
+                                domain="real"
+                            )
+                        if preferred_target is None:
+                            preferred_target = iv
+                    if preferred_target:
+                        system.target_symbol = preferred_target
 
                     constraint = MathConstraint(
                         id=f"c_alg_{c_idx}",
@@ -161,14 +272,5 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
                     c_idx += 1
                 except Exception:
                     pass
-
-    # If no explicit constraints generated yet, attempt to infer from target and knowns
-    if not system.constraints and system.unknown_symbols:
-        target_sym = system.target_symbol
-        # Fallback to single linear variable if text has numbers
-        knowns = system.known_values
-        if knowns:
-            # Create default balance constraint
-            pass
 
     return system

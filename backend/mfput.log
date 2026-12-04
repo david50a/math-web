@@ -1,0 +1,10 @@
+This is METAFONT, Version 2.71828182 (MiKTeX 25.12) (preloaded base=mf 2026.12.1)  4 DEC 2026 15:27
+**mode_setup; mag:=4.000000; show pixels_per_inch*mag; batchmode; input tcss100
+0
+
+! Emergency stop.
+<*> mode_setup
+              ; mag:=4.000000; show pixels_per_inch*mag; batchmode; input tc...
+*** (job aborted, file error in nonstop mode)
+
+

@@ -66,6 +66,12 @@ class User(Base):
         cascade="all, delete-orphan",
         order_by="desc(PaymentInvoice.created_at)"
     )
+    known_devices = relationship(
+        "KnownDevice",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="desc(KnownDevice.last_seen_at)"
+    )
 
     def __getitem__(self, item):
         return getattr(self, item)
@@ -311,4 +317,38 @@ class ChatMessage(Base):
             "latex": self.latex,
             "created_at": self.created_at.isoformat() if self.created_at else None
         }
+
+
+class KnownDevice(Base):
+    __tablename__ = "known_devices"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    device_fingerprint = Column(String(128), index=True, nullable=False)
+    device_name = Column(String(128), default="Unknown Device", nullable=False)
+    user_agent = Column(String(512), default="", nullable=False)
+    tls_fingerprint = Column(String(128), default="", nullable=False)
+    ip_address = Column(String(64), default="127.0.0.1", nullable=False)
+    is_trusted = Column(Boolean, default=True, nullable=False)
+    login_count = Column(Integer, default=1, nullable=False)
+    first_seen_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    last_seen_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+
+    user = relationship("User", back_populates="known_devices")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "device_fingerprint": self.device_fingerprint,
+            "device_name": self.device_name,
+            "user_agent": self.user_agent,
+            "tls_fingerprint": self.tls_fingerprint,
+            "ip_address": self.ip_address,
+            "is_trusted": bool(self.is_trusted),
+            "login_count": int(self.login_count or 1),
+            "first_seen_at": self.first_seen_at.isoformat() if self.first_seen_at else None,
+            "last_seen_at": self.last_seen_at.isoformat() if self.last_seen_at else None,
+        }
+
 

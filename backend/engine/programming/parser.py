@@ -238,6 +238,19 @@ def _extract_target_number(text: str) -> Any:
     return None
 
 
+def _extract_inline_string(text: str) -> Any:
+    m = re.search(r"['\"]([^'\"]{1,80})['\"]", text)
+    return m.group(1) if m else None
+
+
+def _extract_inline_int(text: str) -> Any:
+    m = re.search(r"\b(?:n|num|number|value)\s*(?:=|is|:)?\s*(-?\d+)\b", text, re.IGNORECASE)
+    if m:
+        return int(m.group(1))
+    m2 = re.search(r"\b(\d+)\b", text)
+    return int(m2.group(1)) if m2 else None
+
+
 def parse_programming_problem(problem_text: str) -> ProgrammingProblem:
     text = (problem_text or "").strip()
     lower = text.lower()
@@ -260,13 +273,17 @@ def parse_programming_problem(problem_text: str) -> ProgrammingProblem:
         }
 
     examples: List[TestCase] = []
+    tid = matched_spec["task_id"]
     inline_arr = _extract_inline_array(text)
     inline_target = _extract_target_number(text)
-    if inline_arr and matched_spec["task_id"] == "second_largest_distinct":
+    inline_str = _extract_inline_string(text)
+    inline_int = _extract_inline_int(text)
+
+    if inline_arr and tid == "second_largest_distinct":
         uniq = sorted(set(inline_arr), reverse=True)
         exp = uniq[1] if len(uniq) >= 2 else None
         examples.append(TestCase(inputs=(inline_arr,), expected=exp, label="from_prompt"))
-    elif inline_arr and matched_spec["task_id"] == "two_sum" and inline_target is not None:
+    elif inline_arr and tid == "two_sum" and inline_target is not None:
         seen = {}
         exp = None
         for idx, v in enumerate(inline_arr):
@@ -275,6 +292,31 @@ def parse_programming_problem(problem_text: str) -> ProgrammingProblem:
                 break
             seen[v] = idx
         examples.append(TestCase(inputs=(inline_arr, inline_target), expected=exp, label="from_prompt"))
+    elif inline_arr and tid == "max_subarray":
+        cur = best = inline_arr[0]
+        for x in inline_arr[1:]:
+            cur = max(x, cur + x)
+            best = max(best, cur)
+        examples.append(TestCase(inputs=(inline_arr,), expected=best, label="from_prompt"))
+    elif inline_arr and tid == "deduplicate_preserve_order":
+        examples.append(TestCase(inputs=(inline_arr,), expected=list(dict.fromkeys(inline_arr)), label="from_prompt"))
+    elif inline_arr and tid == "reverse_sequence":
+        examples.append(TestCase(inputs=(inline_arr,), expected=list(reversed(inline_arr)), label="from_prompt"))
+    elif inline_arr and tid == "binary_search" and inline_target is not None:
+        exp = inline_arr.index(inline_target) if inline_target in inline_arr else -1
+        examples.append(TestCase(inputs=(inline_arr, inline_target), expected=exp, label="from_prompt"))
+    elif inline_str is not None and tid == "palindrome_check":
+        alnum = "".join(ch.lower() for ch in inline_str if ch.isalnum())
+        examples.append(TestCase(inputs=(inline_str,), expected=(alnum == alnum[::-1]), label="from_prompt"))
+    elif inline_int is not None and tid == "fibonacci_dp" and 0 <= inline_int <= 40:
+        a, b = 0, 1
+        for _ in range(inline_int):
+            a, b = b, a + b
+        examples.append(TestCase(inputs=(inline_int,), expected=a, label="from_prompt"))
+    elif inline_int is not None and tid == "is_prime" and inline_int <= 100000:
+        n_v = inline_int
+        is_p = n_v > 1 and all(n_v % d != 0 for d in range(2, int(n_v ** 0.5) + 1))
+        examples.append(TestCase(inputs=(n_v,), expected=is_p, label="from_prompt"))
 
     return ProgrammingProblem(
         task_id=matched_spec["task_id"],

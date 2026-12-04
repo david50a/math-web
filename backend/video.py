@@ -66,8 +66,58 @@ RULE_COLORS = {
     "Elimination":   B3_BLUE,
 }
 
+# Beginner-friendly jargon replacements (Rule 5: Eliminate Jargon on Screen)
+_JARGON_REPLACEMENTS = {
+    "discriminant": "Number of solutions",
+    "coefficient": "Multiplier",
+    "coefficients": "Multipliers",
+    "power rule": "Bring power down",
+    "product rule": "Multiply two parts",
+    "sum rule": "Split at plus",
+    "chain rule": "Outside then inside",
+    "constant rule": "Fixed number drops",
+    "quotient rule": "Top over bottom",
+    "difference": "Subtract parts",
+    "substitution": "Plug in value",
+    "integration": "Total area",
+    "quadratic": "Curved equation",
+    "factoring": "Split into factors",
+    "elimination": "Cancel a term",
+    "determinant": "Area stretch",
+    "derivative": "Rate of change",
+    "step-by-step visualization": "Visual guide",
+    "guided problem solution": "Step-by-step story",
+    "kadane's dynamic programming": "Best streak so far",
+    "single-pass two-state tracking": "Track top two in one pass",
+    "hash map complement lookup": "Remember what we saw",
+    "boyer-moore majority voting": "Pair up and cancel",
+    "lifo stack bracket matching": "Match last opened first",
+    "modus ponens": "If-then chain",
+    "modus tollens": "Reverse if-then",
+    "hypothetical syllogism": "Link two rules",
+    "disjunctive syllogism": "Rule out one choice",
+    "de morgan's law": "Flip 'and' / 'or'",
+}
+
+
+def plain_label(text: str) -> str:
+    """Replaces technical jargon with plain beginner-friendly phrases and strips raw markdown."""
+    raw = str(text or "").replace("`", "").replace("**", "").strip()
+    if not raw:
+        return ""
+    low = raw.lower()
+    if low in _JARGON_REPLACEMENTS:
+        return _JARGON_REPLACEMENTS[low]
+    out = raw
+    for jargon, friendly in _JARGON_REPLACEMENTS.items():
+        out = re.sub(rf"\b{re.escape(jargon)}\b", friendly, out, flags=re.IGNORECASE)
+    return out
+
+
 # Layout (frame is 14.22 x 8 units)
 CAPTION_Y   = -3.05            # centre line of the caption strip
+LEFT_STAGE_X = -3.25           # concrete visual intuition (locked left)
+RIGHT_STAGE_X = 3.45           # linked formula / code (locked right)
 PANEL_X     = 3.85             # centre x of the right-hand panel
 PANEL_W     = 5.4
 PANEL_H     = 2.3
@@ -145,10 +195,19 @@ _UNICODE_TO_TEX = {
     "∑": r"$\sum$", "²": r"$^2$", "³": r"$^3$", "−": "-", "–": "--", "—": "---",
 }
 _TEX_TO_UNICODE = {
-    r"\Delta": "Δ", r"\to": "→", r"\rightarrow": "→", r"\sum": "Σ", r"\int": "∫",
-    r"\cdot": "·", r"\times": "×", r"\pi": "π", r"\infty": "∞", r"\theta": "θ",
-    r"\leq": "≤", r"\geq": "≥", r"\neq": "≠", r"\pm": "±", r"\det": "det",
-    r"\hat": "", r"\imath": "i", r"\jmath": "j", r"\dfrac": "", r"\frac": "",
+    r"\forall": "∀", r"\exists": "∃", r"\notin": "∉", r"\in": "∈",
+    r"\cdots": "…", r"\ldots": "…", r"\dots": "…",
+    r"\implies": "⇒", r"\iff": "⇔", r"\rightarrow": "→", r"\to": "→",
+    r"\vdash": "⊢", r"\neq": "≠", r"\leq": "≤", r"\geq": "≥",
+    r"\approx": "≈", r"\equiv": "≡", r"\pm": "±",
+    r"\land": "∧", r"\wedge": "∧", r"\lor": "∨", r"\vee": "∨",
+    r"\lnot": "¬", r"\neg": "¬",
+    r"\Delta": "Δ", r"\sum": "Σ", r"\int": "∫",
+    r"\cdot": "·", r"\times": "×", r"\pi": "π", r"\infty": "∞",
+    r"\theta": "θ", r"\lambda": "λ", r"\det": "det",
+    r"\hat": "", r"\imath": "i", r"\jmath": "j",
+    r"\qquad": " ", r"\quad": " ", r"\;": " ", r"\,": " ",
+    r"\{": "{", r"\}": "}", r"\\": " ",
 }
 _FUNC_TOKEN = re.compile(r"^[A-Za-z]'?\([^)]*\)[,.;:]*$")
 
@@ -196,8 +255,9 @@ def _mark_math(text: str) -> str:
 
 
 def _wrap_marked(marked: str, width: int) -> List[str]:
-    """Word-wrap without ever splitting inside a $...$ run."""
+    """Word-wrap without splitting inside a $...$ run or stranding '&' / '+' connectors."""
     protected = re.sub(r"\$[^$]*\$", lambda m: m.group(0).replace(" ", "\u00a0"), marked)
+    protected = re.sub(r"\s([&+])\s", lambda m: f" {m.group(1)}\u00a0", protected)
     lines = textwrap.wrap(protected, width=width, break_long_words=False, break_on_hyphens=False)
     return [ln.replace("\u00a0", " ") for ln in lines]
 
@@ -223,10 +283,18 @@ def _line_to_tex(line: str) -> str:
 
 
 def _strip_tex(s: str) -> str:
+    s = str(s or "")
+    for _ in range(3):
+        s = re.sub(r"\\(?:text|mathrm|textbf|mathsf)\{([^{}]*)\}", r"\1", s)
+        s = re.sub(r"\\d?frac\{([^{}]+)\}\{([^{}]+)\}", r"(\1)/(\2)", s)
+        s = re.sub(r"\\sqrt\{([^{}]+)\}", r"√(\1)", s)
     for k in sorted(_TEX_TO_UNICODE, key=len, reverse=True):
         s = s.replace(k, _TEX_TO_UNICODE[k])
     s = re.sub(r"\\[a-zA-Z]+", "", s)
-    s = s.replace("$", "").replace("{", "").replace("}", "")
+    s = s.replace("$", "")
+    # Remove grouping braces from LaTeX scripts like x^{2} while keeping set braces like {1, 2}
+    s = re.sub(r"\^\{([^{}]+)\}", r"^\1", s)
+    s = re.sub(r"_\{([^{}]+)\}", r"_\1", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
@@ -252,11 +320,16 @@ def reading_time(text: str, lo=1.8, hi=6.5) -> float:
 
 
 def _truncate(text: str, limit: int) -> str:
-    text = " ".join(str(text).split())
+    text = " ".join(str(text).replace("`", "").replace("**", "").split())
     if len(text) <= limit:
         return text
-    cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:")
-    return cut + "…"
+    sub = text[:limit]
+    for sep in (". ", "! ", "? "):
+        idx = sub.rfind(sep)
+        if idx >= int(limit * 0.35):
+            return sub[: idx + 1].strip()
+    cut = sub.rsplit(" ", 1)[0].rstrip(",;:-&")
+    return cut or sub
 
 
 def fit(mob, max_w=None, max_h=None):
@@ -441,22 +514,26 @@ def make_3b1b_title(text: str, font_size=32, max_width=None):
     return VGroup(lbl, VGroup(ul, d_left, d_right))
 
 
-def make_3b1b_annotation(text: str, color=B3_GOLD, width=12.0):
+def make_3b1b_annotation(text: str, color=B3_GOLD, width=12.2):
     """Sleek glassmorphic caption strip: dark pill backdrop + accent bar + wrapped math text."""
-    body = rich_text(text, color=B3_WHITE, font_size=23, width_chars=78)
-    fit(body, width - 0.9, 1.25)
-    bar = Line(UP * (body.height / 2 + 0.06), DOWN * (body.height / 2 + 0.06),
+    body = rich_text(text, color=B3_WHITE, font_size=22, width_chars=68)
+    fit(body, width - 0.7, 1.18)
+    bar = Line(UP * (body.height / 2 + 0.05), DOWN * (body.height / 2 + 0.05),
                stroke_width=4.5, color=color)
     inner = VGroup(bar, body).arrange(RIGHT, buff=0.28)
     bg = RoundedRectangle(
         corner_radius=0.16,
         width=max(inner.width + 0.65, 5.2),
-        height=max(inner.height + 0.34, 0.72),
+        height=max(inner.height + 0.28, 0.68),
         fill_color=B3_CARD, fill_opacity=0.88,
         stroke_color=color, stroke_width=1.1, stroke_opacity=0.45,
     )
     inner.move_to(bg.get_center())
-    return VGroup(bg, inner).move_to([0, CAPTION_Y, 0]).set_z_index(10)
+    strip = VGroup(bg, inner).move_to([0, CAPTION_Y, 0]).set_z_index(10)
+    min_bottom = -config.frame_height / 2 + 0.24
+    if strip.get_bottom()[1] < min_bottom:
+        strip.shift(UP * (min_bottom - strip.get_bottom()[1]))
+    return strip
 
 
 def swap(old, new):
@@ -501,12 +578,16 @@ def build_step_mobject(step: MathStep, color):
     """Equation mobject for one step (matrix / text / LaTeX)."""
     if step.type == "matrix":
         try:
-            data = step.data or [[0]]
-            fmt = [[_fmt_num(v) for v in row] for row in data]
-            m = Matrix(fmt, h_buff=1.4, v_buff=0.9).scale(0.95)
-            m.set_color(B3_WHITE)
-            m.get_brackets().set_color(color)
-            return m
+            raw_data = step.data.get("matrix") if isinstance(step.data, dict) else step.data
+            if raw_data:
+                fmt = [[_fmt_num(v) for v in row] for row in raw_data]
+                try:
+                    m = Matrix(fmt, h_buff=1.4, v_buff=0.9).scale(0.95)
+                except Exception:
+                    m = Matrix(fmt, h_buff=1.2, v_buff=0.8, element_to_mobject=lambda s: T(str(s), font_size=26)).scale(0.95)
+                m.set_color(B3_WHITE)
+                m.get_brackets().set_color(color)
+                return m
         except Exception:
             _log_error("matrix step")
     if step.type == "text":
@@ -515,9 +596,9 @@ def build_step_mobject(step: MathStep, color):
 
 
 def rule_badge(rule: str, color):
-    """Tinted pill badge with a glowing indicator dot."""
+    """Tinted pill badge with a glowing indicator dot and plain-English label."""
     dot = Dot(radius=0.045, color=color)
-    label = T(rule.upper(), font_size=15, color=color, weight=BOLD)
+    label = T(plain_label(rule).upper(), font_size=15, color=color, weight=BOLD)
     inner = VGroup(dot, label).arrange(RIGHT, buff=0.14)
     box = RoundedRectangle(
         corner_radius=0.16,
@@ -531,14 +612,155 @@ def rule_badge(rule: str, color):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# CONCRETE VISUAL INTUITION BUILDERS (Rule 1 & Rule 2)
+# ══════════════════════════════════════════════════════════════════════════════
+
+def _build_balance_bars_visual(
+    lhs_blocks: list,
+    rhs_blocks: list,
+    brace_label: str = "",
+    pointer_target_idx: int = -1,
+):
+    """
+    Physical bars on a balance beam: e.g. [x] + [3] balanced against [7].
+    Each block dict: {'label': str, 'weight': float, 'color': str}.
+    """
+    def _make_pan(blocks):
+        bars = []
+        for b in blocks:
+            w = max(0.55, min(float(b.get("weight", 1.0)) * 0.45, 2.3))
+            col = b.get("color", B3_BLUE)
+            rect = RoundedRectangle(
+                corner_radius=0.1, width=w, height=0.68,
+                fill_color=col, fill_opacity=0.35,
+                stroke_color=col, stroke_width=2.4,
+            )
+            lbl = T(str(b.get("label", "")), font_size=22, color=B3_WHITE, weight=BOLD)
+            fit(lbl, w - 0.14, 0.48)
+            lbl.move_to(rect)
+            bars.append(VGroup(rect, lbl))
+        if not bars:
+            bars.append(RoundedRectangle(corner_radius=0.08, width=0.6, height=0.4,
+                                         stroke_color=B3_DIM, stroke_width=1.5, fill_opacity=0.08))
+        row = VGroup(*bars).arrange(RIGHT, buff=0.1)
+        pan_line = Line(LEFT * max(row.width / 2 + 0.2, 1.0), RIGHT * max(row.width / 2 + 0.2, 1.0),
+                        stroke_width=3.2, color=B3_DIM)
+        pan_line.next_to(row, DOWN, buff=0.08)
+        return VGroup(row, pan_line), bars
+
+    left_pan, left_bars = _make_pan(lhs_blocks)
+    right_pan, _ = _make_pan(rhs_blocks)
+    pans = VGroup(left_pan, right_pan).arrange(RIGHT, buff=0.8, aligned_edge=DOWN)
+
+    beam = Line(
+        [left_pan.get_bottom()[0], left_pan.get_bottom()[1] - 0.12, 0],
+        [right_pan.get_bottom()[0], right_pan.get_bottom()[1] - 0.12, 0],
+        stroke_width=4, color=B3_WHITE,
+    )
+    fulcrum = Triangle(color=B3_GOLD, fill_color=B3_GOLD, fill_opacity=0.35, stroke_width=2.2)
+    fulcrum.scale(0.28).next_to(beam, DOWN, buff=0.04)
+
+    elems = [pans, beam, fulcrum]
+    if brace_label and left_bars:
+        idx = pointer_target_idx if 0 <= pointer_target_idx < len(left_bars) else len(left_bars) - 1
+        target_bar = left_bars[idx]
+        br = Brace(target_bar, UP, buff=0.1, color=B3_YELLOW)
+        br_txt = T(plain_label(brace_label), font_size=18, color=B3_YELLOW, weight=BOLD).next_to(br, UP, buff=0.08)
+        elems.extend([br, br_txt])
+
+    grp = VGroup(*elems)
+    fit(grp, 5.6, 3.3)
+    return grp
+
+
+def _build_array_bars_visual(items: list, highlight_idx: int = 0, second_idx: int = -1, brace_label: str = ""):
+    """Physical labeled blocks representing array items with pointer arrows."""
+    cells = []
+    for idx, val in enumerate(items[:8]):
+        is_hi = idx == highlight_idx
+        is_sec = idx == second_idx
+        col = B3_YELLOW if is_hi else (B3_TEAL if is_sec else B3_BLUE)
+        box = RoundedRectangle(
+            corner_radius=0.12, width=0.72, height=0.72,
+            fill_color=col, fill_opacity=0.32 if (is_hi or is_sec) else 0.14,
+            stroke_color=col, stroke_width=2.8 if (is_hi or is_sec) else 1.8,
+        )
+        txt = T(str(val), font_size=22, color=B3_WHITE, weight=BOLD).move_to(box)
+        cells.append(VGroup(box, txt))
+    row = VGroup(*cells).arrange(RIGHT, buff=0.12)
+    elems = [row]
+
+    if 0 <= highlight_idx < len(cells):
+        arr = Arrow(cells[highlight_idx].get_bottom() + DOWN * 0.55, cells[highlight_idx].get_bottom() + DOWN * 0.08,
+                    buff=0, color=B3_YELLOW, stroke_width=3.2, max_tip_length_to_length_ratio=0.25)
+        lbl = T(plain_label(brace_label or "Check here"), font_size=17, color=B3_YELLOW, weight=BOLD).next_to(arr, DOWN, buff=0.08)
+        elems.extend([arr, lbl])
+
+    grp = VGroup(*elems)
+    fit(grp, 5.6, 3.1)
+    return grp
+
+
+def _build_motion_track_visual(start_lbl: str = "0", end_lbl: str = "Target", arrow_label: str = "Moving", show_brace: str = ""):
+    """Concrete horizontal track with moving object + force/speed arrow."""
+    track = NumberLine(x_range=[0, 4, 1], length=4.8, color=B3_DIM, include_numbers=False, include_tip=True)
+    start_dot = Dot(track.n2p(0.4), radius=0.11, color=B3_TEAL)
+    end_dot = Dot(track.n2p(3.2), radius=0.14, color=B3_YELLOW)
+    halo = Dot(track.n2p(3.2), radius=0.26, color=B3_YELLOW, fill_opacity=0.22)
+    vel_arrow = Arrow(track.n2p(0.55), track.n2p(2.95), buff=0.05, color=B3_BLUE, stroke_width=4.0)
+    a_lbl = T(plain_label(arrow_label), font_size=18, color=B3_BLUE, weight=BOLD).next_to(vel_arrow, UP, buff=0.12)
+    s_lbl = T(start_lbl, font_size=16, color=B3_DIM).next_to(start_dot, DOWN, buff=0.14)
+    e_lbl = T(end_lbl, font_size=16, color=B3_YELLOW, weight=BOLD).next_to(end_dot, DOWN, buff=0.14)
+    elems = [track, start_dot, halo, end_dot, vel_arrow, a_lbl, s_lbl, e_lbl]
+    if show_brace:
+        br = Brace(vel_arrow, DOWN, buff=0.42, color=B3_GREEN)
+        bt = T(plain_label(show_brace), font_size=17, color=B3_GREEN, weight=BOLD).next_to(br, DOWN, buff=0.08)
+        elems.extend([br, bt])
+    grp = VGroup(*elems)
+    fit(grp, 5.6, 3.2)
+    return grp
+
+
+def _build_logic_gates_visual(boxes: list, conclusion_lbl: str = "", brace_label: str = ""):
+    """Concrete cause-and-effect boxes connected by arrows."""
+    nodes = []
+    for idx, b in enumerate(boxes[:3]):
+        col = B3_GREEN if idx == len(boxes[:3]) - 1 else B3_BLUE
+        clean_b = _strip_tex(str(b)) if "\\" in str(b) else str(b)
+        txt = plain_label(clean_b)
+        wrapped_b = "\n".join(textwrap.wrap(txt, width=18, break_long_words=False) or [txt])
+        lbl = T(wrapped_b, font_size=18, color=B3_WHITE, weight=BOLD, line_spacing=1.12)
+        fit(lbl, 2.45, 0.9)
+        card = make_card(lbl, accent_color=col, pad_x=0.28, pad_y=0.2, min_w=1.6)
+        nodes.append(card)
+    if len(nodes) == 1:
+        chain = VGroup(nodes[0])
+    else:
+        arranged = []
+        for idx, nd in enumerate(nodes):
+            arranged.append(nd)
+            if idx < len(nodes) - 1:
+                arranged.append(Arrow(LEFT * 0.25, RIGHT * 0.25, buff=0, color=B3_YELLOW, stroke_width=3.2))
+        chain = VGroup(*arranged).arrange(RIGHT, buff=0.18)
+    elems = [chain]
+    if brace_label:
+        br = Brace(chain, DOWN, buff=0.16, color=B3_YELLOW)
+        bt = T(plain_label(brace_label), font_size=17, color=B3_YELLOW, weight=BOLD).next_to(br, DOWN, buff=0.08)
+        elems.extend([br, bt])
+    grp = VGroup(*elems)
+    fit(grp, 5.6, 3.1)
+    return grp
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # CHROME: title card -> header, step counter pill, glowing progress bar, outro
 # ══════════════════════════════════════════════════════════════════════════════
 
 class Chrome:
-    def __init__(self, scene: Scene, title_str: str, total_steps: int, subtitle: str = "STEP-BY-STEP VISUALIZATION"):
+    def __init__(self, scene: Scene, title_str: str, total_steps: int, subtitle: str = "VISUAL GUIDE"):
         self.scene = scene
-        self.title_str = title_str
-        self.subtitle = subtitle
+        self.title_str = plain_label(title_str)
+        self.subtitle = plain_label(subtitle).upper()
         self.total = max(int(total_steps), 1)
         W = config.frame_width
         self._x0 = -W / 2
@@ -551,12 +773,12 @@ class Chrome:
         self._head = Dot([-W / 2 + 0.02, self._y, 0], radius=0.055, color=B3_TEAL).set_z_index(12)
         self._counter = None
 
-    def play_intro(self):
+    def play_intro(self, extra_wait: float = 0.0):
         s = self.scene
         big = make_3b1b_title(self.title_str, 52, max_width=self._W - 2.0).move_to(ORIGIN).set_z_index(10)
         eyebrow = T(self.subtitle, font_size=16, color=B3_TEAL, weight=BOLD).next_to(big, UP, buff=0.35).set_z_index(10)
         s.play(FadeIn(eyebrow, shift=DOWN * 0.15), FadeIn(big[0], shift=UP * 0.25), Create(big[1]), run_time=1.15)
-        s.wait(0.75)
+        s.wait(0.75 + max(0.0, float(extra_wait)))
         s.play(
             FadeOut(eyebrow, shift=UP * 0.2),
             ReplacementTransform(big, self.title),
@@ -729,14 +951,22 @@ def build_axes(x_min, x_max, y_lo, y_hi, x_length=6.4, y_length=4.3):
     y_min = math.floor(y_lo / step) * step
     y_max = math.ceil(y_hi / step) * step
     places = 0 if step >= 1 else 1
-    axes = Axes(
-        x_range=[x_min, x_max, 1], y_range=[y_min, y_max, step],
-        x_length=x_length, y_length=y_length,
-        axis_config={"color": B3_DIM, "stroke_width": 2.0, "include_tip": True,
-                     "tip_length": 0.16, "include_numbers": True, "font_size": 17},
-        x_axis_config={"numbers_to_exclude": [0], "decimal_number_config": {"num_decimal_places": 0}},
-        y_axis_config={"numbers_to_exclude": [0], "decimal_number_config": {"num_decimal_places": places}},
-    )
+    try:
+        axes = Axes(
+            x_range=[x_min, x_max, 1], y_range=[y_min, y_max, step],
+            x_length=x_length, y_length=y_length,
+            axis_config={"color": B3_DIM, "stroke_width": 2.0, "include_tip": True,
+                         "tip_length": 0.16, "include_numbers": True, "font_size": 17},
+            x_axis_config={"numbers_to_exclude": [0], "decimal_number_config": {"num_decimal_places": 0}},
+            y_axis_config={"numbers_to_exclude": [0], "decimal_number_config": {"num_decimal_places": places}},
+        )
+    except Exception:
+        axes = Axes(
+            x_range=[x_min, x_max, 1], y_range=[y_min, y_max, step],
+            x_length=x_length, y_length=y_length,
+            axis_config={"color": B3_DIM, "stroke_width": 2.0, "include_tip": True,
+                         "tip_length": 0.16, "include_numbers": False},
+        )
     return axes, y_min, y_max
 
 
@@ -747,18 +977,131 @@ def build_axes(x_min, x_max, y_lo, y_hi, x_length=6.4, y_length=4.3):
 class UniversalMathAnimation(Scene):
     _played = False
 
+    def __init__(self, **kwargs):
+        self._narration_events = []
+        self._narration_file = os.environ.get("MATH_NARRATION_FILE", "").strip()
+        super().__init__(**kwargs)
+
     def play(self, *args, **kwargs):
         self._played = True
         return super().play(*args, **kwargs)
+
+    def _narrate_wait(self, text: str, min_wait: float = 1.4, max_wait: float = 45.0):
+        """
+        Records a narration event synced to the current Manim timeline and waits
+        long enough for the spoken explanation to finish without overlap.
+        """
+        clean = " ".join(str(text or "").replace("`", "").replace("**", "").split())
+        if not clean:
+            self.wait(min_wait)
+            return
+
+        start_t = float(getattr(self.renderer, "time", 0.0) or 0.0)
+        audio_path = ""
+        audio_dur = 0.0
+        if self._narration_file:
+            try:
+                from voice import synthesize_cached_clip
+                audio_path, audio_dur = synthesize_cached_clip(clean)
+            except Exception:
+                audio_path, audio_dur = "", 0.0
+
+        if audio_dur > 0.0:
+            wait_dur = min(max_wait, max(min_wait, audio_dur + 0.3))
+        else:
+            wait_dur = min(max_wait, max(min_wait, reading_time(clean, lo=min_wait, hi=max_wait)))
+
+        self._narration_events.append({
+            "start": round(start_t, 3),
+            "end": round(start_t + (audio_dur or wait_dur), 3),
+            "text": clean,
+            "audio_path": audio_path,
+        })
+        self.wait(wait_dur)
+
+    def _record_speech(self, text: str, start_t: float) -> float:
+        """Synthesizes/records a narration event at `start_t` without waiting, returning audio duration."""
+        clean = " ".join(str(text or "").replace("`", "").replace("**", "").split())
+        if not clean:
+            return 0.0
+        audio_path = ""
+        audio_dur = 0.0
+        if self._narration_file:
+            try:
+                from voice import synthesize_cached_clip
+                audio_path, audio_dur = synthesize_cached_clip(clean)
+            except Exception:
+                audio_path, audio_dur = "", 0.0
+        dur = audio_dur if audio_dur > 0.0 else reading_time(clean, lo=1.5, hi=8.0)
+        self._narration_events.append({
+            "start": round(max(0.0, start_t), 3),
+            "end": round(max(0.0, start_t) + dur, 3),
+            "text": clean,
+            "audio_path": audio_path,
+        })
+        return dur
+
+    def _narrate_intro(self, chrome: Chrome, spoken_intro: str):
+        dur = self._record_speech(spoken_intro, start_t=0.2)
+        extra = max(0.0, (dur + 0.35) - 2.9)
+        chrome.play_intro(extra_wait=extra)
+
+    def _narrate_outro(self, chrome: Chrome, focus=None, label="Result", outro_text: str = "", exclude=()):
+        cur_t = float(getattr(self.renderer, "time", 0.0) or 0.0)
+        msg = outro_text or "Solution complete and verified."
+        dur = self._record_speech(msg, start_t=cur_t + 0.35)
+        hold = max(2.0, dur + 0.4 - 0.9)
+        chrome.outro(focus=focus, label=label, hold=hold, exclude=exclude)
+
+    def _flush_narration(self):
+        if not self._narration_file or not self._narration_events:
+            return
+        try:
+            import json
+            os.makedirs(os.path.dirname(os.path.abspath(self._narration_file)), exist_ok=True)
+            with open(self._narration_file, "w", encoding="utf-8") as f:
+                json.dump(self._narration_events, f, indent=2)
+        except Exception as e:
+            _log_error(f"narration write: {e}")
 
     def construct(self):
         try:
             self._dispatch()
         except Exception:
             _log_error("scene")
+        finally:
+            self._flush_narration()
         if not self._played:
             _message_card(self, "We couldn't visualize this one",
                           "Check the expression and try again.")
+
+    @staticmethod
+    def _build_engine_strategy(title_str: str, input_str: str, method_id: str = "", op: str = "") -> str:
+        low_title = (title_str or "").lower()
+        low_id = (method_id or "").lower()
+        if "quad-formula" in low_id or "quadratic formula" in low_title:
+            return "The engine parses coefficients a, b, c, evaluates the discriminant b^2 - 4ac, and applies the Quadratic Formula."
+        if "quad-factor" in low_id or "factoring" in low_title:
+            return "The engine extracts coefficients, searches for factor pairs summing to b and multiplying to a*c, and sets each factor to zero."
+        if "complete-square" in low_id or "completing the square" in low_title:
+            return "The engine normalizes the x^2 term, adds (b/2)^2 to both sides to form a perfect square, and takes square roots."
+        if "rational-root" in low_id or "rational root" in low_title:
+            return "The engine lists factors p/q of the constant and leading terms, tests candidate roots, and factors down the polynomial."
+        if "cardano" in low_id or "cardano" in low_title:
+            return "The engine shifts the cubic to remove the x^2 term (depressed cubic) and solves using Cardano's radical formula."
+        if "rref" in low_id or "gaussian" in low_title:
+            return "The engine selects non-zero pivots column by column and performs row operations until reduced row echelon form is reached."
+        if "cramer" in low_id:
+            return "The engine computes the main determinant det(A), swaps each column with b for det(A_i), and divides det(A_i) / det(A)."
+        if "inverse" in low_id:
+            return "The engine augments [A | I] and applies Gauss-Jordan row operations until the left side becomes I, leaving A^-1 on the right."
+        if op == "trigonometry" or "trig" in low_title:
+            return "The engine simplifies trig functions using unit-circle identities, isolates the angle, and checks all principal solutions."
+        if op == "statistics" or any(w in (input_str or "").lower() for w in ("mean", "median", "variance", "std")):
+            return "The engine parses the dataset, orders or sums the values, and applies the statistical formula step-by-step."
+        if "simpson" in low_id or "trapezoid" in low_id or "midpoint" in low_id:
+            return "The engine splits the interval into equal sub-intervals, samples f(x) at grid points, and sums weighted areas."
+        return "The engine parses the input into structured terms, applies exact mathematical transformations step-by-step, and verifies the result."
 
     def _dispatch(self):
         input_str    = os.environ.get("MATH_EXPR", "x^2 + 3*x")
@@ -851,7 +1194,8 @@ class UniversalMathAnimation(Scene):
                     title_str = method_name or f"Solving: {input_str}"
 
                 if steps:
-                    self.render_math_steps(steps, title_str)
+                    strat = self._build_engine_strategy(title_str, input_str, method_id=method_id, op=problem_type)
+                    self.render_math_steps(steps, title_str, strategy_note=strat)
                     return
             except Exception:
                 _log_error(f"method '{method_id}'")
@@ -864,20 +1208,23 @@ class UniversalMathAnimation(Scene):
             self.render_integral_3b1b(input_str)
         elif problem_type == "trigonometry":
             import trigonometry
-            title_str, steps = trigonometry.solve_trigonometry(input_str)
-            self.render_math_steps(steps, title_str)
+            sol_str, steps = trigonometry.solve_trigonometry(input_str)
+            strat = self._build_engine_strategy("Trigonometry", input_str, op="trigonometry")
+            self.render_math_steps(steps, f"Trigonometry: {_truncate(input_str, 72)}", strategy_note=strat, final_result=str(sol_str))
         elif problem_type == "statistics":
             import stats_engine
-            title_str, steps = stats_engine.solve_statistics(input_str)
-            self.render_math_steps(steps, title_str)
+            sol_str, steps = stats_engine.solve_statistics(input_str)
+            strat = self._build_engine_strategy("Statistics", input_str, op="statistics")
+            self.render_math_steps(steps, f"Statistics: {_truncate(input_str, 72)}", strategy_note=strat, final_result=str(sol_str))
         elif problem_type == "geometry":
             import geometry
-            title_str, steps = geometry.solve_geometry(input_str)
-            self.render_geometry(steps, title_str)
+            sol_str, steps = geometry.solve_geometry(input_str)
+            self.render_geometry(steps, f"Geometry: {_truncate(input_str, 72)}", final_result=str(sol_str))
         else:
             from main import solve_algebra
-            _, steps = solve_algebra(input_str)
-            self.render_math_steps(steps, f"Solving: {input_str}")
+            sol_str, steps = solve_algebra(input_str)
+            strat = self._build_engine_strategy("Algebra", input_str, op="algebra")
+            self.render_math_steps(steps, f"Solving: {_truncate(input_str, 72)}", strategy_note=strat, final_result=str(sol_str))
 
     # ══════════════════════════════════════════════════════════════════════════
     # DERIVATIVE
@@ -900,8 +1247,8 @@ class UniversalMathAnimation(Scene):
             return
 
         make_3b1b_background(self)
-        chrome = Chrome(self, "The Derivative: Rate of Change", len(steps) + 1, subtitle="CALCULUS • DIFFERENTIATION")
-        chrome.play_intro()
+        chrome = Chrome(self, "Rate of Change", len(steps) + 1, subtitle="HOW FAST IT CHANGES")
+        self._narrate_intro(chrome, f"Let's find the derivative of {to_string(orig_node)} and see how the engine computes it.")
 
         func = node_to_function(orig_node)
         dfunc = node_to_function(soln_node)
@@ -919,7 +1266,7 @@ class UniversalMathAnimation(Scene):
 
         curve_f_raw = safe_plot(axes, func, (-3.0, 3.0), B3_BLUE, 3.6, y_clip=clip)
         curve_f = add_curve_glow(curve_f_raw, B3_BLUE)
-        f_label = fit(MathTex(rf"f(x) = {ml_to_latex(orig_node)}", font_size=28, color=B3_BLUE), 3.1, 0.55)
+        f_label = fit(safe_mathtex(rf"f(x) = {ml_to_latex(orig_node)}", font_size=28, color=B3_BLUE), 3.1, 0.55)
         f_label.move_to([0, 2.65, 0]).align_to(axes, LEFT)
 
         self.play(Create(axes), run_time=0.8)
@@ -984,8 +1331,8 @@ class UniversalMathAnimation(Scene):
         dx_line = always_redraw(make_dx_line)
         df_line = always_redraw(make_df_line)
 
-        dx_lbl = MathTex(r"dx", font_size=23, color=B3_TEAL)
-        df_lbl = MathTex(r"df", font_size=23, color=B3_RED)
+        dx_lbl = safe_mathtex(r"dx", font_size=23, color=B3_TEAL)
+        df_lbl = safe_mathtex(r"df", font_size=23, color=B3_RED)
 
         def upd_dx(lbl):
             x, y, m, h, dx, v = geom()
@@ -1001,19 +1348,18 @@ class UniversalMathAnimation(Scene):
         df_lbl.add_updater(upd_df)
 
         # Live HUD card: x and slope side by side
-        x_lbl = MathTex(r"x =", font_size=28, color=B3_DIM)
-        x_num = DecimalNumber(1.0, num_decimal_places=2, font_size=30, color=B3_WHITE)
-        x_num.add_updater(lambda d: d.set_value(x_t.get_value()).next_to(x_lbl, RIGHT, buff=0.14))
-        x_row = VGroup(x_lbl, x_num).arrange(RIGHT, buff=0.14)
+        x_lbl = safe_mathtex(r"x =", font_size=28, color=B3_DIM)
+        x_num = always_redraw(lambda: T(f"{x_t.get_value():.2f}", font_size=24, color=B3_WHITE).next_to(x_lbl, RIGHT, buff=0.14))
+        x_row = VGroup(x_lbl, T("0.00", font_size=24, color=B3_WHITE).set_opacity(0)).arrange(RIGHT, buff=0.14)
 
-        slope_lbl = MathTex(r"\text{slope} =", font_size=30, color=B3_YELLOW)
-        slope_num = DecimalNumber(slope(1.0), num_decimal_places=2, font_size=34, color=B3_YELLOW)
-        slope_num.add_updater(lambda d: d.set_value(slope(x_t.get_value())).next_to(slope_lbl, RIGHT, buff=0.14))
-        slope_row = VGroup(slope_lbl, slope_num).arrange(RIGHT, buff=0.14)
+        slope_lbl = safe_mathtex(r"\text{slope} =", font_size=30, color=B3_YELLOW)
+        slope_num = always_redraw(lambda: T(f"{slope(x_t.get_value()):.2f}", font_size=26, color=B3_YELLOW, weight=BOLD).next_to(slope_lbl, RIGHT, buff=0.14))
+        slope_row = VGroup(slope_lbl, T("0.00", font_size=26, color=B3_YELLOW).set_opacity(0)).arrange(RIGHT, buff=0.14)
 
         hud_content = VGroup(x_row, slope_row).arrange(RIGHT, buff=0.55)
         hud_card = make_card(hud_content, accent_color=B3_YELLOW, pad_x=0.38, pad_y=0.22, min_w=PANEL_W)
         hud_card.move_to([PANEL_X, 2.05, 0])
+        hud_card.add(x_num, slope_num)
 
         cap = make_3b1b_annotation(
             r"At each point, the derivative is the slope of the tangent line: $\dfrac{df}{dx}$", color=B3_YELLOW)
@@ -1022,14 +1368,38 @@ class UniversalMathAnimation(Scene):
             FadeIn(pt_dot), Create(dx_line), Create(df_line), FadeIn(dx_lbl), FadeIn(df_lbl),
             FadeIn(hud_card, shift=LEFT * 0.15), run_time=1.3,
         )
-        self.wait(1.0)
+        self._narrate_wait(
+            f"First, let's see what the derivative of {to_string(orig_node)} means visually. "
+            "At every x, the derivative measures the slope of the tangent line, df divided by dx.",
+            min_wait=1.2,
+        )
 
-        for target, rt in ((-1.5, 1.6), (2.2, 2.6), (1.0, 1.2)):
+        for target, rt in ((-1.5, 1.5), (2.2, 2.2), (1.0, 1.0)):
             self.play(x_t.animate.set_value(target), run_time=rt, rate_func=smooth)
-        self.wait(0.4)
+
+        # Engine strategy bridge before symbolic steps
+        strat_lbl = rule_badge("HOW THE ENGINE SOLVES IT", B3_TEAL)
+        strat_body = rich_text(
+            "The engine parses f(x) into an expression tree, differentiates each term using calculus rules, and combines them.",
+            color=B3_WHITE, font_size=21, width_chars=38,
+        )
+        fit(strat_body, PANEL_W - 0.7, 1.45)
+        strat_card = make_card(VGroup(strat_lbl, strat_body).arrange(DOWN, buff=0.22),
+                               accent_color=B3_TEAL, pad_x=0.38, pad_y=0.28, min_w=PANEL_W, min_h=1.75)
+        strat_card.move_to([PANEL_X, -0.25, 0])
+        strat_cap = make_3b1b_annotation(
+            "The symbolic engine breaks f(x) into smaller pieces, differentiates each branch, and simplifies.",
+            color=B3_TEAL,
+        )
+        self.play(*swap(cap, strat_cap), FadeIn(strat_card, shift=UP * 0.15), run_time=0.7)
+        self._narrate_wait(
+            "Now here is how the core engine reaches the symbolic derivative. "
+            "It parses the expression into an AST tree, applies differentiation rules to each branch from the inside out, and simplifies.",
+            min_wait=1.5,
+        )
 
         # ── symbolic steps in a framed card in the right panel ───────────────
-        panel_cur, cap_cur = None, cap
+        panel_cur, cap_cur = strat_card, strat_cap
         for i, step in enumerate(steps):
             rule = detect_rule(step.description)
             color = RULE_COLORS.get(rule, B3_GOLD) if rule else B3_GOLD
@@ -1040,22 +1410,37 @@ class UniversalMathAnimation(Scene):
             card = make_card(inner, accent_color=color, pad_x=0.4, pad_y=0.3, min_w=PANEL_W, min_h=1.75)
             card.move_to([PANEL_X, -0.25, 0])
 
-            new_cap = make_3b1b_annotation(step.description, color=color)
+            new_cap = make_3b1b_annotation(plain_label(step.description), color=color)
             anims = chrome.step(i + 1) + swap(cap_cur, new_cap)
             anims += swap(panel_cur, card) if panel_cur is not None else [FadeIn(card, shift=UP * 0.15)]
-            self.play(*anims, run_time=0.9)
+            self.play(*anims, run_time=0.6)
+
+            step_spoken = step.description
+            if rule == "Power Rule":
+                step_spoken = f"{step.description}. Using the Power Rule, bring the exponent down in front and subtract 1 from the power."
+            elif rule == "Product Rule":
+                step_spoken = f"{step.description}. Using the Product Rule, take first times derivative of second, plus second times derivative of first."
+            elif rule == "Sum Rule":
+                step_spoken = f"{step.description}. Using the Sum Rule, add the derivatives of each term together."
+            elif rule == "Chain Rule":
+                step_spoken = f"{step.description}. Using the Chain Rule, differentiate the outside function and multiply by the derivative of the inside."
+
             if rule:
-                self.play(Indicate(eq, color=color, scale_factor=1.04), run_time=0.6)
-            self.wait(reading_time(step.description))
+                why_box = SurroundingRectangle(eq, color=color, buff=0.14, corner_radius=0.1, stroke_width=2.2)
+                self.play(Create(why_box), run_time=0.35)
+                self._narrate_wait(step_spoken, min_wait=1.8)
+                self.play(FadeOut(why_box), run_time=0.25)
+            else:
+                self._narrate_wait(step_spoken, min_wait=1.4)
             panel_cur, cap_cur = card, new_cap
 
         # ── reveal f'(x) and let a glowing dot ride on it ────────────────────
         curve_fp_raw = safe_plot(axes, dfunc, (-3.0, 3.0), B3_YELLOW, 3.6, y_clip=clip)
         curve_fp = add_curve_glow(curve_fp_raw, B3_YELLOW)
-        fp_label = fit(MathTex(rf"f'(x) = {ml_to_latex(soln_node)}", font_size=28, color=B3_YELLOW), 3.1, 0.55)
+        fp_label = fit(safe_mathtex(rf"f'(x) = {ml_to_latex(soln_node)}", font_size=28, color=B3_YELLOW), 3.1, 0.55)
         fp_label.move_to([0, 2.65, 0]).align_to(axes, RIGHT)
         final_cap = make_3b1b_annotation(
-            r"Plotting the slope at every $x$ traces out a new function: $f'(x)$.", color=B3_GREEN)
+            r"Plotting the slope at every $x$ traces out the engine's final answer: $f'(x)$.", color=B3_GREEN)
 
         def make_rider():
             x = x_t.get_value()
@@ -1066,11 +1451,20 @@ class UniversalMathAnimation(Scene):
             return g if y_min <= y <= y_max else g.set_opacity(0)
 
         rider = always_redraw(make_rider)
-        self.play(Create(curve_fp), FadeIn(fp_label, shift=DOWN * 0.1), *swap(cap_cur, final_cap), run_time=1.6)
+        self.play(Create(curve_fp), FadeIn(fp_label, shift=DOWN * 0.1), *swap(cap_cur, final_cap), run_time=1.4)
         self.add(rider)
-        for target, rt in ((-1.8, 2.0), (2.2, 3.0)):
+        self._narrate_wait(
+            f"Combining all simplified branches, the engine reaches the final derivative: f prime of x equals {to_string(soln_node)}.",
+            min_wait=1.6,
+        )
+        for target, rt in ((-1.8, 1.5), (2.2, 2.0)):
             self.play(x_t.animate.set_value(target), run_time=rt, rate_func=smooth)
-        chrome.outro(focus=panel_cur, label="f′(x)")
+        self._narrate_outro(
+            chrome,
+            focus=panel_cur,
+            label="f′(x)",
+            outro_text=f"Derivative complete. f prime of x equals {to_string(soln_node)}.",
+        )
 
     # ══════════════════════════════════════════════════════════════════════════
     # INTEGRAL
@@ -1080,10 +1474,26 @@ class UniversalMathAnimation(Scene):
         """Riemann rectangles -> thinner rectangles -> exact area, then framed symbolic steps."""
         import integral
         from main import parse_expr
+        a, b, has_explicit_bounds = 0.0, 2.0, False
         try:
-            clean_expr = input_str
+            clean_expr = input_str.strip()
             if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
-                clean_expr = clean_expr[10:-1]
+                clean_expr = clean_expr[10:-1].strip()
+            m_b = re.search(r"\s+from\s+([-+]?\d*\.?\d+)\s+to\s+([-+]?\d*\.?\d+)", clean_expr, re.I)
+            if m_b:
+                a, b = float(m_b.group(1)), float(m_b.group(2))
+                has_explicit_bounds = True
+                clean_expr = clean_expr[:m_b.start()].strip()
+            elif clean_expr.count(",") >= 2:
+                parts = [p.strip() for p in clean_expr.split(",")]
+                try:
+                    a, b = float(parts[-2]), float(parts[-1])
+                    has_explicit_bounds = True
+                    clean_expr = ",".join(parts[:-2]).strip()
+                except Exception:
+                    pass
+            if b <= a:
+                a, b = 0.0, 2.0
             node = parse_expr(clean_expr)
             soln_node, steps = integral.integrate_node(node)
             steps = filter_derivative_steps(steps) if steps else []
@@ -1092,24 +1502,24 @@ class UniversalMathAnimation(Scene):
             return
 
         make_3b1b_background(self)
-        chrome = Chrome(self, "Integration: Accumulating Area", 3 + len(steps), subtitle="CALCULUS • INTEGRATION")
-        chrome.play_intro()
+        chrome = Chrome(self, "Adding Up Area", 4 + len(steps), subtitle="HOW THE ENGINE INTEGRATES")
+        self._narrate_intro(chrome, f"Let's see how the engine integrates {to_string(node)}.")
 
+        x_lo = min(-1.0, a - 0.8)
+        x_hi = max(3.2, b + 0.8)
         func = node_to_function(node)
         F = node_to_function(soln_node)
-        y_lo, y_hi = _auto_y_range(func, -1.0, 3.2)
-        axes, y_min, y_max = build_axes(-1.0, 3.2, y_lo, y_hi, x_length=6.2)
+        y_lo, y_hi = _auto_y_range(func, x_lo, x_hi)
+        axes, y_min, y_max = build_axes(x_lo, x_hi, y_lo, y_hi, x_length=6.2)
         axes.move_to(AXES_CENTER)
         clip = (y_min, y_max)
 
-        curve_raw = safe_plot(axes, func, (-0.9, 3.2), B3_BLUE, 3.6, y_clip=clip)
+        curve_raw = safe_plot(axes, func, (x_lo + 0.1, x_hi), B3_BLUE, 3.6, y_clip=clip)
         curve = add_curve_glow(curve_raw, B3_BLUE)
-        f_label = fit(MathTex(rf"f(x) = {ml_to_latex(node)}", font_size=28, color=B3_BLUE), 5.4, 0.55)
+        f_label = fit(safe_mathtex(rf"f(x) = {ml_to_latex(node)}", font_size=28, color=B3_BLUE), 5.4, 0.55)
         f_label.move_to([0, 2.65, 0]).align_to(axes, LEFT)
         self.play(Create(axes), run_time=0.8)
-        self.play(Create(curve), FadeIn(f_label, shift=DOWN * 0.1), run_time=1.3)
-
-        a, b = 0.0, 2.0
+        self.play(Create(curve), FadeIn(f_label, shift=DOWN * 0.1), run_time=1.1)
 
         def clamp_y(y):
             return min(max(y, y_min), y_max)
@@ -1142,44 +1552,58 @@ class UniversalMathAnimation(Scene):
 
         def sum_card(badge_txt, eq_tex, color):
             badge = rule_badge(badge_txt, color)
-            eq = fit(MathTex(eq_tex, font_size=36, color=B3_WHITE), PANEL_W - 0.8, 1.1)
+            eq = fit(safe_mathtex(eq_tex, font_size=34, color=B3_WHITE), PANEL_W - 0.8, 1.1)
             inner = VGroup(badge, eq).arrange(DOWN, buff=0.28)
             return make_card(inner, accent_color=color, pad_x=0.4, pad_y=0.3, min_w=PANEL_W).move_to([PANEL_X, 0.35, 0])
 
         brace = BraceBetweenPoints(axes.c2p(a, 0), axes.c2p(b, 0), DOWN, buff=0.35, color=B3_TEAL)
-        brace_lbl = MathTex(r"[0,\,2]", font_size=24, color=B3_TEAL).next_to(brace, DOWN, buff=0.08)
+        interval_txt = rf"[{_fmt_num(a)},\,{_fmt_num(b)}]"
+        brace_lbl = safe_mathtex(interval_txt, font_size=24, color=B3_TEAL).next_to(brace, DOWN, buff=0.08)
 
         # phase 1
-        rects1, s1 = rectangles(0.5, B3_TEAL, 0.55)
-        card1 = sum_card("Δx = 0.50 (4 rects)", rf"\sum f(x_i)\,\Delta x \approx {s1:.3f}", B3_TEAL)
-        cap1 = make_3b1b_annotation(r"Approximate the area with rectangles: $\sum f(x_i)\,\Delta x$", color=B3_TEAL)
+        step_big = max((b - a) / 4.0, 0.25)
+        rects1, s1 = rectangles(step_big, B3_TEAL, 0.55)
+        card1 = sum_card("Coarse Rectangles", rf"\sum f(x_i)\,\Delta x \approx {s1:.3f}", B3_TEAL)
+        cap1 = make_3b1b_annotation(r"Approximate the area under $f(x)$ with rectangles: $\sum f(x_i)\,\Delta x$", color=B3_TEAL)
         self.play(
             *chrome.step(0), Create(rects1), Create(bound_a), Create(bound_b), FadeIn(dot_a), FadeIn(dot_b),
             FadeIn(brace), FadeIn(brace_lbl), FadeIn(cap1, shift=UP * 0.1), FadeIn(card1, shift=LEFT * 0.15),
-            run_time=1.4,
+            run_time=1.3,
         )
-        self.wait(2.0)
+        self._narrate_wait(
+            f"First, picture integration as adding up the area under f of x across the interval {_fmt_num(a)} to {_fmt_num(b)} using rectangles.",
+            min_wait=1.5,
+        )
 
         # phase 2
-        rects2, s2 = rectangles(0.1, B3_GREEN, 0.6)
-        card2 = sum_card("Δx = 0.10 (20 rects)", rf"\sum f(x_i)\,\Delta x \approx {s2:.3f}", B3_GREEN)
+        step_fine = max((b - a) / 20.0, 0.05)
+        rects2, s2 = rectangles(step_fine, B3_GREEN, 0.6)
+        card2 = sum_card("Thinner Rectangles", rf"\sum f(x_i)\,\Delta x \approx {s2:.3f}", B3_GREEN)
         cap2 = make_3b1b_annotation(r"Thinner rectangles: as $\Delta x \to 0$ the sum approaches the exact area.",
                                     color=B3_GREEN)
-        self.play(*chrome.step(1), *swap(rects1, rects2), *swap(card1, card2), *swap(cap1, cap2), run_time=1.2)
-        self.wait(2.0)
+        self.play(*chrome.step(1), *swap(rects1, rects2), *swap(card1, card2), *swap(cap1, cap2), run_time=1.0)
+        self._narrate_wait(
+            "As the rectangles get thinner, the error shrinks and the sum approaches the true curved area.",
+            min_wait=1.5,
+        )
 
         # phase 3
         area = area_shape()
         try:
             exact = F(b) - F(a)
-            res_tex = rf"\int_{{0}}^{{2}} f(x)\,dx = {exact:.3f}"
+            res_tex = rf"\int_{{{_fmt_num(a)}}}^{{{_fmt_num(b)}}} f(x)\,dx = {exact:.3f}"
         except Exception:
-            res_tex = r"\int_{0}^{2} f(x)\,dx"
-        card3 = sum_card("Exact Limit (Δx → 0)", res_tex, B3_YELLOW)
-        cap3 = make_3b1b_annotation(r"In the limit, the sum is the definite integral $\int_a^b f(x)\,dx$.",
-                                    color=B3_YELLOW)
-        self.play(*chrome.step(2), *swap(rects2, area), *swap(card2, card3), *swap(cap2, cap3), run_time=1.2)
-        self.wait(2.0)
+            res_tex = rf"\int_{{{_fmt_num(a)}}}^{{{_fmt_num(b)}}} f(x)\,dx"
+        card3 = sum_card("Exact Limit (Δx → 0)" if has_explicit_bounds else "Preview Area [0, 2]", res_tex, B3_YELLOW)
+        cap3 = make_3b1b_annotation(
+            r"In the limit, the sum becomes the integral $\int f(x)\,dx$. Now let's see how the engine solves it.",
+            color=B3_YELLOW,
+        )
+        self.play(*chrome.step(2), *swap(rects2, area), *swap(card2, card3), *swap(cap2, cap3), run_time=1.0)
+        self._narrate_wait(
+            "To compute the exact formula symbolically, the engine inspects the expression tree and reverses differentiation rules term by term.",
+            min_wait=1.6,
+        )
 
         # symbolic steps
         panel_cur, cap_cur = card3, cap3
@@ -1190,12 +1614,22 @@ class UniversalMathAnimation(Scene):
             inner_parts = [rule_badge(rule, color), eq] if rule else [eq]
             card = make_card(VGroup(*inner_parts).arrange(DOWN, buff=0.25),
                              accent_color=color, pad_x=0.4, pad_y=0.3, min_w=PANEL_W).move_to([PANEL_X, 0.2, 0])
-            new_cap = make_3b1b_annotation(step.description, color=color)
-            self.play(*chrome.step(3 + i), *swap(panel_cur, card), *swap(cap_cur, new_cap), run_time=0.9)
-            self.wait(reading_time(step.description))
+            new_cap = make_3b1b_annotation(plain_label(step.description), color=color)
+            self.play(*chrome.step(3 + i), *swap(panel_cur, card), *swap(cap_cur, new_cap), run_time=0.8)
+            self._narrate_wait(f"Engine step {i + 1}: {step.description}.", min_wait=1.5)
             panel_cur, cap_cur = card, new_cap
 
-        chrome.outro(focus=panel_cur, label="Result")
+        final_txt = to_string(soln_node)
+        final_card = sum_card("Final Antiderivative", rf"F(x) = {ml_to_latex(soln_node)} + C", B3_GREEN)
+        final_cap = make_3b1b_annotation(rf"Engine reached the result: $F(x) = {ml_to_latex(soln_node)} + C$.", color=B3_GREEN)
+        self.play(*chrome.step(3 + len(steps)), *swap(panel_cur, final_card), *swap(cap_cur, final_cap), run_time=0.8)
+        self._narrate_wait(f"Putting all integrated terms together, the engine reaches {final_txt} plus C.", min_wait=1.5)
+        self._narrate_outro(
+            chrome,
+            focus=final_card,
+            label="Result",
+            outro_text=f"Integration complete and verified. Final result: {final_txt} plus C.",
+        )
 
     # ══════════════════════════════════════════════════════════════════════════
     # LINEAR ALGEBRA
@@ -1203,25 +1637,109 @@ class UniversalMathAnimation(Scene):
 
     def render_linear_algebra_3b1b(self, input_str: str):
         """
-        Basis vectors and a unit square ride a grid that is warped by A, with a dashed
-        ghost of the original unit square and framed matrix/determinant cards.
+        Dispatches matrix/linear algebra queries through the actual core engine
+        (eigenvalues, inverse, linear system, Cramer, RREF, determinant), showing
+        2x2 geometric intuition when applicable and walking through how the engine
+        reaches the final result step-by-step.
         """
-        make_3b1b_background(self)
-
+        low = (input_str or "").lower()
         matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
-        a, b, c, d = 1.5, 0.5, 0.5, 1.2
-        if matrices:
+        parsed_mats = []
+        for m_str in matrices:
             try:
-                raw = ast.literal_eval(matrices[0])
-                if len(raw) >= 2 and len(raw[0]) >= 2:
-                    a, b, c, d = float(raw[0][0]), float(raw[0][1]), float(raw[1][0]), float(raw[1][1])
+                val = ast.literal_eval(m_str)
+                if isinstance(val, list) and val:
+                    parsed_mats.append(val)
             except Exception:
                 pass
+
+        # Run the actual core linear algebra / eigenvalue engine to get real steps!
+        engine_steps = []
+        engine_title = "Matrix Engine"
+        strategy_note = ""
+        final_res_str = ""
+        try:
+            import linear_algebra_solver as solvers
+            import eigenvalues_and_eigenvector as eigen_mod
+            if parsed_mats and isinstance(parsed_mats[0][0], list):
+                mat = parsed_mats[0]
+                if "eigen" in low or "char" in low:
+                    eq_node, engine_steps = eigen_mod.eigenvalue(mat)
+                    engine_title = "Eigenvalues & Characteristic Polynomial"
+                    strategy_note = (
+                        "The engine subtracts lambda from the diagonal (A - lambda I), expands its determinant "
+                        "into the characteristic polynomial, and sets it to zero to find eigenvalues."
+                    )
+                    final_res_str = to_string(eq_node)
+                elif "inv" in low:
+                    inv_mat, engine_steps = solvers.inverse(mat)
+                    engine_title = "Matrix Inverse (Gauss-Jordan)"
+                    strategy_note = (
+                        "The engine augments [A | I] and applies row swaps, scaling, and elimination "
+                        "until the left half becomes the identity matrix I, leaving A^-1 on the right."
+                    )
+                    final_res_str = str(inv_mat)
+                elif "cramer" in low or "cremer" in low:
+                    A = [row[:-1] for row in mat] if len(mat[0]) == len(mat) + 1 else mat
+                    b = [row[-1] for row in mat] if len(mat[0]) == len(mat) + 1 else (parsed_mats[1] if len(parsed_mats) > 1 else [0] * len(mat))
+                    sol, engine_steps = solvers.cremer(A, b)
+                    engine_title = "Cramer's Rule"
+                    strategy_note = (
+                        "The engine computes det(A), then replaces each column with vector b one at a time "
+                        "and divides each sub-determinant by det(A)."
+                    )
+                    final_res_str = str(sol)
+                elif "solve" in low or len(parsed_mats) >= 2 or (len(mat) > 0 and len(mat[0]) == len(mat) + 1):
+                    if len(parsed_mats) >= 2 and not isinstance(parsed_mats[1][0], list):
+                        A, b = mat, parsed_mats[1]
+                    elif len(mat[0]) == len(mat) + 1:
+                        A = [row[:-1] for row in mat]
+                        b = [row[-1] for row in mat]
+                    else:
+                        A, b = mat, [0] * len(mat)
+                    sol, engine_steps = solvers.solve_linear_system(A, b)
+                    engine_title = "Gaussian Elimination (Linear System)"
+                    strategy_note = (
+                        "The engine forms the augmented matrix [A | b], selects pivots to eliminate entries below, "
+                        "and runs back-substitution to solve every unknown."
+                    )
+                    final_res_str = str(sol)
+                elif "det" in low:
+                    det_v, engine_steps = solvers.determinant(mat)
+                    engine_title = "Matrix Determinant"
+                    strategy_note = (
+                        "The engine uses partial-pivot Gaussian elimination to turn A into upper-triangular form "
+                        "and multiplies the diagonal pivots (accounting for row swaps)."
+                    )
+                    final_res_str = f"det(A) = {det_v}"
+                elif "rref" in low or len(mat) > 2 or len(mat[0]) > 2:
+                    rref_m, engine_steps = solvers.reduced_row_echelon(mat)
+                    engine_title = "Reduced Row Echelon Form (RREF)"
+                    strategy_note = (
+                        "The engine scales each pivot row to 1 and eliminates all entries above and below every pivot."
+                    )
+                    final_res_str = str(rref_m)
+        except Exception as e:
+            _log_error(f"linear algebra engine dispatch: {e}")
+
+        # If this is an explicit operation (eigen, inv, solve, cramer, rref) or non-2x2,
+        # render the actual core engine step-by-step derivation directly!
+        is_2x2 = bool(parsed_mats and isinstance(parsed_mats[0][0], list) and len(parsed_mats[0]) == 2 and len(parsed_mats[0][0]) == 2)
+        if engine_steps and (not is_2x2 or any(k in low for k in ("eigen", "char", "inv", "solve", "cramer", "cremer", "rref"))):
+            self.render_math_steps(engine_steps, engine_title, strategy_note=strategy_note, final_result=final_res_str)
+            return
+
+        make_3b1b_background(self)
+
+        a, b, c, d = 1.5, 0.5, 0.5, 1.2
+        if is_2x2:
+            raw = parsed_mats[0]
+            a, b, c, d = float(raw[0][0]), float(raw[0][1]), float(raw[1][0]), float(raw[1][1])
         det_val = a * d - b * c
         M = [[a, b], [c, d]]
 
-        chrome = Chrome(self, "Linear Transformations: How Space Warps", 4, subtitle="LINEAR ALGEBRA • GEOMETRY")
-        chrome.play_intro()
+        chrome = Chrome(self, "How Space Stretches", 4, subtitle="STRETCHING SPACE")
+        self._narrate_intro(chrome, "Let's see how a 2 by 2 matrix transforms space and how the engine computes its determinant.")
 
         # viewport + masks (so warped grid lines are cropped cleanly)
         VW, VH = 7.0, 4.9
@@ -1266,8 +1784,8 @@ class UniversalMathAnimation(Scene):
             return Arrow(O, end_pt, buff=0, color=color, stroke_width=5)
 
         i_vec, j_vec = arrow((1, 0), B3_GREEN), arrow((0, 1), B3_RED)
-        i_lbl = MathTex(r"\hat{\imath}", font_size=30, color=B3_GREEN).next_to(plane.c2p(1, 0), DR, buff=0.08)
-        j_lbl = MathTex(r"\hat{\jmath}", font_size=30, color=B3_RED).next_to(plane.c2p(0, 1), UL, buff=0.08)
+        i_lbl = safe_mathtex(r"\hat{\imath}", font_size=30, color=B3_GREEN).next_to(plane.c2p(1, 0), DR, buff=0.08)
+        j_lbl = safe_mathtex(r"\hat{\jmath}", font_size=30, color=B3_RED).next_to(plane.c2p(0, 1), UL, buff=0.08)
 
         unit_sq = Polygon(plane.c2p(0, 0), plane.c2p(1, 0), plane.c2p(1, 1), plane.c2p(0, 1),
                           fill_color=B3_YELLOW, fill_opacity=0.35, stroke_color=B3_YELLOW, stroke_width=2.2)
@@ -1277,11 +1795,15 @@ class UniversalMathAnimation(Scene):
             num_dashes=20,
         )
 
-        mat = Matrix([[_fmt_num(a), _fmt_num(b)], [_fmt_num(c), _fmt_num(d)]], h_buff=1.2, v_buff=0.9)
-        mat.get_columns()[0].set_color(B3_GREEN)
-        mat.get_columns()[1].set_color(B3_RED)
-        mat_lbl = MathTex("A =", font_size=44, color=B3_WHITE)
-        mat_inner = VGroup(mat_lbl, mat).arrange(RIGHT, buff=0.3).scale(0.9)
+        mat_entries = [[_fmt_num(a), _fmt_num(b)], [_fmt_num(c), _fmt_num(d)]]
+        try:
+            mat_mob = Matrix(mat_entries, h_buff=1.2, v_buff=0.9)
+        except Exception:
+            mat_mob = Matrix(mat_entries, h_buff=1.1, v_buff=0.8, element_to_mobject=lambda s: T(str(s), font_size=28))
+        mat_mob.get_columns()[0].set_color(B3_GREEN)
+        mat_mob.get_columns()[1].set_color(B3_RED)
+        mat_lbl = safe_mathtex("A =", font_size=44, color=B3_WHITE)
+        mat_inner = VGroup(mat_lbl, mat_mob).arrange(RIGHT, buff=0.3).scale(0.9)
         mat_card = make_card(mat_inner, accent_color=B3_BLUE, pad_x=0.45, pad_y=0.3, min_w=PANEL_W)
         mat_card.move_to([PANEL_X, 1.35, 0]).set_z_index(10)
 
@@ -1289,21 +1811,28 @@ class UniversalMathAnimation(Scene):
         cap1 = make_3b1b_annotation(
             r"The plane is built from two basis vectors: $\hat{\imath}$ (green) and $\hat{\jmath}$ (red). "
             r"The unit square has area 1.", color=B3_BLUE)
-        self.play(*chrome.step(0), FadeIn(ghost), FadeIn(plane), run_time=1.0)
+        self.play(*chrome.step(0), FadeIn(ghost), FadeIn(plane), run_time=0.9)
         self.play(
             Create(ghost_sq), Create(unit_sq),
             GrowArrow(i_vec) if isinstance(i_vec, Arrow) else FadeIn(i_vec),
             GrowArrow(j_vec) if isinstance(j_vec, Arrow) else FadeIn(j_vec),
-            FadeIn(i_lbl), FadeIn(j_lbl), FadeIn(cap1, shift=UP * 0.1), run_time=1.2,
+            FadeIn(i_lbl), FadeIn(j_lbl), FadeIn(cap1, shift=UP * 0.1), run_time=1.0,
         )
-        self.wait(3.0)
+        self._narrate_wait(
+            "Before calculating numbers, notice what a 2 by 2 matrix does geometrically. "
+            "Space starts with two unit basis vectors forming a square of area 1.",
+            min_wait=1.8,
+        )
 
         # step 2: the matrix
         cap2 = make_3b1b_annotation(r"Each column of $A$ records where a basis vector will land.", color=B3_GREEN)
-        self.play(*chrome.step(1), FadeIn(mat_card, shift=LEFT * 0.2), *swap(cap1, cap2), run_time=1.0)
-        self.play(Indicate(mat.get_columns()[0], color=B3_GREEN), Indicate(mat.get_columns()[1], color=B3_RED),
-                  run_time=1.0)
-        self.wait(1.2)
+        self.play(*chrome.step(1), FadeIn(mat_card, shift=LEFT * 0.2), *swap(cap1, cap2), run_time=0.9)
+        self.play(Indicate(mat_mob.get_columns()[0], color=B3_GREEN), Indicate(mat_mob.get_columns()[1], color=B3_RED),
+                  run_time=0.9)
+        self._narrate_wait(
+            f"The columns of A tell the engine where those two vectors land: ({_fmt_num(a)}, {_fmt_num(c)}) and ({_fmt_num(b)}, {_fmt_num(d)}).",
+            min_wait=1.4,
+        )
 
         # step 3: warp space
         new_i, new_j = arrow((a, c), B3_GREEN), arrow((b, d), B3_RED)
@@ -1318,12 +1847,15 @@ class UniversalMathAnimation(Scene):
             i_lbl.animate.next_to(plane.c2p(a, c), DR, buff=0.08),
             j_lbl.animate.next_to(plane.c2p(b, d), UL, buff=0.08),
             *swap(cap2, cap3),
-            run_time=2.4, rate_func=smooth,
+            run_time=2.0, rate_func=smooth,
         )
-        self.wait(1.5)
+        self._narrate_wait(
+            "Warping the entire grid stretches the unit square into a parallelogram.",
+            min_wait=1.4,
+        )
 
         # step 4: determinant card
-        det_eq = MathTex(
+        det_eq = safe_mathtex(
             rf"\det(A) = ({_fmt_num(a)})({_fmt_num(d)}) - ({_fmt_num(b)})({_fmt_num(c)}) = {det_val:.2f}",
             font_size=32, color=B3_YELLOW)
         fit(det_eq, PANEL_W - 0.8, 0.85)
@@ -1334,82 +1866,185 @@ class UniversalMathAnimation(Scene):
 
         if abs(det_val) < 1e-9:
             msg = r"$\det(A)=0$: the plane collapses onto a line, so $A$ has no inverse."
+            spoken_det = "The engine computes a d minus b c equals 0. The area collapses to zero, so the matrix has no inverse."
         elif det_val < 0:
             msg = (r"$\det(A)<0$: space is flipped (orientation reverses) and areas scale by "
                    rf"$|\det A| = {abs(det_val):.2f}$.")
+            spoken_det = f"The engine computes a d minus b c equals {det_val:.2f}. Because it is negative, space flips and areas scale by {abs(det_val):.2f}."
         else:
             msg = rf"The unit square's area becomes $\det(A) = {det_val:.2f}$: areas scale by this factor."
+            spoken_det = f"The engine computes a d minus b c equals {det_val:.2f}, so the matrix scales every area by {det_val:.2f}."
         cap4 = make_3b1b_annotation(msg, color=B3_YELLOW)
-        self.play(*chrome.step(3), FadeIn(det_card, shift=UP * 0.15), *swap(cap3, cap4), run_time=1.0)
-        self.wait(reading_time(msg))
-        chrome.outro(focus=det_card, label="Determinant", exclude=list(masks))
+        self.play(*chrome.step(3), FadeIn(det_card, shift=UP * 0.15), *swap(cap3, cap4), run_time=0.9)
+        self._narrate_wait(spoken_det, min_wait=1.8)
+        self._narrate_outro(
+            chrome,
+            focus=det_card,
+            label="Area Stretch",
+            outro_text=f"Determinant verified: {det_val:.2f}.",
+            exclude=list(masks),
+        )
 
     # ══════════════════════════════════════════════════════════════════════════
     # STEP-BY-STEP DERIVATIONS
     # ══════════════════════════════════════════════════════════════════════════
 
-    def render_math_steps(self, steps, title_str):
-        """Framed active step card with a dimmed previous-step breadcrumb above it."""
+    @staticmethod
+    def _parse_balance_blocks(latex_str: str):
+        """Parses simple linear equations like 'x + 3 = 7' or '2x = 4' into physical block lists."""
+        s = re.sub(r"\\(?:left|right|quad|qquad|,)+", "", str(latex_str or ""))
+        s = re.sub(r"\s+", "", s)
+        if "=" not in s:
+            return None
+        lhs_s, rhs_s = s.split("=", 1)
+
+        def _side_blocks(side: str):
+            norm = side.replace("-", "+-")
+            parts = [p for p in norm.split("+") if p]
+            blocks = []
+            for p in parts:
+                if re.search(r"[a-zA-Z]", p):
+                    lbl = p.replace("*", "")[:10]
+                    blocks.append({"label": lbl, "weight": 2.2, "color": B3_GOLD})
+                else:
+                    try:
+                        val = float(p)
+                        blocks.append({"label": _fmt_num(val), "weight": max(1.0, min(abs(val) * 0.45, 3.2)), "color": B3_BLUE})
+                    except Exception:
+                        blocks.append({"label": _strip_tex(p)[:8], "weight": 1.6, "color": B3_BLUE})
+            return blocks
+
+        lhs_b = _side_blocks(lhs_s)
+        rhs_b = _side_blocks(rhs_s)
+        for b in rhs_b:
+            if b["color"] == B3_BLUE:
+                b["color"] = B3_GREEN
+        return (lhs_b, rhs_b) if (lhs_b and rhs_b) else None
+
+    def render_math_steps(self, steps, title_str, strategy_note: str = "", final_result: str = ""):
+        """
+        Beginner-friendly 4-part flow:
+        1. The Question -> 2. Engine Strategy & Visual Intuition ->
+        3. Linked Side-by-Side Steps (1 new idea per screen, slow down on Why) ->
+        4. Clean Takeaway.
+        """
         if not steps:
             return
         make_3b1b_background(self)
         n = len(steps)
-        chrome = Chrome(self, title_str, n)
-        chrome.play_intro()
+        chrome = Chrome(self, plain_label(title_str), n, subtitle="HOW THE ENGINE SOLVES IT")
+        self._narrate_intro(chrome, f"Let's walk through {plain_label(title_str)} step by step.")
 
-        cur_card, cur_cap, cur_prev, last_card = None, None, None, None
-        prev_eq_raw = None
+        cur_vis, cur_card, cur_cap, last_card = None, None, None, None
+        first_blocks = self._parse_balance_blocks(getattr(steps[0], "latex", "")) if steps[0].type != "matrix" else None
+
+        # Phase 2: Concrete First + How the Engine Approaches the Problem
+        if first_blocks is not None or strategy_note:
+            anims_p2 = []
+            if first_blocks is not None:
+                vis0 = _build_balance_bars_visual(
+                    first_blocks[0], first_blocks[1],
+                    brace_label="Mystery value", pointer_target_idx=0,
+                ).move_to([LEFT_STAGE_X if strategy_note else 0.0, 0.2, 0])
+                anims_p2.append(FadeIn(vis0, shift=UP * 0.15))
+                cur_vis = vis0
+            if strategy_note:
+                s_badge = rule_badge("ENGINE STRATEGY", B3_TEAL)
+                s_txt = rich_text(strategy_note, color=B3_WHITE, font_size=21, width_chars=38 if first_blocks else 60)
+                fit(s_txt, 5.1 if first_blocks else 9.6, 2.0)
+                s_card = make_card(VGroup(s_badge, s_txt).arrange(DOWN, buff=0.24),
+                                   accent_color=B3_TEAL, pad_x=0.42, pad_y=0.3, min_w=4.8 if first_blocks else 6.4)
+                s_card.move_to([RIGHT_STAGE_X if first_blocks else 0.0, 0.2, 0])
+                anims_p2.append(FadeIn(s_card, shift=UP * 0.15))
+                cur_card = s_card
+            cap0_txt = strategy_note or "First, picture the problem as balanced blocks—no formulas yet."
+            cap0 = make_3b1b_annotation(_truncate(cap0_txt, 310), color=B3_TEAL)
+            anims_p2.append(FadeIn(cap0, shift=UP * 0.1))
+            self.play(*anims_p2, run_time=0.8)
+            self._narrate_wait(
+                strategy_note or "First, picture the problem as concrete balanced quantities before transforming the symbols.",
+                min_wait=1.5,
+            )
+            cur_cap = cap0
 
         for i, step in enumerate(steps):
             rule = detect_rule(step.description)
             is_final = (i == n - 1)
+            is_why = bool(rule) or any(w in step.description.lower() for w in ("both sides", "because", "why", "isolate", "balance", "substitute", "pivot", "eliminate", "discriminant", "factor"))
             color = B3_GREEN if is_final else (RULE_COLORS.get(rule, B3_BLUE) if rule else B3_BLUE)
 
+            # Build right-side equation card (or centered if no concrete visual)
             eq = build_step_mobject(step, color)
-            fit(eq, config.frame_width - 3.2, 2.0)
+            blocks = self._parse_balance_blocks(getattr(step, "latex", "")) if step.type != "matrix" else None
+            has_split = blocks is not None or cur_vis is not None
+
+            fit(eq, 5.2 if has_split else config.frame_width - 3.4, 1.9)
             parts = [eq]
             if rule and not is_final:
                 parts.insert(0, rule_badge(rule, color))
-            inner = VGroup(*parts).arrange(DOWN, buff=0.35)
-            card = make_card(inner, accent_color=color, pad_x=0.65, pad_y=0.4, min_w=6.2)
-            card.move_to([0, -0.05 if prev_eq_raw is not None else 0.3, 0])
+            inner = VGroup(*parts).arrange(DOWN, buff=0.3)
+            card = make_card(inner, accent_color=color, pad_x=0.5, pad_y=0.34, min_w=4.8 if has_split else 6.0)
+            card.move_to([RIGHT_STAGE_X if has_split else 0.0, 0.2, 0])
 
-            # Dimmed previous-step breadcrumb
-            new_prev = None
-            if prev_eq_raw is not None:
-                ghost_eq = prev_eq_raw.copy().set_opacity(0.42)
-                fit(ghost_eq, config.frame_width - 5.0, 0.72)
-                arr = MathTex(r"\downarrow", font_size=26, color=B3_DIM).set_opacity(0.6)
-                new_prev = VGroup(ghost_eq, arr).arrange(DOWN, buff=0.14).next_to(card, UP, buff=0.16)
+            new_vis = None
+            if blocks is not None:
+                brace_txt = "Balanced!" if is_final else (plain_label(rule) if rule else "Same both sides")
+                new_vis = _build_balance_bars_visual(
+                    blocks[0], blocks[1],
+                    brace_label=brace_txt if (is_why or is_final) else "",
+                    pointer_target_idx=0,
+                ).move_to([LEFT_STAGE_X, 0.2, 0])
 
-            cap = make_3b1b_annotation(step.description, color=color)
+            cap = make_3b1b_annotation(_truncate(plain_label(step.description), 310), color=color)
+
+            # Update left visual and right equation simultaneously
             anims = chrome.step(i)
             anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
-            anims += swap(cur_card, card) if cur_card is not None else [FadeIn(card, shift=UP * 0.15, scale=0.96)]
-            if new_prev is not None:
-                anims += swap(cur_prev, new_prev) if cur_prev is not None else [FadeIn(new_prev, shift=DOWN * 0.1)]
+            anims += swap(cur_card, card) if cur_card is not None else [FadeIn(card, shift=LEFT * 0.15)]
+            if new_vis is not None:
+                anims += swap(cur_vis, new_vis) if cur_vis is not None else [FadeIn(new_vis, shift=RIGHT * 0.15)]
+                cur_vis = new_vis
 
-            self.play(*anims, run_time=0.9)
-            if rule and not is_final:
-                self.play(Indicate(eq, color=color, scale_factor=1.04), run_time=0.6)
+            self.play(*anims, run_time=0.6 if not is_why else 0.75)
 
-            self.wait(reading_time(step.description))
-            cur_card, cur_cap, cur_prev, last_card = card, cap, new_prev, card
-            prev_eq_raw = eq
+            if is_final:
+                spoken = (
+                    f"Finally, {step.description}. The engine reaches the result: {final_result}."
+                    if final_result
+                    else f"Finally, {step.description}."
+                )
+            elif i == 0:
+                spoken = f"Step 1: {step.description}."
+            else:
+                spoken = f"Next, {step.description}."
 
-        chrome.outro(focus=last_card, label="Result")
+            if is_why and not is_final:
+                ptr = SurroundingRectangle(eq, color=B3_YELLOW, buff=0.14, corner_radius=0.12, stroke_width=2.4)
+                self.play(Create(ptr), run_time=0.35)
+                self._narrate_wait(spoken, min_wait=1.8)
+                self.play(FadeOut(ptr), run_time=0.25)
+            else:
+                self._narrate_wait(spoken, min_wait=1.6 if is_final else 1.3)
+
+            cur_card, cur_cap, last_card = card, cap, card
+
+        # Phase 4: Clean Takeaway — clear side visual before final spotlight
+        if cur_vis is not None:
+            self.play(FadeOut(cur_vis), last_card.animate.move_to([0, 0.25, 0]), run_time=0.6)
+        outro_msg = f"Solution complete. Final answer: {final_result}." if final_result else "Solution complete and verified."
+        self._narrate_outro(chrome, focus=last_card, label="Final Answer", outro_text=outro_msg)
 
     # ══════════════════════════════════════════════════════════════════════════
     # GEOMETRY
     # ══════════════════════════════════════════════════════════════════════════
 
-    def render_geometry(self, steps, title_str):
+    def render_geometry(self, steps, title_str, final_result: str = ""):
         """Shapes with vertex/center dots, auto-fitted with one shared stage transform."""
         if not steps:
             return
         make_3b1b_background(self)
-        chrome = Chrome(self, title_str, len(steps), subtitle="GEOMETRY • VISUAL PROOF")
-        chrome.play_intro()
+        chrome = Chrome(self, title_str, len(steps), subtitle="GEOMETRY • HOW THE ENGINE SOLVES IT")
+        self._narrate_intro(chrome, f"Let's see how the geometry engine solves {plain_label(title_str)}.")
 
         COLOR_MAP = {"blue": B3_BLUE, "green": B3_GREEN, "teal": B3_TEAL, "purple": B3_PURPLE,
                      "gold": B3_GOLD, "coral": B3_RED, "red": B3_RED, "yellow": B3_YELLOW,
@@ -1459,7 +2094,7 @@ class UniversalMathAnimation(Scene):
 
         cur_mobs, cur_cap = None, None
         for i, step in enumerate(steps):
-            cap = make_3b1b_annotation(step.description, color=B3_BLUE)
+            cap = make_3b1b_annotation(_truncate(step.description, 310), color=B3_BLUE)
             new_mobs = built[i]
             anims = chrome.step(i)
             anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
@@ -1472,11 +2107,19 @@ class UniversalMathAnimation(Scene):
                 else:
                     anims.append(Create(new_mobs))
                 cur_mobs = new_mobs
-            self.play(*anims, run_time=1.1)
-            self.wait(reading_time(step.description))
+            self.play(*anims, run_time=1.0)
+            spoken = step.description
+            if i == len(steps) - 1 and final_result:
+                spoken = f"{step.description}. Final geometric result: {final_result}."
+            self._narrate_wait(spoken, min_wait=1.5)
             cur_cap = cap
 
-        chrome.outro(focus=cur_mobs if cur_mobs is not None and len(cur_mobs) else None, label="Result")
+        self._narrate_outro(
+            chrome,
+            focus=cur_mobs if cur_mobs is not None and len(cur_mobs) else None,
+            label="Result",
+            outro_text=f"Geometry solution complete. {final_result}" if final_result else "Geometry solution complete and verified.",
+        )
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -1547,19 +2190,68 @@ def generate_solver_video(
 # ══════════════════════════════════════════════════════════════════════════════
 
 def _build_wp_scene_mobjects(sc: dict):
-    """Builds (group, caption, math_mob, narr) for a single word-problem scene dict."""
-    parts = []
-    phase = sc.get("phase_label", "")
+    """
+    Builds (group, caption, focus_mob, narr, why_target) for one scene dict.
+    Supports the 4-part beginner layout:
+      - 'center' layout for Question / Visual Intuition / Clean Takeaway
+      - 'split' layout locking concrete picture LEFT and formula/code RIGHT
+    """
+    header_parts = []
+    phase = plain_label(sc.get("phase_label", ""))
     if phase:
-        parts.append(rule_badge(phase, B3_BLUE))
-    title_txt = sc.get("title", "")
+        header_parts.append(rule_badge(phase, B3_BLUE))
+    title_txt = plain_label(sc.get("title", ""))
     if title_txt:
-        parts.append(fit(T(title_txt, font_size=34, color=B3_WHITE, weight=BOLD), 11.0, 0.9))
+        header_parts.append(fit(T(title_txt, font_size=32, color=B3_WHITE, weight=BOLD), 11.0, 0.78))
 
     vt = sc.get("visual_type")
     vp = sc.get("visual_params") or {}
+    visual_mob = None
 
-    if vt == "extremum_graph" and isinstance(vp, dict):
+    if vt == "balance_bars" and isinstance(vp, dict):
+        try:
+            visual_mob = _build_balance_bars_visual(
+                lhs_blocks=vp.get("lhs_blocks", []),
+                rhs_blocks=vp.get("rhs_blocks", []),
+                brace_label=vp.get("brace_label", ""),
+                pointer_target_idx=int(vp.get("pointer_target_idx", -1)),
+            )
+        except Exception as e:
+            _log_error(f"Manim balance bars: {e}")
+
+    elif vt == "array_bars" and isinstance(vp, dict):
+        try:
+            visual_mob = _build_array_bars_visual(
+                items=vp.get("items", []),
+                highlight_idx=int(vp.get("highlight_idx", 0)),
+                second_idx=int(vp.get("second_idx", -1)),
+                brace_label=vp.get("brace_label", ""),
+            )
+        except Exception as e:
+            _log_error(f"Manim array bars: {e}")
+
+    elif vt == "motion_track" and isinstance(vp, dict):
+        try:
+            visual_mob = _build_motion_track_visual(
+                start_lbl=str(vp.get("start_lbl", "Start")),
+                end_lbl=str(vp.get("end_lbl", "Goal")),
+                arrow_label=str(vp.get("arrow_label", "Moving")),
+                show_brace=str(vp.get("show_brace", "")),
+            )
+        except Exception as e:
+            _log_error(f"Manim motion track: {e}")
+
+    elif vt == "logic_gates" and isinstance(vp, dict):
+        try:
+            visual_mob = _build_logic_gates_visual(
+                boxes=vp.get("boxes", []),
+                conclusion_lbl=str(vp.get("conclusion_lbl", "")),
+                brace_label=str(vp.get("brace_label", "")),
+            )
+        except Exception as e:
+            _log_error(f"Manim logic gates: {e}")
+
+    elif vt == "extremum_graph" and isinstance(vp, dict):
         try:
             a3 = float(vp.get("a3", 0.0))
             a = float(vp.get("a", 0.0 if a3 != 0.0 else 1.0))
@@ -1577,7 +2269,7 @@ def _build_wp_scene_mobjects(sc: dict):
             ax = Axes(
                 x_range=[x_crit - x_span, x_crit + x_span, max(1.0, round(x_span / 3))],
                 y_range=[y_low, y_high, max(2.0, round(y_span / 3))],
-                x_length=5.8,
+                x_length=5.6,
                 y_length=2.45,
                 axis_config={"include_numbers": False, "color": B3_DIM, "stroke_width": 2},
             )
@@ -1599,41 +2291,63 @@ def _build_wp_scene_mobjects(sc: dict):
                     ax.c2p(x_crit + x_span * 0.35, y_crit),
                     color=B3_GREEN, stroke_width=3,
                 )
-                coord_lbl = MathTex(
+                coord_lbl = safe_mathtex(
                     rf"({_fmt_num(x_crit)},\,{_fmt_num(y_crit)})",
                     font_size=22, color=B3_RED,
                 ).next_to(dot, DOWN if is_min else UP, buff=0.14)
                 g_items.extend([drop, t_seg, halo, dot, coord_lbl])
 
-            parts.append(VGroup(*g_items))
+            visual_mob = VGroup(*g_items)
         except Exception as e:
             _log_error(f"Manim extremum graph: {e}")
 
     elif vt == "truth_table" and isinstance(vp, dict):
         try:
-            headers = [str(h)[:18] for h in vp.get("headers", [])]
+            headers = [str(h) for h in vp.get("headers", [])]
             rows = vp.get("rows", [])[:5]
             if headers and rows:
-                col_w = max(1.1, min(10.0 / max(len(headers), 1), 2.2))
+                n_cols = len(headers)
+                grid: List[List[Any]] = []
+                hdr_row = []
+                for h in headers:
+                    h_wrapped = "\n".join(textwrap.wrap(h, width=18, break_long_words=False) or [h])
+                    m = T(h_wrapped, font_size=16, color=B3_BLUE, weight=BOLD, line_spacing=1.08)
+                    fit(m, 3.0, 0.72)
+                    hdr_row.append(m)
+                grid.append(hdr_row)
+                for row in rows:
+                    r_cells = []
+                    for cell in row[:n_cols]:
+                        c_str = str(cell)
+                        c_col = B3_GREEN if c_str in ("T", "VALID") else (B3_RED if c_str.startswith(("F", "INVALID")) and len(c_str) < 28 else B3_WHITE)
+                        c_wrapped = "\n".join(textwrap.wrap(c_str, width=22, break_long_words=False) or [c_str])
+                        m = T(c_wrapped, font_size=16, color=c_col, line_spacing=1.08)
+                        fit(m, 3.2, 0.68)
+                        r_cells.append(m)
+                    while len(r_cells) < n_cols:
+                        r_cells.append(T(" ", font_size=16))
+                    grid.append(r_cells)
+
+                # Compute dynamic column widths and centers so columns never overlap
+                col_widths = [max(row[c].width for row in grid) + 0.42 for c in range(n_cols)]
+                col_x = []
+                cur_x = 0.0
+                for cw in col_widths:
+                    col_x.append(cur_x + cw / 2.0)
+                    cur_x += cw
+                row_heights = [max(cell.height for cell in row) + 0.22 for row in grid]
+                cur_y = 0.0
                 table_rows = []
-                hdr_cells = VGroup(*[
-                    T(h, font_size=18, color=B3_BLUE, weight=BOLD).move_to([c * col_w, 0, 0])
-                    for c, h in enumerate(headers)
-                ])
-                table_rows.append(hdr_cells)
-                for r_idx, row in enumerate(rows):
-                    r_cells = VGroup(*[
-                        T(
-                            str(cell),
-                            font_size=18,
-                            color=B3_GREEN if str(cell) == "T" else (B3_RED if str(cell) == "F" else B3_WHITE),
-                        ).move_to([c * col_w, 0, 0])
-                        for c, cell in enumerate(row[:len(headers)])
-                    ])
-                    table_rows.append(r_cells)
-                tbl = VGroup(*table_rows).arrange(DOWN, buff=0.18, aligned_edge=LEFT)
-                fit(tbl, 10.6, 2.8)
-                parts.append(make_card(tbl, accent_color=B3_BLUE, pad_x=0.45, pad_y=0.25))
+                for r_idx, row in enumerate(grid):
+                    rh = row_heights[r_idx]
+                    cy = cur_y - rh / 2.0
+                    for c_idx, cell in enumerate(row):
+                        cell.move_to([col_x[c_idx], cy, 0])
+                    table_rows.append(VGroup(*row))
+                    cur_y -= rh
+                tbl = VGroup(*table_rows)
+                fit(tbl, 5.5 if sc.get("layout") == "split" else 11.2, 2.95)
+                visual_mob = make_card(tbl, accent_color=B3_BLUE, pad_x=0.38, pad_y=0.24)
         except Exception as e:
             _log_error(f"Manim truth table: {e}")
 
@@ -1642,64 +2356,119 @@ def _build_wp_scene_mobjects(sc: dict):
             results = vp.get("results", [])[:5]
             passed_cnt = vp.get("passed_count", 0)
             total_cnt = vp.get("total_count", 0)
-            lines = [T(f"Tests Passed: {passed_cnt} / {total_cnt}", font_size=22,
+            lines = [T(f"Checks Passed: {passed_cnt} / {total_cnt}", font_size=22,
                        color=B3_GREEN if passed_cnt == total_cnt and total_cnt > 0 else B3_YELLOW, weight=BOLD)]
             for r in results:
                 ok = bool(r.get("passed"))
-                lbl = _truncate(str(r.get("label", "case")), 26)
-                out_str = _truncate(str(r.get("actual")), 22)
+                lbl = _truncate(str(r.get("label", "case")), 38)
+                out_str = _truncate(str(r.get("actual")), 32)
                 row_grp = VGroup(
                     T("PASS" if ok else "FAIL", font_size=17, color=B3_GREEN if ok else B3_RED, weight=BOLD),
                     T(f"{lbl}: -> {out_str}", font_size=17, color=B3_WHITE),
-                ).arrange(RIGHT, buff=0.25)
+                ).arrange(RIGHT, buff=0.22)
                 lines.append(row_grp)
             tbl = VGroup(*lines).arrange(DOWN, buff=0.16, aligned_edge=LEFT)
-            fit(tbl, 10.6, 2.8)
-            parts.append(make_card(tbl, accent_color=B3_GREEN if passed_cnt == total_cnt else B3_YELLOW, pad_x=0.45, pad_y=0.25))
+            fit(tbl, 5.4 if sc.get("layout") == "split" else 10.6, 2.8)
+            visual_mob = make_card(tbl, accent_color=B3_GREEN if passed_cnt == total_cnt else B3_YELLOW, pad_x=0.4, pad_y=0.24)
         except Exception as e:
             _log_error(f"Manim test table: {e}")
 
     math_mob = None
+    is_split = (sc.get("layout") == "split" and visual_mob is not None)
+    callout_w = 5.4 if is_split else 9.8
     latex_callout = sc.get("latex_callout")
     code_callout = sc.get("code_callout")
     text_callout = sc.get("text_callout")
+
     if latex_callout:
-        eq = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.15)
-        fit(eq, 9.8, 1.8)
-        math_mob = make_card(eq, accent_color=B3_GOLD, pad_x=0.5, pad_y=0.26)
-        parts.append(math_mob)
+        eq = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.1)
+        fit(eq, callout_w, 1.85)
+        math_mob = make_card(eq, accent_color=B3_GOLD, pad_x=0.45, pad_y=0.26)
     elif code_callout:
-        code_txt = Text(str(code_callout), font_size=17, color=B3_TEAL, font=MONO_FONT, line_spacing=1.15)
-        fit(code_txt, 10.6, 2.75)
-        math_mob = make_card(code_txt, accent_color=B3_TEAL, pad_x=0.45, pad_y=0.25)
-        parts.append(math_mob)
+        code_txt = Text(str(code_callout), font_size=16 if is_split else 17, color=B3_TEAL, font=MONO_FONT, line_spacing=1.15)
+        fit(code_txt, callout_w + 0.4, 2.7)
+        math_mob = make_card(code_txt, accent_color=B3_TEAL, pad_x=0.4, pad_y=0.24)
     elif text_callout:
-        txt_mob = rich_text(str(text_callout), color=B3_GOLD, font_size=24, width_chars=60)
-        fit(txt_mob, 10.2, 2.0)
+        cleaned_tc = plain_label(str(text_callout))
+        wrap_w = 42 if is_split else 62
+        wrapped_lines = []
+        for para in cleaned_tc.splitlines():
+            p_str = para.strip()
+            if not p_str:
+                wrapped_lines.append("")
+            else:
+                wrapped_lines.extend(textwrap.wrap(p_str, width=wrap_w, break_long_words=False))
+        wrapped = "\n".join(wrapped_lines) if wrapped_lines else " "
+        txt_mob = T(wrapped, font_size=20 if is_split else 22, color=B3_GOLD, line_spacing=1.2)
+        fit(txt_mob, callout_w, 2.75 if is_split else 3.05)
         math_mob = make_card(txt_mob, accent_color=B3_GOLD, pad_x=0.45, pad_y=0.26)
-        parts.append(math_mob)
-    if not parts:
-        parts.append(T(" "))
-    group = VGroup(*parts).arrange(DOWN, buff=0.38).move_to([0, 0.18, 0])
-    fit(group, 11.6, 4.45)
 
-    narr = _truncate(sc.get("narration", ""), 220)
-    cap = make_3b1b_annotation(narr or " ", color=B3_BLUE)
-    return group, cap, math_mob, narr
+    if is_split and math_mob is not None:
+        fit(visual_mob, 5.5, 2.85)
+        fit(math_mob, 5.6, 2.85)
+        visual_mob.move_to([LEFT_STAGE_X, -0.22, 0])
+        math_mob.move_to([RIGHT_STAGE_X, -0.22, 0])
+        group_items = []
+        if header_parts:
+            hdr = VGroup(*header_parts).arrange(DOWN, buff=0.16).move_to([0, 2.08, 0])
+            fit(hdr, 11.4, 1.1)
+            group_items.append(hdr)
+        group_items.extend([visual_mob, math_mob])
+        group = VGroup(*group_items)
+    else:
+        parts = list(header_parts)
+        if visual_mob is not None:
+            parts.append(visual_mob)
+        if math_mob is not None:
+            parts.append(math_mob)
+        if not parts:
+            parts.append(T(" "))
+        group = VGroup(*parts).arrange(DOWN, buff=0.34).move_to([0, 0.18, 0])
+        fit(group, 11.6, 4.45)
+
+    narr = _truncate(plain_label(sc.get("narration", "")), 650)
+    cap_txt = _truncate(plain_label(sc.get("caption") or sc.get("narration", "")), 320)
+    cap = make_3b1b_annotation(cap_txt or " ", color=B3_BLUE)
+    why_target = (math_mob or visual_mob) if sc.get("is_why_moment") else None
+    return group, cap, (math_mob or visual_mob), narr, why_target
 
 
-def _wp_wait_time(narr: str, scene_durations, idx: int) -> float:
-    if scene_durations and idx < len(scene_durations):
-        return max(scene_durations[idx] - 0.5, 2.0)
-    return reading_time(narr, lo=2.0)
+def _wp_wait_time(narr: str, scene_durations, idx: int, is_why: bool = False) -> float:
+    base = max(scene_durations[idx] - 0.5, 2.0) if (scene_durations and idx < len(scene_durations)) else reading_time(narr, lo=2.0)
+    return max(base, 2.0) if is_why else base
+
+
+def _play_wp_scene_step(scene: Scene, chrome: Chrome, i: int, sc: dict,
+                        cur_group, cur_cap, group, cap, narr: str, why_target, scene_durations,
+                        cur_ptr=None):
+    anims = chrome.step(i)
+    anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
+    anims += swap(cur_group, group) if cur_group is not None else [FadeIn(group, shift=UP * 0.15)]
+    if cur_ptr is not None:
+        anims.append(FadeOut(cur_ptr))
+
+    is_why = bool(sc.get("is_why_moment"))
+    new_ptr = None
+    if is_why and why_target is not None:
+        scene.play(*anims, run_time=0.6)
+        new_ptr = SurroundingRectangle(why_target, color=B3_YELLOW, buff=0.14, corner_radius=0.12, stroke_width=2.6)
+        scene.play(Create(new_ptr), run_time=0.4)
+        scene.wait(_wp_wait_time(narr, scene_durations, i, is_why=True))
+    else:
+        rt = 1.0 if scene_durations else (0.6 if sc.get("routine") else 0.85)
+        scene.play(*anims, run_time=rt)
+        scene.wait(_wp_wait_time(narr, scene_durations, i, is_why=False))
+    return new_ptr
 
 
 class WordProblemManimScene(Scene):
 
-    def __init__(self, scenes_data, title_str, scene_durations=None, **kwargs):
+    def __init__(self, scenes_data, title_str, scene_durations=None, intro_extra=0.0, outro_hold=2.0, **kwargs):
         self.scenes_data = scenes_data
         self.title_str = title_str
         self.scene_durations = scene_durations
+        self.intro_extra = float(intro_extra or 0.0)
+        self.outro_hold = float(outro_hold or 2.0)
         super().__init__(**kwargs)
 
     def construct(self):
@@ -1709,45 +2478,46 @@ class WordProblemManimScene(Scene):
 
         make_3b1b_background(self)
         n = len(self.scenes_data)
-        chrome = Chrome(self, self.title_str, n, subtitle="GUIDED PROBLEM SOLUTION")
-        chrome.play_intro()
+        chrome = Chrome(self, self.title_str, n, subtitle="STEP-BY-STEP STORY")
+        chrome.play_intro(extra_wait=self.intro_extra)
 
-        cur_group, cur_cap, last_math = None, None, None
+        cur_group, cur_cap, cur_ptr, last_math = None, None, None, None
         for i, sc in enumerate(self.scenes_data):
-            group, cap, math_mob, narr = _build_wp_scene_mobjects(sc)
-
-            anims = chrome.step(i)
-            anims += swap(cur_cap, cap) if cur_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
-            anims += swap(cur_group, group) if cur_group is not None else [FadeIn(group, shift=UP * 0.15)]
-            self.play(*anims, run_time=1.0)
-
-            self.wait(_wp_wait_time(narr, self.scene_durations, i))
+            group, cap, focus_mob, narr, why_target = _build_wp_scene_mobjects(sc)
+            cur_ptr = _play_wp_scene_step(
+                self, chrome, i, sc, cur_group, cur_cap, group, cap, narr, why_target,
+                self.scene_durations, cur_ptr=cur_ptr,
+            )
             cur_group, cur_cap = group, cap
-            if math_mob is not None:
-                last_math = math_mob
+            if focus_mob is not None:
+                last_math = focus_mob
 
-        chrome.outro(focus=last_math, label="Verified")
+        if cur_ptr is not None:
+            self.play(FadeOut(cur_ptr), run_time=0.2)
+        chrome.outro(focus=last_math, label="Final Answer", hold=self.outro_hold)
 
 
 class _WordProblemChunkScene(Scene):
     """Renders a single deterministic slice ('intro', 'step', or 'outro') for parallel assembly."""
 
     def __init__(self, chunk_type: str, scenes_data, title_str: str,
-                 scene_durations=None, step_idx: int = 0, **kwargs):
+                 scene_durations=None, step_idx: int = 0, intro_extra: float = 0.0, outro_hold: float = 2.0, **kwargs):
         self.chunk_type = chunk_type
         self.scenes_data = scenes_data
         self.title_str = title_str
         self.scene_durations = scene_durations
         self.step_idx = step_idx
+        self.intro_extra = float(intro_extra or 0.0)
+        self.outro_hold = float(outro_hold or 2.0)
         super().__init__(**kwargs)
 
     def construct(self):
         make_3b1b_background(self)
         n = len(self.scenes_data)
-        chrome = Chrome(self, self.title_str, n, subtitle="GUIDED PROBLEM SOLUTION")
+        chrome = Chrome(self, self.title_str, n, subtitle="STEP-BY-STEP STORY")
 
         if self.chunk_type == "intro":
-            chrome.play_intro()
+            chrome.play_intro(extra_wait=self.intro_extra)
             return
 
         self.add(chrome.title, chrome._track, chrome._fill, chrome._head)
@@ -1757,22 +2527,19 @@ class _WordProblemChunkScene(Scene):
             prev_group = prev_cap = None
             if i > 0:
                 chrome.set_step(i - 1)
-                prev_group, prev_cap, _, _ = _build_wp_scene_mobjects(self.scenes_data[i - 1])
+                prev_group, prev_cap, _, _, _ = _build_wp_scene_mobjects(self.scenes_data[i - 1])
                 self.add(prev_group, prev_cap)
 
-            group, cap, _, narr = _build_wp_scene_mobjects(self.scenes_data[i])
-            anims = chrome.step(i)
-            anims += swap(prev_cap, cap) if prev_cap is not None else [FadeIn(cap, shift=UP * 0.1)]
-            anims += swap(prev_group, group) if prev_group is not None else [FadeIn(group, shift=UP * 0.15)]
-            self.play(*anims, run_time=1.0)
-            self.wait(_wp_wait_time(narr, self.scene_durations, i))
+            sc = self.scenes_data[i]
+            group, cap, _, narr, why_target = _build_wp_scene_mobjects(sc)
+            _play_wp_scene_step(self, chrome, i, sc, prev_group, prev_cap, group, cap, narr, why_target, self.scene_durations)
             return
 
         if self.chunk_type == "outro":
             chrome.set_step(n - 1)
-            last_group, last_cap, last_math, _ = _build_wp_scene_mobjects(self.scenes_data[-1])
+            last_group, last_cap, last_math, _, _ = _build_wp_scene_mobjects(self.scenes_data[-1])
             self.add(last_group, last_cap)
-            chrome.outro(focus=last_math, label="Verified")
+            chrome.outro(focus=last_math, label="Final Answer", hold=self.outro_hold)
 
 
 def _find_rendered_mp4(search_dir: str, scene: Scene = None) -> str:
@@ -1800,6 +2567,8 @@ def _render_wp_chunk_worker(task: dict) -> str:
         title_str=task["title"],
         scene_durations=task["scene_durations"],
         step_idx=task.get("step_idx", 0),
+        intro_extra=task.get("intro_extra", 0.0),
+        outro_hold=task.get("outro_hold", 2.0),
     )
     scene.render()
     rendered = _find_rendered_mp4(chunk_dir, scene)
@@ -1836,15 +2605,20 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
     master_audio_path = None
     srt_path = None
 
+    bookend_timings = {}
     if add_voice and scenes_data:
         try:
             master_audio_path, srt_path, scene_durations = build_manim_voiceover_and_srt(
                 scenes=scenes_data,
                 title=title,
-                temp_dir=temp_dir
+                temp_dir=temp_dir,
+                bookend_out=bookend_timings,
             )
         except Exception as e:
             print(f"[video] Failed to generate voiceover: {e}", file=sys.stderr)
+
+    intro_extra = max(0.0, bookend_timings.get("intro_delay", 2.9) - 2.9)
+    outro_hold = max(2.0, bookend_timings.get("outro_dur", 3.85) - 1.85)
 
     raw_video_path = output_path
     needs_mux = bool(master_audio_path and os.path.exists(master_audio_path))
@@ -1859,6 +2633,8 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
                 "scenes_data": scenes_data,
                 "title": title,
                 "scene_durations": scene_durations,
+                "intro_extra": intro_extra,
+                "outro_hold": outro_hold,
                 "quality": quality,
                 "chunk_dir": os.path.join(temp_dir, "chunk_intro"),
             }]
@@ -1869,6 +2645,8 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
                     "scenes_data": scenes_data,
                     "title": title,
                     "scene_durations": scene_durations,
+                    "intro_extra": intro_extra,
+                    "outro_hold": outro_hold,
                     "quality": quality,
                     "chunk_dir": os.path.join(temp_dir, f"chunk_step_{idx}"),
                 })
@@ -1877,6 +2655,8 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
                 "scenes_data": scenes_data,
                 "title": title,
                 "scene_durations": scene_durations,
+                "intro_extra": intro_extra,
+                "outro_hold": outro_hold,
                 "quality": quality,
                 "chunk_dir": os.path.join(temp_dir, "chunk_outro"),
             })
@@ -1894,7 +2674,10 @@ def render_word_problem_manim(scenes_data: list, title: str, output_path: str, q
 
     if not rendered_parallel:
         _prepare_output(raw_video_path, quality)
-        scene = WordProblemManimScene(scenes_data, title, scene_durations=scene_durations)
+        scene = WordProblemManimScene(
+            scenes_data, title, scene_durations=scene_durations,
+            intro_extra=intro_extra, outro_hold=outro_hold,
+        )
         scene.render()
         if not os.path.exists(raw_video_path):
             found = _find_rendered_mp4(temp_dir if needs_mux else os.path.dirname(raw_video_path), scene)

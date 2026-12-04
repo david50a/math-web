@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, ShieldCheck, ShieldAlert, Lock, Activity, Server, FileCode, RefreshCw, CheckCircle2, AlertTriangle, KeyRound } from "lucide-react";
+import { X, ShieldCheck, ShieldAlert, Lock, Activity, Server, FileCode, RefreshCw, CheckCircle2, AlertTriangle, KeyRound, Fingerprint, Laptop } from "lucide-react";
 
 interface AuditEvent {
   timestamp: number;
@@ -19,6 +19,57 @@ interface TelemetryData {
   monitored_keys: number;
   media_whitelist: string[];
   headers_enforced: string[];
+  tls_fingerprint?: {
+    active: boolean;
+    current_client?: {
+      fingerprint: string;
+      source: string;
+      tls_version: string;
+      cipher_suite: string;
+      http_version: string;
+    };
+    unique_fingerprints: number;
+    mismatch_alerts: number;
+    recent_fingerprints: Array<{
+      fingerprint: string;
+      source: string;
+      tls_version: string;
+      cipher_suite: string;
+      hit_count: number;
+      last_seen_iso: string;
+    }>;
+  };
+  password_security?: {
+    total_attempts: number;
+    failed_attempts: number;
+    successful_attempts: number;
+    failure_rate_pct: number;
+    window_total_attempts: number;
+    window_failed_attempts: number;
+    window_failure_rate_pct: number;
+    alert_threshold_pct: number;
+    high_risk_sources: Array<{
+      client_ip: string;
+      attempts: number;
+      failures: number;
+      failure_rate_pct: number;
+    }>;
+  };
+  known_devices?: {
+    total_devices: number;
+    trusted_devices: number;
+    untrusted_devices: number;
+    recent_devices: Array<{
+      id: string;
+      device_name: string;
+      device_fingerprint: string;
+      tls_fingerprint: string;
+      ip_address: string;
+      is_trusted: boolean;
+      login_count: number;
+      last_seen_at: string | null;
+    }>;
+  };
   recent_audit_events: AuditEvent[];
 }
 
@@ -131,29 +182,87 @@ export default function CyberShieldModal({ isOpen, onClose }: CyberShieldModalPr
             </div>
 
             <div className="bg-[#11241b] border border-amber-900/30 rounded-xl p-3.5 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-amber-200/60 tracking-wider">Lockouts</span>
+              <span className="text-[10px] uppercase font-bold text-amber-200/60 tracking-wider">PW Failure Rate</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-2xl font-bold font-mono text-emerald-400">{data?.active_lockouts ?? 0}</span>
-                <span className="text-xs text-amber-200/40">active</span>
+                <span className={`text-2xl font-bold font-mono ${
+                  (data?.password_security?.window_failure_rate_pct ?? 0) >= 70
+                    ? "text-red-400"
+                    : (data?.password_security?.window_failure_rate_pct ?? 0) >= 35
+                    ? "text-amber-400"
+                    : "text-emerald-400"
+                }`}>
+                  {data?.password_security?.window_failure_rate_pct ?? 0}%
+                </span>
               </div>
-              <span className="text-[10px] text-amber-200/60 mt-1">5 failed max / 10m</span>
+              <span className="text-[10px] text-amber-200/60 mt-1">
+                {data?.password_security?.failed_attempts ?? 0}/{data?.password_security?.total_attempts ?? 0} failed • {data?.active_lockouts ?? 0} locked
+              </span>
             </div>
 
             <div className="bg-[#11241b] border border-amber-900/30 rounded-xl p-3.5 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-amber-200/60 tracking-wider">Monitored Keys</span>
+              <span className="text-[10px] uppercase font-bold text-amber-200/60 tracking-wider">TLS Profiles</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-2xl font-bold font-mono text-amber-100">{data?.monitored_keys ?? 0}</span>
-                <span className="text-xs text-amber-200/40">IPs/endpoints</span>
+                <span className="text-2xl font-bold font-mono text-amber-100">{data?.tls_fingerprint?.unique_fingerprints ?? 0}</span>
+                <span className="text-xs text-amber-200/40">unique</span>
               </div>
-              <span className="text-[10px] text-emerald-400/80 mt-1">Sliding-window</span>
+              <span className="text-[10px] text-emerald-400/80 mt-1 truncate font-mono" title={data?.tls_fingerprint?.current_client?.fingerprint}>
+                {data?.tls_fingerprint?.current_client?.fingerprint || "Listening"}
+              </span>
             </div>
 
             <div className="bg-[#11241b] border border-amber-900/30 rounded-xl p-3.5 flex flex-col justify-between">
-              <span className="text-[10px] uppercase font-bold text-amber-200/60 tracking-wider">Anti-Timing</span>
+              <span className="text-[10px] uppercase font-bold text-amber-200/60 tracking-wider">Known Devices</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-lg font-bold font-mono text-emerald-400">Active</span>
+                <span className="text-2xl font-bold font-mono text-emerald-400">{data?.known_devices?.trusted_devices ?? 0}</span>
+                <span className="text-xs text-amber-200/40">/ {data?.known_devices?.total_devices ?? 0}</span>
               </div>
-              <span className="text-[10px] text-amber-200/60 mt-1">Constant-time digest</span>
+              <span className="text-[10px] text-amber-200/60 mt-1">Trusted endpoints</span>
+            </div>
+          </div>
+
+          {/* TLS Fingerprint & Password Failure Rate & Known Devices Detail Panels */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="bg-[#0f1f17] border border-emerald-900/30 rounded-xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-100 flex items-center gap-1.5">
+                  <Fingerprint className="w-4 h-4 text-emerald-400" />
+                  TLS Fingerprint Telemetry
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  {data?.tls_fingerprint?.current_client?.source || "active"}
+                </span>
+              </div>
+              <div className="font-mono text-[11px] text-emerald-300 bg-black/30 rounded px-2 py-1 truncate">
+                {data?.tls_fingerprint?.current_client?.fingerprint || "tlsvp_pending"}
+              </div>
+              <div className="flex items-center justify-between text-[11px] text-amber-200/60">
+                <span>Proto: {data?.tls_fingerprint?.current_client?.tls_version || "https"}</span>
+                <span>Drift Alerts: {data?.tls_fingerprint?.mismatch_alerts ?? 0}</span>
+              </div>
+            </div>
+
+            <div className="bg-[#0f1f17] border border-emerald-900/30 rounded-xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-bold text-amber-100 flex items-center gap-1.5">
+                  <Laptop className="w-4 h-4 text-amber-400" />
+                  Recent Known Devices
+                </span>
+                <span className="text-[10px] font-mono text-amber-200/50">
+                  {data?.known_devices?.total_devices ?? 0} registered
+                </span>
+              </div>
+              {data?.known_devices?.recent_devices && data.known_devices.recent_devices.length > 0 ? (
+                <div className="space-y-1 max-h-20 overflow-y-auto pr-1">
+                  {data.known_devices.recent_devices.slice(0, 3).map((dev) => (
+                    <div key={dev.id} className="flex items-center justify-between text-[11px] bg-black/25 rounded px-2 py-1 gap-2">
+                      <span className="text-amber-100 truncate">{dev.device_name}</span>
+                      <span className="font-mono text-[10px] text-emerald-300/80 shrink-0">{dev.tls_fingerprint || dev.ip_address}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[11px] text-amber-200/40 italic">No signed-in devices recorded yet.</p>
+              )}
             </div>
           </div>
 
