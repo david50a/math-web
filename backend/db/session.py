@@ -3,9 +3,11 @@ import logging
 from contextlib import contextmanager
 from typing import Generator
 import dotenv
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import OperationalError
+
+from .base import Base
 
 logger = logging.getLogger("math_web.db")
 
@@ -28,8 +30,6 @@ elif raw_db_url.startswith("sqlite:///") and not os.path.isabs(raw_db_url.replac
     raw_db_url = f"sqlite:///{os.path.join(BASE_DIR, rel_path)}"
 
 DATABASE_URL = raw_db_url
-
-Base = declarative_base()
 
 def create_db_engine(url: str):
     if url.startswith("sqlite"):
@@ -64,13 +64,11 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, expire_on_commit=
 
 def init_db():
     """Create all registered database tables and apply backward-compatible schema updates."""
-    from . import models  # Ensure all model declarations are registered
     Base.metadata.create_all(bind=engine)
 
     # Auto-migration for existing tables (e.g. legacy SQLite math_web.db)
     with engine.connect() as conn:
         try:
-            from sqlalchemy import inspect, text
             inspector = inspect(engine)
             if "users" in inspector.get_table_names():
                 existing_cols = {c["name"] for c in inspector.get_columns("users")}

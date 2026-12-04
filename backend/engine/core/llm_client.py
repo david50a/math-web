@@ -3,12 +3,17 @@ import os
 import re
 from typing import Any, Dict, Optional
 
+import dotenv
+import httpx
+from openai import OpenAI
+
 try:
-    import dotenv
-    _BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    dotenv.load_dotenv(os.path.join(_BACKEND_DIR, ".env"))
-except Exception:
-    pass
+    from google import genai
+except ImportError:
+    genai = None
+
+_BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+dotenv.load_dotenv(os.path.join(_BACKEND_DIR, ".env"))
 
 
 def strip_json_fences(raw: str) -> str:
@@ -39,7 +44,6 @@ def call_llm_json(
     nvidia_key = os.environ.get("NVIDIA_API_KEY") or os.environ.get("OPENAI_API_KEY")
     if nvidia_key:
         try:
-            from openai import OpenAI
             base_url = os.environ.get("NVIDIA_BASE_URL") or os.environ.get("OPENAI_BASE_URL") or "https://integrate.api.nvidia.com/v1"
             model = os.environ.get("NVIDIA_MODEL") or os.environ.get("AXIOM_LLM_MODEL") or "nvidia/nemotron-3.5-lightning-30b-a3b"
             client = OpenAI(base_url=base_url, api_key=nvidia_key, timeout=timeout, max_retries=0)
@@ -61,9 +65,8 @@ def call_llm_json(
             print(f"[core.llm_client] OpenAI/NVIDIA error: {exc}")
 
     gemini_key = os.environ.get("GEMINI_API_KEY")
-    if gemini_key:
+    if gemini_key and genai is not None:
         try:
-            from google import genai
             client = genai.Client(api_key=gemini_key)
             resp = client.models.generate_content(
                 model="gemini-2.5-flash",
@@ -76,7 +79,6 @@ def call_llm_json(
 
     if os.environ.get("OLLAMA_ENABLED") == "true":
         try:
-            import httpx
             ollama_model = os.environ.get("OLLAMA_MODEL", "llama3")
             r = httpx.post(
                 "http://localhost:11434/api/chat",

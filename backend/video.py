@@ -8,8 +8,21 @@ Public API (unchanged): UniversalMathAnimation, MathStepsScene,
 GeometrySolverScene, WordProblemManimScene, generate_solver_video,
 render_word_problem_manim.
 """
-import sys
+import ast
+import concurrent.futures
+import json
+import math
+import multiprocessing
 import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import traceback
+from typing import List
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ENGINE_DIR = os.path.join(BASE_DIR, "engine")
 if BASE_DIR not in sys.path:
@@ -18,17 +31,27 @@ if ENGINE_DIR not in sys.path:
     sys.path.append(ENGINE_DIR)
 
 from manim import *
-import re
-import math
-import ast
-import subprocess
-import tempfile
-import shutil
-import traceback
-from math_models import MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln, to_latex as ml_to_latex, to_string
-from typing import List
-import textwrap
 import numpy as np
+from PIL import Image
+
+try:
+    import manimpango
+except ImportError:
+    manimpango = None
+
+import algebra
+import derivative
+import eigenvalues_and_eigenvector as eigen_mod
+import geometry
+import integral
+import linear_algebra_solver as solvers
+import stats_engine
+import trigonometry
+from math_models import (
+    MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln,
+    parse_expr, to_latex as ml_to_latex, to_string,
+)
+from voice import build_manim_voiceover_and_srt, mux_video_and_audio, synthesize_cached_clip
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -127,8 +150,7 @@ AXES_CENTER = np.array([-3.35, -0.05, 0.0])
 def _pick_font() -> str:
     """Use a clean sans-serif if one is installed; otherwise Manim's default."""
     try:
-        import manimpango
-        available = set(manimpango.list_fonts())
+        available = set(manimpango.list_fonts()) if manimpango is not None else set()
     except Exception:
         return ""
     for name in ("Inter", "SF Pro Display", "Segoe UI", "Helvetica Neue",
@@ -141,8 +163,7 @@ def _pick_font() -> str:
 def _pick_mono_font() -> str:
     """Use a clean monospace font if installed; otherwise fall back to FONT."""
     try:
-        import manimpango
-        available = set(manimpango.list_fonts())
+        available = set(manimpango.list_fonts()) if manimpango is not None else set()
     except Exception:
         return ""
     for name in ("Consolas", "Fira Code", "JetBrains Mono", "DejaVu Sans Mono", "Courier New"):
@@ -383,7 +404,6 @@ def _get_cached_background_path(w: int, h: int, fw: float, fh: float) -> str:
     if os.path.exists(bg_path) and os.path.getsize(bg_path) > 0:
         return bg_path
 
-    from PIL import Image
     os.makedirs(cache_dir, exist_ok=True)
     canvas = np.empty((h, w, 3), dtype=np.float32)
     canvas[:, :] = _hex_to_rgb(B3_BG)
@@ -1001,7 +1021,6 @@ class UniversalMathAnimation(Scene):
         audio_dur = 0.0
         if self._narration_file:
             try:
-                from voice import synthesize_cached_clip
                 audio_path, audio_dur = synthesize_cached_clip(clean)
             except Exception:
                 audio_path, audio_dur = "", 0.0
@@ -1028,7 +1047,6 @@ class UniversalMathAnimation(Scene):
         audio_dur = 0.0
         if self._narration_file:
             try:
-                from voice import synthesize_cached_clip
                 audio_path, audio_dur = synthesize_cached_clip(clean)
             except Exception:
                 audio_path, audio_dur = "", 0.0
@@ -1057,7 +1075,6 @@ class UniversalMathAnimation(Scene):
         if not self._narration_file or not self._narration_events:
             return
         try:
-            import json
             os.makedirs(os.path.dirname(os.path.abspath(self._narration_file)), exist_ok=True)
             with open(self._narration_file, "w", encoding="utf-8") as f:
                 json.dump(self._narration_events, f, indent=2)
@@ -1111,7 +1128,6 @@ class UniversalMathAnimation(Scene):
 
         if method_id:
             try:
-                import algebra
                 steps = None
                 title_str = method_name or f"Solving: {input_str}"
 
@@ -1132,8 +1148,6 @@ class UniversalMathAnimation(Scene):
                     steps = c_res[-1]
                     title_str = method_name or f"Cardano's Method: {input_str}"
                 elif method_id == "integral-symbolic":
-                    import integral
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[10:-1]
@@ -1141,8 +1155,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_node(node)
                     title_str = method_name or "Symbolic Integration"
                 elif method_id in ["integral-simpson", "integral-trapezoid", "integral-midpoint"]:
-                    import integral
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[10:-1]
@@ -1151,8 +1163,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_numerical(node, 0, 1, 6, rule_type)
                     title_str = method_name or f"{rule_type.capitalize()} Rule Quadrature"
                 elif method_id == "derive-rules":
-                    import derivative
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('derive(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[7:-1]
@@ -1160,7 +1170,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = derivative.derive(node)
                     title_str = method_name or "Differentiation Rules"
                 elif method_id in ["linear-rref", "matrix-rref"]:
-                    import linear_algebra_solver as solvers
                     matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
                     if matrices:
                         matrix = ast.literal_eval(matrices[0])
@@ -1172,7 +1181,6 @@ class UniversalMathAnimation(Scene):
                             _, steps = solvers.reduced_row_echelon(matrix)
                     title_str = method_name or "Gaussian Elimination (RREF)"
                 elif method_id == "linear-cramer":
-                    import linear_algebra_solver as solvers
                     matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
                     if matrices:
                         matrix = ast.literal_eval(matrices[0])
@@ -1181,7 +1189,6 @@ class UniversalMathAnimation(Scene):
                         _, steps = solvers.cremer(A, b)
                     title_str = method_name or "Cramer's Rule"
                 elif method_id == "linear-inverse":
-                    import linear_algebra_solver as solvers
                     matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
                     if matrices:
                         matrix = ast.literal_eval(matrices[0])
@@ -1189,8 +1196,7 @@ class UniversalMathAnimation(Scene):
                         _, steps = solvers.inverse(A)
                     title_str = method_name or "Matrix Inverse"
                 else:
-                    from main import solve_algebra
-                    _, steps = solve_algebra(input_str)
+                    _, steps = algebra.solve_algebra_pure(input_str, allow_complex=True)
                     title_str = method_name or f"Solving: {input_str}"
 
                 if steps:
@@ -1207,22 +1213,18 @@ class UniversalMathAnimation(Scene):
         elif problem_type == "integral":
             self.render_integral_3b1b(input_str)
         elif problem_type == "trigonometry":
-            import trigonometry
             sol_str, steps = trigonometry.solve_trigonometry(input_str)
             strat = self._build_engine_strategy("Trigonometry", input_str, op="trigonometry")
             self.render_math_steps(steps, f"Trigonometry: {_truncate(input_str, 72)}", strategy_note=strat, final_result=str(sol_str))
         elif problem_type == "statistics":
-            import stats_engine
             sol_str, steps = stats_engine.solve_statistics(input_str)
             strat = self._build_engine_strategy("Statistics", input_str, op="statistics")
             self.render_math_steps(steps, f"Statistics: {_truncate(input_str, 72)}", strategy_note=strat, final_result=str(sol_str))
         elif problem_type == "geometry":
-            import geometry
             sol_str, steps = geometry.solve_geometry(input_str)
             self.render_geometry(steps, f"Geometry: {_truncate(input_str, 72)}", final_result=str(sol_str))
         else:
-            from main import solve_algebra
-            sol_str, steps = solve_algebra(input_str)
+            sol_str, steps = algebra.solve_algebra_pure(input_str, allow_complex=True)
             strat = self._build_engine_strategy("Algebra", input_str, op="algebra")
             self.render_math_steps(steps, f"Solving: {_truncate(input_str, 72)}", strategy_note=strat, final_result=str(sol_str))
 
@@ -1235,8 +1237,6 @@ class UniversalMathAnimation(Scene):
         Glowing curve f(x), live tangent line with slope triangle & projection line,
         HUD card tracking x and slope, framed symbolic steps, and traced f'(x).
         """
-        import derivative
-        from main import parse_expr
         try:
             node = parse_expr(input_str)
             orig_node = node
@@ -1472,8 +1472,6 @@ class UniversalMathAnimation(Scene):
 
     def render_integral_3b1b(self, input_str: str):
         """Riemann rectangles -> thinner rectangles -> exact area, then framed symbolic steps."""
-        import integral
-        from main import parse_expr
         a, b, has_explicit_bounds = 0.0, 2.0, False
         try:
             clean_expr = input_str.strip()
@@ -1659,8 +1657,6 @@ class UniversalMathAnimation(Scene):
         strategy_note = ""
         final_res_str = ""
         try:
-            import linear_algebra_solver as solvers
-            import eigenvalues_and_eigenvector as eigen_mod
             if parsed_mats and isinstance(parsed_mats[0][0], list):
                 mat = parsed_mats[0]
                 if "eigen" in low or "char" in low:
@@ -2596,10 +2592,6 @@ def _concat_mp4_chunks(chunk_files: List[str], output_path: str, work_dir: str) 
 
 
 def render_word_problem_manim(scenes_data: list, title: str, output_path: str, quality: str = None, add_voice: bool = True):
-    from voice import build_manim_voiceover_and_srt, mux_video_and_audio
-    import concurrent.futures
-    import multiprocessing
-
     temp_dir = tempfile.mkdtemp(prefix="manim_voice_")
     scene_durations = None
     master_audio_path = None

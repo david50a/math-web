@@ -12,13 +12,24 @@ from sympy.parsing.sympy_parser import (
     standard_transformations,
 )
 
-from .models import DomainResult, SolutionStep, TutorCheckpoint, VerificationReport
-
 _ENGINE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _BACKEND_DIR = os.path.dirname(_ENGINE_DIR)
 for _p in (_BACKEND_DIR, _ENGINE_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
+
+import derivative as deriv_mod
+import eigenvalues_and_eigenvector as eigen_mod
+import geometry as geom_mod
+import linear_algebra_solver as solvers
+import stats_engine
+import trigonometry as trig_mod
+from math_models import parse_expr as mm_parse, to_string as mm_to_str
+from engine.vector_engine import solve_vector_operation
+from engine.word_problem.pipeline import run_word_problem_pipeline_sync
+from ..axiom import solve_axiom
+from .llm_client import call_llm_json
+from .models import DomainResult, SolutionStep, TutorCheckpoint, VerificationReport
 
 _SYMPY_TRANSFORMS = standard_transformations + (
     implicit_multiplication_application,
@@ -132,8 +143,6 @@ def _try_calculus(query: str) -> Optional[DomainResult]:
         # Try custom derivative engine first for standard polynomials/elementary expressions
         try:
             if wrt == "x":
-                from math_models import parse_expr as mm_parse, to_string as mm_to_str
-                import derivative as deriv_mod
                 node = mm_parse(expr_s)
                 res_node, raw_steps = deriv_mod.derive(node)
                 sol_str = mm_to_str(res_node)
@@ -342,7 +351,6 @@ def _try_matrix_or_vector(query: str) -> Optional[DomainResult]:
     # Vectors
     if any(k in low for k in ("dot(", "cross(", "proj(", "triple(", "dot product", "cross product", "angle between vector")):
         try:
-            from engine.vector_engine import solve_vector_operation
             v_op = "cross" if "cross" in low else ("projection" if "proj" in low else ("angle" if "angle" in low else ("triple_product" if "triple" in low else "dot")))
             vecs = re.findall(r"\[[^\[\]]+\]", q)
             if len(vecs) >= 2:
@@ -369,12 +377,9 @@ def _try_matrix_or_vector(query: str) -> Optional[DomainResult]:
         if matrices:
             try:
                 parsed = [ast.literal_eval(m) for m in matrices]
-                import linear_algebra_solver as solvers
-                import eigenvalues_and_eigenvector as eigen_mod
 
                 if "eigen" in low or "char" in low:
                     eq_node, raw_steps = eigen_mod.eigenvalue(parsed[0])
-                    from math_models import to_string as mm_to_str
                     ans = mm_to_str(eq_node)
                     mat_sp = sp.Matrix(parsed[0])
                     eigs = mat_sp.eigenvals()
@@ -443,7 +448,6 @@ def _try_stats(query: str) -> Optional[DomainResult]:
     low = q.lower()
     if low.startswith(_STATS_PREFIXES):
         try:
-            import stats_engine
             sol, raw_steps = stats_engine.solve_statistics(q)
             return DomainResult(
                 domain="math",
@@ -472,7 +476,6 @@ def _try_stats(query: str) -> Optional[DomainResult]:
             nums = re.findall(r"-?\d+(?:\.\d+)?", q)
             if len(nums) >= 2:
                 try:
-                    import stats_engine
                     sol, raw_steps = stats_engine.solve_statistics(f"{fn_name}({', '.join(nums)})")
                     return DomainResult(
                         domain="math",
@@ -490,7 +493,6 @@ def _try_stats(query: str) -> Optional[DomainResult]:
 
 def _try_word_problem_pipeline(query: str) -> Optional[DomainResult]:
     try:
-        from engine.word_problem.pipeline import run_word_problem_pipeline_sync
         wp = run_word_problem_pipeline_sync(query)
         if wp and wp.success and wp.final_answer and not str(wp.final_answer).startswith("Cannot solve"):
             steps = [
@@ -731,7 +733,6 @@ def solve_universal_math(query: str, explanation_style: str = "guided") -> Domai
 
     # 2. Axiom 5-Layer Generic Reasoning Engine
     try:
-        from ..axiom import solve_axiom
         ax = solve_axiom(query)
         if ax.success:
             steps = [
@@ -783,7 +784,6 @@ def solve_universal_math(query: str, explanation_style: str = "guided") -> Domai
     low = query.lower()
     if any(k in low for k in ("unit_circle", "unitcircle", "sin(", "cos(", "tan(", "arcsin", "arccos", "arctan")) and not any(w in low for w in ("ladder", "wall", "speed")):
         try:
-            import trigonometry as trig_mod
             sol, raw_steps = trig_mod.solve_trigonometry(query)
             return DomainResult(
                 domain="math",
@@ -799,7 +799,6 @@ def solve_universal_math(query: str, explanation_style: str = "guided") -> Domai
 
     if any(k in low for k in ("dist(", "mid(", "midpoint(", "slope(", "translate(", "rotate(", "scale(", "reflect(")):
         try:
-            import geometry as geom_mod
             sol, raw_steps = geom_mod.solve_geometry(query)
             return DomainResult(
                 domain="math",
@@ -825,7 +824,6 @@ def solve_universal_math(query: str, explanation_style: str = "guided") -> Domai
 
     # 6. Universal LLM Formulation + SymPy Residual Verification Fallback
     try:
-        from .llm_client import call_llm_json
         llm_prompt = f"""Formulate and solve this mathematical problem, returning ONLY valid JSON:
 {{
   "equations": ["SymPy-parseable equation(s) with '=' using simple variables like x, y"],

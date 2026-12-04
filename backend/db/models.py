@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from sqlalchemy import Column, String, Boolean, Float, Integer, Text, DateTime, ForeignKey
 from sqlalchemy.orm import relationship
-from .session import Base
+from .base import Base
 
 class User(Base):
     __tablename__ = "users"

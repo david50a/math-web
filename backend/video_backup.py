@@ -8,16 +8,18 @@ if ENGINE_DIR not in sys.path:
     sys.path.append(ENGINE_DIR)
 
 from manim import *
+import algebra
 import linear_algebra_solver as solvers
 import derivative
 import integral
 import stats_engine
 import geometry
+import trigonometry
 import eigenvalues_and_eigenvector as eigen
 import re
 import math
 import ast
-from math_models import MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln, to_latex as ml_to_latex
+from math_models import MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln, parse_expr, to_latex as ml_to_latex, to_string
 from typing import List
 import textwrap
 import numpy as np
@@ -600,7 +602,6 @@ class UniversalMathAnimation(Scene):
         # Method-specific rendering if requested by user
         if method_id:
             try:
-                import algebra
                 steps = None
                 title_str = method_name or f"Solving: {input_str}"
 
@@ -621,7 +622,6 @@ class UniversalMathAnimation(Scene):
                     steps = c_res[-1]
                     title_str = method_name or f"Cardano's Method: {input_str}"
                 elif method_id == "integral-symbolic":
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[10:-1]
@@ -629,7 +629,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_node(node)
                     title_str = method_name or "Symbolic Integration"
                 elif method_id == "integral-simpson":
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[10:-1]
@@ -637,7 +636,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_numerical(node, 0, 1, 6, "simpson")
                     title_str = method_name or "Simpson's Rule Quadrature"
                 elif method_id == "integral-trapezoid":
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[10:-1]
@@ -645,7 +643,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_numerical(node, 0, 1, 6, "trapezoid")
                     title_str = method_name or "Trapezoidal Rule Quadrature"
                 elif method_id == "integral-midpoint":
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('integrate(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[10:-1]
@@ -653,7 +650,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = integral.integrate_numerical(node, 0, 1, 6, "midpoint")
                     title_str = method_name or "Midpoint Rule Quadrature"
                 elif method_id == "derive-rules":
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('derive(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[7:-1]
@@ -661,7 +657,6 @@ class UniversalMathAnimation(Scene):
                     _, steps = derivative.derive(node)
                     title_str = method_name or "Differentiation Rules"
                 elif method_id == "derive-limit-definition":
-                    from main import parse_expr
                     clean_expr = input_str
                     if clean_expr.lower().startswith('derive(') and clean_expr.endswith(')'):
                         clean_expr = clean_expr[7:-1]
@@ -732,7 +727,6 @@ class UniversalMathAnimation(Scene):
                     solution_node, steps = solvers.determinant(A)
                     title_str = "Calculating Determinant"
                 elif 'eigen' in input_str.lower() or 'char' in input_str.lower():
-                    import eigenvalues_and_eigenvector as eigen
                     solution_node, steps = eigen.eigenvalue(A)
                     title_str = "Calculating Eigenvalues"
                 else:
@@ -743,9 +737,7 @@ class UniversalMathAnimation(Scene):
 
         elif problem_type == "integral":
             try:
-                from main import parse_expr
                 node = parse_expr(input_str)
-                from math_models import to_latex as ml_to_latex
                 solution_node, steps = integral.integrate_node(node)
                 title_str = rf"Integrating $\int ({ml_to_latex(node)})\,dx$"
             except Exception:
@@ -813,31 +805,26 @@ class UniversalMathAnimation(Scene):
 
         elif problem_type == "geometry":
             try:
-                import geometry
                 title_str, steps = geometry.solve_geometry(input_str)
             except Exception:
                 return
 
         elif problem_type == "trigonometry":
             try:
-                import trigonometry
                 title_str, steps = trigonometry.solve_trigonometry(input_str)
             except Exception:
                 return
 
         elif problem_type == "algebra":
             try:
-                from main import solve_algebra
-                solution_node, steps = solve_algebra(input_str)
+                solution_node, steps = algebra.solve_algebra_pure(input_str, allow_complex=True)
                 title_str = f"Solving: {input_str}"
             except Exception:
                 return
 
         else:  # derivative
             try:
-                from main import parse_expr
                 node = parse_expr(input_str)
-                from math_models import to_latex as ml_to_latex
                 orig_node     = node          # keep original for graphing
                 solution_node_result, steps = derivative.derive(node)
                 solution_node = solution_node_result
@@ -1069,7 +1056,6 @@ class UniversalMathAnimation(Scene):
             self.play(Create(orig_plot, run_time=1.2))
 
             # legend — only f(x) row visible now; f'(x) row added at final step
-            from math_models import to_latex as ml_to_latex
             f_tex  = rf"f(x) = {ml_to_latex(self._orig_node)}"
             fp_tex = rf"f'(x) = {ml_to_latex(self._soln_node)}"
             legend = add_graph_legend(axes, f_tex, fp_tex)

@@ -95,7 +95,7 @@ from voice import (
     build_manim_voiceover_and_srt,
 )
 from video import render_word_problem_manim
-from word_problem import run_word_problem_pipeline
+from engine.word_problem import run_word_problem_pipeline
 from engine.vector_engine import solve_vector_operation, get_vector_presets
 from engine.complex_engine import solve_complex_operation, get_complex_presets
 from engine.geometry_pipeline import run_geometry_pipeline

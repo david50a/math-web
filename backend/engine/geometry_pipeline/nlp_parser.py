@@ -3,6 +3,13 @@ import os
 import json
 from typing import Dict, Any, List, Optional
 from .models import GeometryProblemModel
+try:
+    from ..word_problem.number_translator import translate_words_to_numbers
+except Exception:
+    try:
+        from word_problem.number_translator import translate_words_to_numbers
+    except Exception:
+        translate_words_to_numbers = None
 
 def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
     """
@@ -10,8 +17,7 @@ def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
     and sub-parts (a, b, c, d...) from natural language geometry text.
     """
     try:
-        from word_problem.number_translator import translate_words_to_numbers
-        text = translate_words_to_numbers(question.strip())
+        text = translate_words_to_numbers(question.strip()) if translate_words_to_numbers else question.strip()
     except Exception:
         text = question.strip()
     

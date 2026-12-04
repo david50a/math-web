@@ -1,5 +1,6 @@
 import math
 from typing import Dict, Any, List
+import sympy as sp
 from .models import (
     StructuredProblemModel,
     EngineExecutionResult,
@@ -60,7 +61,6 @@ def verify_solution(model: StructuredProblemModel, engine_res: EngineExecutionRe
                     context["d2"] = context["d_2"]
 
             # Evaluate LHS and RHS safely using SymPy with float substitution
-            import sympy as sp
             try:
                 sym_subs = {sp.Symbol(k): v for k, v in context.items() if isinstance(v, (int, float))}
                 lhs_val = float(sp.sympify(lhs_expr).subs(sym_subs).evalf())

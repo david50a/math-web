@@ -1,4 +1,5 @@
 from math_models import MathStep
+import ast
 import re
 import math
 from typing import List, Tuple, Dict, Any, Optional, Union
@@ -2123,7 +2124,6 @@ def chi_square_goodness_of_fit(input_str: str) -> Tuple[str, List[MathStep]]:
 def chi_square_contingency(input_str: str) -> Tuple[str, List[MathStep]]:
     """Calculates Chi-Square test of independence on a 2D contingency table."""
     steps = []
-    import ast
     try:
         matrix_match = re.search(r'\[\[.*\]\]', input_str)
         if not matrix_match:

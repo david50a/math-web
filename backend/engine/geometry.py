@@ -1,9 +1,15 @@
 import math
 import re
 import ast
+from io import BytesIO
 from typing import List, Dict, Any, Tuple, Optional, Union
 import sys
 import os
+
+import cv2
+import numpy as np
+import pytesseract
+from PIL import Image
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from math_models import MathStep
@@ -1608,12 +1614,6 @@ def detect_shape_from_image(img_bytes: bytes) -> Dict[str, Any]:
     Uses OpenCV to extract shape contours (vertices, angles, sides, circularity)
     and pytesseract OCR to extract any printed dimension numbers or labels.
     """
-    import cv2
-    import numpy as np
-    import pytesseract
-    from PIL import Image
-    from io import BytesIO
-
     # 1. OCR Text & Number extraction
     ocr_text = ""
     try:

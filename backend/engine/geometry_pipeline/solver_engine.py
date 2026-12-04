@@ -1,6 +1,8 @@
+from fractions import Fraction
 import math
 import re
 from typing import List, Dict, Any, Tuple, Optional
+from .axiom_geometry_adapter import solve_with_axiom_geometry_engine
 from .models import GeometryProblemModel, SubQuestionSolution, ProofStep
 
 def solve_trapezoid_problem(model: GeometryProblemModel) -> Tuple[List[SubQuestionSolution], List[ProofStep], Dict[str, Any]]:
@@ -814,7 +816,6 @@ def solve_3d_plane_analytic_problem(model: GeometryProblemModel) -> Tuple[List[S
     Plane intersecting coordinate axes, shortest distance from origin,
     orthogonal projection H of origin, and proof that H is the orthocenter of triangle ABC.
     """
-    from fractions import Fraction
     raw_text = model.raw_question
     
     # 1. Parse coordinate axes intercepts (A on x-axis, B on y-axis, C on z-axis)
@@ -1131,7 +1132,6 @@ def solve_generic_geometry_problem(model: GeometryProblemModel) -> Tuple[List[Su
 
     # 1. Axiom 5-Layer Geometric Knowledge System & Relational Inference
     try:
-        from .axiom_geometry_adapter import solve_with_axiom_geometry_engine
         axiom_res = solve_with_axiom_geometry_engine(model)
         if axiom_res is not None and len(axiom_res[1]) >= 1:
             # If not an explicit multi-part Bagrut exam with sub-parts a, b, c, return Axiom relational derivation

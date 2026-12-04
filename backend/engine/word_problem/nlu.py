@@ -1,16 +1,24 @@
-import re
-import os
+import asyncio
 import json
+import os
+import re
+from typing import Any, Dict, List, Optional
+
+import dotenv
 import httpx
-from typing import Dict, Any, List, Optional
+from openai import AsyncOpenAI
+
 try:
-    import dotenv
-    # Load .env from backend/.env
-    _backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    dotenv.load_dotenv(os.path.join(_backend_dir, ".env"))
-except Exception:
-    pass
+    from google import genai
+except ImportError:
+    genai = None
+
+# Load .env from backend/.env
+_backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+dotenv.load_dotenv(os.path.join(_backend_dir, ".env"))
+
 from .models import Entity, ProblemVariable
+from .number_translator import translate_words_to_numbers
 
 class NLUResult:
     def __init__(
@@ -193,7 +201,6 @@ CURRENCY_CODE_MAP = {
 }
 
 def extract_rule_quantities(text: str) -> List[Dict[str, Any]]:
-    from .number_translator import translate_words_to_numbers
     text = translate_words_to_numbers(text)
     quantities = []
     
@@ -365,7 +372,6 @@ async def query_local_llm_nlu(problem_text: str) -> Optional[Dict[str, Any]]:
     nvidia_key = os.environ.get("NVIDIA_API_KEY") or os.environ.get("OPENAI_API_KEY")
     if nvidia_key:
         try:
-            from openai import AsyncOpenAI
             base_url = os.environ.get("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
             model_name = os.environ.get("NVIDIA_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
             client = AsyncOpenAI(base_url=base_url, api_key=nvidia_key, timeout=2.5, max_retries=0)
@@ -397,10 +403,8 @@ async def query_local_llm_nlu(problem_text: str) -> Optional[Dict[str, Any]]:
 
     # 2. Try Gemini if GEMINI_API_KEY is present
     gemini_key = os.environ.get("GEMINI_API_KEY")
-    if gemini_key:
+    if gemini_key and genai is not None:
         try:
-            import asyncio
-            from google import genai
             client = genai.Client(api_key=gemini_key)
             prompt = f"{NLU_SYSTEM_PROMPT}\n\nProblem:\n{problem_text}"
             loop = asyncio.get_event_loop()
@@ -451,7 +455,6 @@ async def query_local_llm_nlu(problem_text: str) -> Optional[Dict[str, Any]]:
 
 def understand_natural_language_rules(problem_text: str) -> NLUResult:
     """Deterministic, pure rule-based NLU fallback."""
-    from .number_translator import translate_words_to_numbers
     norm_text = translate_words_to_numbers(problem_text)
     rule_quantities = extract_rule_quantities(norm_text)
     rule_entities = extract_rule_entities(norm_text)
@@ -593,7 +596,6 @@ async def understand_natural_language(problem_text: str) -> NLUResult:
     Executes Stage 1: Natural Language Understanding (Local LLM + Rules).
     Combines rule-based deterministic extraction with Local LLM intelligence.
     """
-    from .number_translator import translate_words_to_numbers
     norm_text = translate_words_to_numbers(problem_text)
     rule_quantities = extract_rule_quantities(norm_text)
     rule_entities = extract_rule_entities(norm_text)

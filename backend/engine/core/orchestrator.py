@@ -3,6 +3,10 @@ from typing import Optional
 
 from .models import DomainResult, SolutionStep, VerificationReport
 from .tutor import tutor_manager
+from .math_router import solve_universal_math
+from ..programming.engine import solve_programming
+from ..physics.engine import solve_physics
+from ..logic.engine import solve_logic
 
 
 class AxiomOrchestrator:
@@ -120,13 +124,10 @@ class AxiomOrchestrator:
         difficulty = self.estimate_difficulty(query, chosen)
 
         if chosen == "programming":
-            from ..programming.engine import solve_programming
             result = solve_programming(query, explanation_style=explanation_style)
         elif chosen == "physics":
-            from ..physics.engine import solve_physics
             result = solve_physics(query, explanation_style=explanation_style)
         elif chosen == "logic":
-            from ..logic.engine import solve_logic
             result = solve_logic(query, explanation_style=explanation_style)
         else:
             result = self._solve_math_fallback(query, explanation_style=explanation_style)
@@ -146,7 +147,6 @@ class AxiomOrchestrator:
 
     @staticmethod
     def _solve_math_fallback(query: str, explanation_style: str = "guided") -> DomainResult:
-        from .math_router import solve_universal_math
         return solve_universal_math(query, explanation_style=explanation_style)
 
 

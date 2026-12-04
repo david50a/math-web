@@ -9,24 +9,31 @@ Features:
 - Resilient fallback to offline audio if network is unavailable.
 """
 
-import os
-import sys
-import re
-import hashlib
-import shutil
 import asyncio
+import concurrent.futures
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
 import subprocess
+import sys
 import tempfile
+import threading
+import time
 from typing import List, Dict, Any, Optional, Tuple
+
+import edge_tts
+import numpy as np
+from pydub import AudioSegment
+from scipy.io import wavfile
 
 TTS_CACHE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "media", "tts_cache")
 _TTS_NET_STATE = {"checked_at": 0.0, "online": True}
 
 
 def _is_tts_network_available() -> bool:
-    import socket
-    import threading
-    import time
     now = time.monotonic()
     ttl = 180.0 if _TTS_NET_STATE["online"] else 15.0
     if _TTS_NET_STATE["checked_at"] > 0.0 and (now - _TTS_NET_STATE["checked_at"] < ttl):
@@ -194,8 +201,6 @@ def get_audio_duration(audio_path: str) -> float:
 def generate_fallback_silence_wav(output_path: str, duration_sec: float):
     """Generates a clean silent or soft tone WAV file as fallback when offline."""
     try:
-        import numpy as np
-        from scipy.io import wavfile
         sample_rate = 24000
         n_samples = int(sample_rate * duration_sec)
         # Generate silence with tiny dither to avoid zero-packet issues
@@ -325,8 +330,6 @@ def _tts_cache_paths(spoken_text: str, voice: str) -> Tuple[str, str]:
 
 async def _save_edge_tts_with_retry(spoken_text: str, output_path: str, voice: str) -> float:
     """Attempts edge-tts synthesis with retries and sentence-chunk fallback for long text."""
-    import edge_tts
-
     for attempt in range(2):
         try:
             communicate = edge_tts.Communicate(spoken_text, voice=voice)
@@ -343,7 +346,6 @@ async def _save_edge_tts_with_retry(spoken_text: str, output_path: str, voice: s
     # If a long narration failed as one shot, synthesize sentence-by-sentence and stitch
     chunks = _split_long_speech(spoken_text, max_chars=220)
     if len(chunks) > 1:
-        from pydub import AudioSegment
         chunk_dir = tempfile.mkdtemp(prefix="tts_chunks_")
         try:
             combined = AudioSegment.empty()
@@ -469,7 +471,6 @@ def _run_coro_sync(coro):
     except RuntimeError:
         loop = None
     if loop is not None and loop.is_running():
-        import concurrent.futures
         with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
             return pool.submit(asyncio.run, coro).result()
     return asyncio.run(coro)
@@ -549,8 +550,6 @@ def build_manim_voiceover_and_srt(
     Generates neural voiceovers for intro, each scene, and outro, concatenates them
     with exact Manim timing offsets, and produces a synchronized SRT subtitle file.
     """
-    from pydub import AudioSegment
-
     os.makedirs(temp_dir, exist_ok=True)
     srt_items: List[Dict[str, Any]] = []
 
@@ -732,7 +731,6 @@ def add_voice_to_video_file(
     """Adds a clear neural narration intro and explanation to any rendered math video file."""
     if not os.path.exists(video_path):
         return False
-    from pydub import AudioSegment
 
     owns_temp = pre_synthesized is None
     if pre_synthesized is not None:
@@ -929,9 +927,6 @@ def apply_timeline_voiceover(video_path: str, timeline_path: str, voice: str = D
     {'start': float, 'end': float, 'text': str, 'audio_path': str}) onto `video_path`
     with synchronized SRT subtitles.
     """
-    import json
-    from pydub import AudioSegment
-
     if not os.path.exists(video_path) or not os.path.exists(timeline_path):
         return False
 

@@ -19,6 +19,10 @@ from .verifier import verify_solution
 from .explainer import build_step_by_step_explanation
 from .video_generator import generate_video_script
 from .number_translator import translate_words_to_numbers
+try:
+    from ..axiom import solve_axiom
+except ImportError:
+    from engine.axiom import solve_axiom
 
 def _run_pipeline_core(
     question: str,
@@ -32,7 +36,6 @@ def _run_pipeline_core(
     # -------------------------------------------------------------
     t_axiom = time.perf_counter()
     try:
-        from engine.axiom import solve_axiom
         axiom_res = solve_axiom(question)
         if axiom_res.success and axiom_res.explanation.final_numeric_value is not None:
             axiom_time = (time.perf_counter() - t_axiom) * 1000.0

@@ -7,15 +7,15 @@ from .models import (
     ProblemVariable,
     ConstraintEquation
 )
-from .nlu import NLUResult
+from .nlu import NLUResult, UNIT_MAP
 from .classifier import ClassificationResult
+from .number_translator import translate_words_to_numbers
 
 def parse_verbal_equations(text: str) -> List[Tuple[str, str, str]]:
     """
     Extracts mathematical equations from natural language text.
     Returns list of (equation_formula_python, latex_formula, raw_statement).
     """
-    from .number_translator import translate_words_to_numbers
     text = translate_words_to_numbers(text)
     t_lower = text.lower()
     equations = []
@@ -355,7 +355,6 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
             m_side = re.search(r'(\d+(?:\.\d+)?)\s*(meters?|m|feet|foot|ft|centimeters?|cm|inches?|in|yards?|yd|km)\b', text, re.I)
             if m_side:
                 side_val = float(m_side.group(1))
-                from .nlu import UNIT_MAP
                 side_unit = UNIT_MAP.get(m_side.group(2).lower(), m_side.group(2).lower())
             elif len(quantities) >= 2:
                 for q in quantities:
@@ -445,7 +444,6 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
         if not unit_str:
             m_unit = re.search(r'\b(centimeters?|cm|inches?|in|feet|foot|ft|meters?|m|millimeters?|mm|yards?|yd|miles?|km)\b', text, re.I)
             if m_unit:
-                from .nlu import UNIT_MAP
                 unit_str = UNIT_MAP.get(m_unit.group(1).lower(), m_unit.group(1).lower())
             else:
                 unit_str = "cm"
@@ -557,7 +555,6 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
         if not unit_str:
             m_unit = re.search(r'\b(meters?|m|feet|foot|ft|centimeters?|cm|inches?|in|yards?|yd|kilometers?|km)\b', text, re.I)
             if m_unit:
-                from .nlu import UNIT_MAP
                 unit_str = UNIT_MAP.get(m_unit.group(1).lower(), m_unit.group(1).lower())
             else:
                 unit_str = "meters"

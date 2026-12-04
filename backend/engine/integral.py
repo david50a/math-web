@@ -6,7 +6,7 @@ from typing import List, Tuple, Optional, Dict, Any
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from math_models import (
     MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Tan, Sec, Exp, Ln, Arcsin, Arctan,
-    to_string, to_latex, simplify
+    to_string, to_latex, simplify, parse_expr
 )
 
 # ──────────────────────────────────────────────
@@ -722,8 +722,6 @@ def integrate_node(node: Node) -> Tuple[Node, List[MathStep]]:
 
 
 if __name__ == "__main__":
-    from math_models import parse_expr
-
     test_exprs = [
         "x^2 + 3*x + sin(x) + e^x",
         "sin(5*x)",
