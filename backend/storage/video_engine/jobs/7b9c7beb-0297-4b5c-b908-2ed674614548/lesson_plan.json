@@ -1,0 +1,376 @@
+{
+  "lesson_id": "les_08e11e1e7492",
+  "solution_id": "sol_6b068a702fc32490",
+  "title": "Solving cos(x) = 0: Unit Circle and General Solutions",
+  "domain": "trigonometry",
+  "topic": "trigonometry",
+  "language": "en",
+  "explanation_level": "detailed",
+  "target_duration_sec": null,
+  "learning_objectives": [
+    "Identify the angles on the unit circle where the cosine value is zero.",
+    "Derive the general periodic solution for trigonometric equations involving cosine.",
+    "Verify solutions using the unit circle and direct function evaluation."
+  ],
+  "prior_knowledge": [
+    "Understanding of radian and degree measure.",
+    "Familiarity with the unit circle and the definition of cosine as the x-coordinate.",
+    "Basic algebra skills for isolating variables."
+  ],
+  "common_misconceptions": [
+    "Finding only the first-quadrant solution and missing symmetric angles."
+  ],
+  "explanation_strategy": "unit_circle_projection",
+  "beats": [
+    {
+      "beat_id": "beat_intro",
+      "order": 1,
+      "beat_type": "intro",
+      "title": "Trigonometry & Unit Circle",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "Welcome to this in-depth walkthrough. Today we are solving cosine of x equals zero. We will justify each verified transformation and double-check our final answer.",
+      "on_screen_summary": "Solving: cos(x) = 0",
+      "key_formula_latex": "\\cos(x) = 0",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "title_card",
+          "preferred_renderer": "remotion",
+          "emphasis_targets": [
+            "cos(x) = 0"
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        },
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": "What does it mean for cosine of an angle to be zero?"
+    },
+    {
+      "beat_id": "beat_prior",
+      "order": 2,
+      "beat_type": "concept_recall",
+      "title": "Key Concept Recall",
+      "referenced_step_ids": [],
+      "teacher_narration": "Before we dive in, let's quickly recall the key tool we'll use: Radians and degrees.",
+      "on_screen_summary": "Radians and Degrees Recall",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "title_card",
+          "preferred_renderer": "remotion",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "items": [
+              "Radians and degrees",
+              "Right-triangle ratios"
+            ]
+          }
+        }
+      ],
+      "pause_after_sec": 2.0,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": "How are radians related to degrees?"
+    },
+    {
+      "beat_id": "beat_step_1",
+      "order": 3,
+      "beat_type": "step_explanation",
+      "title": "Linear Isolation",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "First, let's look closely at what we are given. We have an isolated elementary trigonometric equation: cosine of x equals zero.",
+      "on_screen_summary": "cos(x) = 0",
+      "key_formula_latex": "\\cos(x) = 0",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Linear Isolation"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Linear Isolation",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 2.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "Is the equation already isolated for cosine?"
+    },
+    {
+      "beat_id": "beat_step_2",
+      "order": 4,
+      "beat_type": "step_explanation",
+      "title": "Reference Angle",
+      "referenced_step_ids": [
+        "step_2"
+      ],
+      "teacher_narration": "Moving to the next step, we find the acute reference angle. Since the absolute value of cosine of alpha equals zero gives us alpha equals pi over 2, or 90 degrees, in Quadrant I.",
+      "on_screen_summary": "Reference Angle: alpha = pi/2",
+      "key_formula_latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+      "previous_formula_latex": "\\cos(x) = 0",
+      "visual_directives": [
+        {
+          "visual_kind": "equation_transform",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 2.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "What is the reference angle whose cosine is 0?"
+    },
+    {
+      "beat_id": "beat_step_3",
+      "order": 5,
+      "beat_type": "step_explanation",
+      "title": "Quadrant Analysis",
+      "referenced_step_ids": [
+        "step_3"
+      ],
+      "teacher_narration": "Moving to the next step, Quadrant Analysis: Since cosine of x equals zero, angle x lies on the vertical axis at pi over 2 and 3 pi over 2. This gives us the roots on the vertical axis.",
+      "on_screen_summary": "Roots on Vertical Axis",
+      "key_formula_latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+      "previous_formula_latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+      "visual_directives": [
+        {
+          "visual_kind": "equation_transform",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 2.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "On the unit circle, where does the x-coordinate equal zero?"
+    },
+    {
+      "beat_id": "beat_step_4",
+      "order": 6,
+      "beat_type": "step_explanation",
+      "title": "Principal Roots",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "Moving to the next step, we determine all distinct principal roots in the domain from zero to two pi. This gives us x equals pi over 2 and x equals 3 pi over 2, which correspond to 90 degrees and 270 degrees.",
+      "on_screen_summary": "Principal Roots: pi/2, 3pi/2",
+      "key_formula_latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+      "previous_formula_latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+      "visual_directives": [
+        {
+          "visual_kind": "equation_transform",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 2.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "List the angles between 0 and 2pi where cosine is zero."
+    },
+    {
+      "beat_id": "beat_step_5",
+      "order": 7,
+      "beat_type": "step_explanation",
+      "title": "Verification",
+      "referenced_step_ids": [
+        "step_5"
+      ],
+      "teacher_narration": "Moving to the next step, we verify principal solutions by direct evaluation. Cosine of pi over 2 equals zero, check. Cosine of 3 pi over 2 equals zero, check. Both solutions are valid.",
+      "on_screen_summary": "Verification: cos(pi/2)=0, cos(3pi/2)=0",
+      "key_formula_latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+      "previous_formula_latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+      "visual_directives": [
+        {
+          "visual_kind": "equation_transform",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 2.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "Does cosine of 3pi over 2 equal zero?"
+    },
+    {
+      "beat_id": "beat_step_6",
+      "order": 8,
+      "beat_type": "step_explanation",
+      "title": "General Solution",
+      "referenced_step_ids": [
+        "step_6"
+      ],
+      "teacher_narration": "Finally, we arrive at our result. We formulate the complete family of general periodic solutions. This gives us x equals 3 pi over 2 plus 2k pi, or x equals pi over 2 plus 2k pi, where k is any integer.",
+      "on_screen_summary": "General Solution: x = pi/2 + 2kpi or x = 3pi/2 + 2kpi",
+      "key_formula_latex": "x = \\frac{3\\pi}{2} + 2k\\pi \\quad \\text{or} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\quad (k \\in \\mathbb{Z})",
+      "previous_formula_latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+      "visual_directives": [
+        {
+          "visual_kind": "equation_transform",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "What does the k represent in the general solution?"
+    },
+    {
+      "beat_id": "beat_graph",
+      "order": 9,
+      "beat_type": "visual_intuition",
+      "title": "Visual Intuition: Graph & Roots",
+      "referenced_step_ids": [
+        "step_6"
+      ],
+      "teacher_narration": "Visualizing the function on the coordinate plane connects our symbolic steps directly to the shape of the curve.",
+      "on_screen_summary": "Graph of cos(x) showing roots at pi/2 and 3pi/2",
+      "key_formula_latex": "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "graph_plot",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": true,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "expression": "cos(x)",
+            "latex_label": "f(x) = cos(x)",
+            "variable": "x",
+            "x_range": [
+              -5.0,
+              5.0
+            ],
+            "y_range": null,
+            "roots": [],
+            "key_points": [],
+            "secondary_expression": null,
+            "secondary_label": null
+          }
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 4.2,
+      "requires_animation": true,
+      "check_understanding_question": "Where do the graph of cos(x) intersect the x-axis?"
+    },
+    {
+      "beat_id": "beat_conclusion",
+      "order": 10,
+      "beat_type": "conclusion",
+      "title": "Final Verified Solution",
+      "referenced_step_ids": [
+        "step_6"
+      ],
+      "teacher_narration": "To wrap up, we verified every step and confirmed our final answer: x equals pi over 2 and x equals 3 pi over 2. If any step felt fast, click on it anytime and ask why we did it!",
+      "on_screen_summary": "Final Answer: x = pi/2, x = 3pi/2",
+      "key_formula_latex": "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "summary_card",
+          "preferred_renderer": "hybrid",
+          "emphasis_targets": [
+            "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}"
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": "State the final verified solutions for x."
+    }
+  ],
+  "planner_source": "llm:openai_compatible",
+  "metadata": {
+    "concept_id": "math.trigonometry.functions"
+  }
+}

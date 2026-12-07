@@ -72,6 +72,12 @@ class User(Base):
         cascade="all, delete-orphan",
         order_by="desc(KnownDevice.last_seen_at)"
     )
+    video_jobs = relationship(
+        "VideoJob",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        order_by="desc(VideoJob.created_at)"
+    )
 
     def __getitem__(self, item):
         return getattr(self, item)
@@ -350,5 +356,106 @@ class KnownDevice(Base):
             "first_seen_at": self.first_seen_at.isoformat() if self.first_seen_at else None,
             "last_seen_at": self.last_seen_at.isoformat() if self.last_seen_at else None,
         }
+
+
+class VideoJob(Base):
+    """Persistent background job record for the ThetaWise Video Engine."""
+    __tablename__ = "video_jobs"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
+    status = Column(String(32), default="queued", index=True, nullable=False)
+    progress = Column(Float, default=0.0, nullable=False)
+    stage_message = Column(String(255), default="Queued for generation", nullable=False)
+    request_json = Column(Text, nullable=True)
+    checkpoint_json = Column(Text, nullable=True)
+    retry_count = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    error = Column(Text, nullable=True)
+
+    user = relationship("User", back_populates="video_jobs")
+    lesson = relationship(
+        "VideoLesson",
+        back_populates="job",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "status": self.status,
+            "progress": round(float(self.progress or 0.0), 1),
+            "stage_message": self.stage_message or "",
+            "retry_count": int(self.retry_count or 0),
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "error": self.error,
+        }
+
+
+class VideoLesson(Base):
+    """Structured lesson metadata linked 1:1 with a VideoJob."""
+    __tablename__ = "video_lessons"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    job_id = Column(String(36), ForeignKey("video_jobs.id", ondelete="CASCADE"), unique=True, index=True, nullable=False)
+    solution_json = Column(Text, nullable=True)
+    lesson_json = Column(Text, nullable=True)
+    scene_script_json = Column(Text, nullable=True)
+    language = Column(String(16), default="en", nullable=False)
+    format = Column(String(32), default="landscape", nullable=False)
+    explanation_level = Column(String(32), default="intermediate", nullable=False)
+    duration = Column(Float, default=0.0, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+
+    job = relationship("VideoJob", back_populates="lesson")
+    assets = relationship(
+        "VideoAsset",
+        back_populates="lesson",
+        cascade="all, delete-orphan",
+        order_by="VideoAsset.created_at",
+    )
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "job_id": self.job_id,
+            "language": self.language,
+            "format": self.format,
+            "explanation_level": self.explanation_level,
+            "duration": round(float(self.duration or 0.0), 3),
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "assets": [a.to_dict() for a in (self.assets or [])],
+        }
+
+
+class VideoAsset(Base):
+    """Generated media artifact (scene clip, audio, subtitles, final MP4) stored outside public dirs."""
+    __tablename__ = "video_assets"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    lesson_id = Column(String(36), ForeignKey("video_lessons.id", ondelete="CASCADE"), index=True, nullable=False)
+    asset_type = Column(String(32), index=True, nullable=False)
+    storage_path = Column(String(512), nullable=False)
+    duration = Column(Float, default=0.0, nullable=False)
+    file_size_bytes = Column(Integer, default=0, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True, nullable=False)
+
+    lesson = relationship("VideoLesson", back_populates="assets")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "lesson_id": self.lesson_id,
+            "asset_type": self.asset_type,
+            "storage_path": self.storage_path,
+            "duration": round(float(self.duration or 0.0), 3),
+            "file_size_bytes": int(self.file_size_bytes or 0),
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+        }
+
 
 

@@ -1,0 +1,187 @@
+{
+  "solution_id": "sol_6b068a702fc32490",
+  "problem_input": "cos(x) = 0",
+  "problem_latex": "\\cos(x) = 0",
+  "domain": "trigonometry",
+  "topic": "trigonometry",
+  "method_used": "Axiom Trigonometry Solver",
+  "final_answer": "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}",
+  "final_answer_latex": "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}",
+  "variables": [],
+  "steps": [
+    {
+      "step_id": "step_1",
+      "step_index": 1,
+      "title": "Linear Isolation",
+      "description": "Isolated elementary trigonometric equation: \\cos(x) = 0",
+      "expression": {
+        "raw": "\\cos(x) = 0",
+        "latex": "\\cos(x) = 0",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": null,
+      "step_type": "equation",
+      "rule_used": "Linear Isolation",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {}
+    },
+    {
+      "step_id": "step_2",
+      "step_index": 2,
+      "title": "Step 2",
+      "description": "Find acute reference angle alpha in Quadrant I where alpha = |\\cos^(-1)(|0|)|",
+      "expression": {
+        "raw": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+        "latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": {
+        "from_latex": "\\cos(x) = 0",
+        "to_latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+        "rule_name": "Verified Step",
+        "rule_formula_latex": null,
+        "justification": "Find acute reference angle alpha in Quadrant I where alpha = |\\cos^(-1)(|0|)|"
+      },
+      "step_type": "equation",
+      "rule_used": null,
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {}
+    },
+    {
+      "step_id": "step_3",
+      "step_index": 3,
+      "title": "Step 3",
+      "description": "Quadrant Analysis: Since cos(x) = 0, angle x lies on the vertical axis at pi/2 and 3pi/2",
+      "expression": {
+        "raw": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+        "latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": {
+        "from_latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+        "to_latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+        "rule_name": "Verified Step",
+        "rule_formula_latex": null,
+        "justification": "Quadrant Analysis: Since cos(x) = 0, angle x lies on the vertical axis at pi/2 and 3pi/2"
+      },
+      "step_type": "equation",
+      "rule_used": null,
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {}
+    },
+    {
+      "step_id": "step_4",
+      "step_index": 4,
+      "title": "Step 4",
+      "description": "Determine all distinct principal roots in domain x in [0, 2pi)",
+      "expression": {
+        "raw": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+        "latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": {
+        "from_latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+        "to_latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+        "rule_name": "Verified Step",
+        "rule_formula_latex": null,
+        "justification": "Determine all distinct principal roots in domain x in [0, 2pi)"
+      },
+      "step_type": "equation",
+      "rule_used": null,
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {}
+    },
+    {
+      "step_id": "step_5",
+      "step_index": 5,
+      "title": "Step 5",
+      "description": "Verify principal solutions by direct evaluation in trigonometric function",
+      "expression": {
+        "raw": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+        "latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": {
+        "from_latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+        "to_latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+        "rule_name": "Verified Step",
+        "rule_formula_latex": null,
+        "justification": "Verify principal solutions by direct evaluation in trigonometric function"
+      },
+      "step_type": "equation",
+      "rule_used": null,
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {}
+    },
+    {
+      "step_id": "step_6",
+      "step_index": 6,
+      "title": "Step 6",
+      "description": "Formulate the complete family of general periodic solutions (k in Z)",
+      "expression": {
+        "raw": "x = \\frac{3\\pi}{2} + 2k\\pi \\quad \\text{or} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\quad (k \\in \\mathbb{Z})",
+        "latex": "x = \\frac{3\\pi}{2} + 2k\\pi \\quad \\text{or} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\quad (k \\in \\mathbb{Z})",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": {
+        "from_latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+        "to_latex": "x = \\frac{3\\pi}{2} + 2k\\pi \\quad \\text{or} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\quad (k \\in \\mathbb{Z})",
+        "rule_name": "Verified Step",
+        "rule_formula_latex": null,
+        "justification": "Formulate the complete family of general periodic solutions (k in Z)"
+      },
+      "step_type": "equation",
+      "rule_used": null,
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {}
+    }
+  ],
+  "verification": {
+    "is_verified": true,
+    "method": "Axiom /api/solve Verified Payload",
+    "summary": "Mathematical solution generated by Axiom Engine.",
+    "checked_values": {},
+    "residuals": [],
+    "warnings": []
+  },
+  "graph_spec": {
+    "expression": "cos(x)",
+    "latex_label": "f(x) = cos(x)",
+    "variable": "x",
+    "x_range": [
+      -5.0,
+      5.0
+    ],
+    "y_range": null,
+    "roots": [],
+    "key_points": [],
+    "secondary_expression": null,
+    "secondary_label": null
+  },
+  "source_engine": "api.solve",
+  "metadata": {}
+}

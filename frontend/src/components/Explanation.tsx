@@ -54,6 +54,11 @@ export interface QuestionMultiMethodData {
 }
 
 const THEME_STYLES: Record<ThemeType, { bg: string, card: string, header: string }> = {
+  executive: {
+    bg: "bg-[#090B10]",
+    card: "bg-[#11141B] border-[#1F2633] shadow-lg text-[#F4F6FA]",
+    header: "bg-[#0C0F16]/95 border-[#1F2633] text-[#F4F6FA]"
+  },
   blueprint: {
     bg: "bg-[#041224]",
     card: "bg-[#061b36] border-cyan-500/40 shadow-xl",

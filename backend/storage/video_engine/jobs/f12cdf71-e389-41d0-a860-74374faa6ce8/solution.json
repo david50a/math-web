@@ -1,0 +1,305 @@
+{
+  "solution_id": "sol_78b98df0c20bdc2d",
+  "problem_input": "The Puzzle  You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb.  You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room.  How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?",
+  "problem_latex": "The Puzzle  You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb.  You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room.  How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?",
+  "domain": "logic",
+  "topic": "puzzle",
+  "method_used": "Structured Logic Formalization & Constraint Check",
+  "final_answer": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3.",
+  "final_answer_latex": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3.",
+  "variables": [],
+  "steps": [
+    {
+      "step_id": "step_1",
+      "step_index": 1,
+      "title": "Step 1: Initial Setup",
+      "description": "All three switches are initially OFF. All three bulbs are OFF and cold.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Step 1: Initial Setup",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_0_a",
+            "label": "Step 1: Initial Setup",
+            "shape": "box"
+          },
+          {
+            "id": "n_0_b",
+            "label": "Step 1: Initial Setup",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_0_a",
+            "target_id": "n_0_b",
+            "label": "Step 1: Initial Se",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_2",
+      "step_index": 2,
+      "title": "Step 2: Activate First Switch",
+      "description": "Flip switch 1 ON and leave it on for several minutes. This allows the corresponding bulb to heat up significantly.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Step 2: Activate First Switch",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_1_a",
+            "label": "Step 1: Initial Setup",
+            "shape": "box"
+          },
+          {
+            "id": "n_1_b",
+            "label": "Step 2: Activate First Swi",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_1_a",
+            "target_id": "n_1_b",
+            "label": "Step 2: Activate F",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_3",
+      "step_index": 3,
+      "title": "Step 3: Reset and Activate Second Switch",
+      "description": "After the waiting period, flip switch 1 OFF. Immediately flip switch 2 ON. Now switch 2 is ON and switch 1 is OFF.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Step 3: Reset and Activate Second Switch",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_2_a",
+            "label": "Step 2: Activate First Swi",
+            "shape": "box"
+          },
+          {
+            "id": "n_2_b",
+            "label": "Step 3: Reset and Activate",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_2_a",
+            "target_id": "n_2_b",
+            "label": "Step 3: Reset and ",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_4",
+      "step_index": 4,
+      "title": "Step 4: Enter Bulb Room (Single Visit)",
+      "description": "Open the door and observe the three bulbs. There are three possible states for each bulb: ON, OFF+HOT, OFF+COLD.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Step 4: Enter Bulb Room (Single Visit)",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_3_a",
+            "label": "Step 3: Reset and Activate",
+            "shape": "box"
+          },
+          {
+            "id": "n_3_b",
+            "label": "Step 4: Enter Bulb Room (S",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_3_a",
+            "target_id": "n_3_b",
+            "label": "Step 4: Enter Bulb",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_5",
+      "step_index": 5,
+      "title": "Step 5: Deduce Mappings",
+      "description": "Map the observed states to switches based on the physical properties of incandescent bulbs (they retain heat after being turned off).",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Step 5: Deduce Mappings",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_4_a",
+            "label": "Step 4: Enter Bulb Room (S",
+            "shape": "box"
+          },
+          {
+            "id": "n_4_b",
+            "label": "Step 5: Deduce Mappings",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_4_a",
+            "target_id": "n_4_b",
+            "label": "Step 5: Deduce Map",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_6",
+      "step_index": 6,
+      "title": "Case & Constraint Table",
+      "description": "Exhaustive check of candidate cases against the problem constraints.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "table",
+      "rule_used": "Case & Constraint Table",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "raw_data": {
+          "headers": [
+            "Bulb State",
+            "Controlling Switch"
+          ],
+          "rows": [
+            [
+              "ON",
+              "Switch 2"
+            ],
+            [
+              "OFF, HOT",
+              "Switch 1"
+            ],
+            [
+              "OFF, COLD",
+              "Switch 3"
+            ]
+          ]
+        },
+        "table_text": "Unique Solution",
+        "diagram_nodes": [
+          {
+            "id": "n_5_a",
+            "label": "Step 5: Deduce Mappings",
+            "shape": "box"
+          },
+          {
+            "id": "n_5_b",
+            "label": "Case & Constraint Table",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_5_a",
+            "target_id": "n_5_b",
+            "label": "Case & Constraint ",
+            "directed": true
+          }
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "is_verified": true,
+    "method": "Structured Logic Formalization & Constraint Check",
+    "summary": "The solution works because incandescent bulbs generate heat when powered. By timing the first switch-on period, we create a thermal signature. Switch 2 is identified by being ON during observation. Switch 1 is identified by residual heat. Switch 3 is the only remaining switch and its bulb must be OFF and cold since it was never activated.",
+    "checked_values": {},
+    "residuals": [],
+    "warnings": []
+  },
+  "graph_spec": null,
+  "source_engine": "engine.core.orchestrator",
+  "metadata": {
+    "classification": "Unique Solution",
+    "explanation_style": "guided",
+    "execution_time_ms": 7005.7,
+    "visual_diagram": {
+      "diagram_type": "logic_deduction",
+      "nodes": [
+        {
+          "id": "premise",
+          "label": "Step 1: Initial Setup",
+          "shape": "box"
+        },
+        {
+          "id": "rule",
+          "label": "Step 2: Activate First Swi",
+          "shape": "pill"
+        },
+        {
+          "id": "conclusion",
+          "label": "Turn on the first switch and",
+          "shape": "box"
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "premise",
+          "target_id": "rule",
+          "label": "Apply",
+          "directed": true
+        },
+        {
+          "source_id": "rule",
+          "target_id": "conclusion",
+          "label": "Yields ∴",
+          "directed": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,3229 @@
+{
+  "dsl_version": "1.0",
+  "script_id": "scr_2eafc850a799",
+  "lesson_id": "les_f25ae7e84e36",
+  "solution_id": "sol_1b31b017fbcdb6b1",
+  "title": "Deductive Logic Puzzles & Case Elimination",
+  "domain": "logic",
+  "language": "en",
+  "video_format": "landscape",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "style": {
+    "theme_name": "chalkboard",
+    "background": "#0E1712",
+    "surface": "#14231B",
+    "surface_border": "#2A4435",
+    "primary": "#FBBF24",
+    "secondary": "#34D399",
+    "accent": "#FDE047",
+    "success": "#4ADE80",
+    "warning": "#FB923C",
+    "danger": "#FB7185",
+    "text_primary": "#F5F5ED",
+    "text_muted": "#A7B8AD",
+    "font_family": "Inter",
+    "mono_font_family": "JetBrains Mono"
+  },
+  "scenes": [
+    {
+      "scene_id": "scene_01_beat_intro",
+      "order": 1,
+      "title": "Deductive Logic Puzzles & Case Elimination",
+      "phase_label": "1 / 6",
+      "duration_sec": 47.734,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 0.0,
+      "elements": [
+        {
+          "id": "beat_intro_kicker",
+          "position": {
+            "x": 0.0,
+            "y": 0.4
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#FBBF24",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "QED Solve • Formal Logic Studio",
+          "font_size": 22,
+          "weight": "semibold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": false
+        },
+        {
+          "id": "beat_intro_prompt",
+          "position": {
+            "x": 0.0,
+            "y": 0.02
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F5F5ED",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "Text",
+          "content": "Three boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges",
+          "font_size": 26,
+          "weight": "semibold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        },
+        {
+          "id": "beat_intro_method",
+          "position": {
+            "x": 0.0,
+            "y": -0.45
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#FDE047",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Exhaustive Derangement Enumeration + Information-Gain Proof",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Let's analyze this logical problem rigorously: Three boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\". Every single label is wrong—none of the boxes are labeled accurately. You are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit. Which box do you pick from, and how can you use that single fruit to correctly label all three boxes? Moving from formal premises through verified inference rules to a proven conclusion.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 5.0,
+        "actual_audio_duration_sec": 42.384,
+        "word_timestamps": [
+          {
+            "word": "Let's",
+            "start_sec": 0.0,
+            "end_sec": 0.321
+          },
+          {
+            "word": "analyze",
+            "start_sec": 0.321,
+            "end_sec": 0.882
+          },
+          {
+            "word": "this",
+            "start_sec": 0.882,
+            "end_sec": 1.202
+          },
+          {
+            "word": "logical",
+            "start_sec": 1.202,
+            "end_sec": 1.764
+          },
+          {
+            "word": "problem",
+            "start_sec": 1.764,
+            "end_sec": 2.325
+          },
+          {
+            "word": "rigorously:",
+            "start_sec": 2.325,
+            "end_sec": 3.271
+          },
+          {
+            "word": "Three",
+            "start_sec": 3.271,
+            "end_sec": 3.672
+          },
+          {
+            "word": "boxes",
+            "start_sec": 3.672,
+            "end_sec": 4.072
+          },
+          {
+            "word": "sit",
+            "start_sec": 4.072,
+            "end_sec": 4.313
+          },
+          {
+            "word": "on",
+            "start_sec": 4.313,
+            "end_sec": 4.473
+          },
+          {
+            "word": "a",
+            "start_sec": 4.473,
+            "end_sec": 4.634
+          },
+          {
+            "word": "table.",
+            "start_sec": 4.634,
+            "end_sec": 5.315
+          },
+          {
+            "word": "One",
+            "start_sec": 5.315,
+            "end_sec": 5.556
+          },
+          {
+            "word": "contains",
+            "start_sec": 5.556,
+            "end_sec": 6.197
+          },
+          {
+            "word": "only",
+            "start_sec": 6.197,
+            "end_sec": 6.518
+          },
+          {
+            "word": "apples,",
+            "start_sec": 6.518,
+            "end_sec": 7.143
+          },
+          {
+            "word": "one",
+            "start_sec": 7.143,
+            "end_sec": 7.383
+          },
+          {
+            "word": "contains",
+            "start_sec": 7.383,
+            "end_sec": 8.025
+          },
+          {
+            "word": "only",
+            "start_sec": 8.025,
+            "end_sec": 8.345
+          },
+          {
+            "word": "oranges,",
+            "start_sec": 8.345,
+            "end_sec": 9.051
+          },
+          {
+            "word": "and",
+            "start_sec": 9.051,
+            "end_sec": 9.291
+          },
+          {
+            "word": "one",
+            "start_sec": 9.291,
+            "end_sec": 9.532
+          },
+          {
+            "word": "contains",
+            "start_sec": 9.532,
+            "end_sec": 10.173
+          },
+          {
+            "word": "a",
+            "start_sec": 10.173,
+            "end_sec": 10.333
+          },
+          {
+            "word": "mix",
+            "start_sec": 10.333,
+            "end_sec": 10.574
+          },
+          {
+            "word": "of",
+            "start_sec": 10.574,
+            "end_sec": 10.734
+          },
+          {
+            "word": "both",
+            "start_sec": 10.734,
+            "end_sec": 11.055
+          },
+          {
+            "word": "apples",
+            "start_sec": 11.055,
+            "end_sec": 11.536
+          },
+          {
+            "word": "and",
+            "start_sec": 11.536,
+            "end_sec": 11.776
+          },
+          {
+            "word": "oranges.",
+            "start_sec": 11.776,
+            "end_sec": 12.618
+          },
+          {
+            "word": "Each",
+            "start_sec": 12.618,
+            "end_sec": 12.939
+          },
+          {
+            "word": "box",
+            "start_sec": 12.939,
+            "end_sec": 13.179
+          },
+          {
+            "word": "has",
+            "start_sec": 13.179,
+            "end_sec": 13.42
+          },
+          {
+            "word": "a",
+            "start_sec": 13.42,
+            "end_sec": 13.58
+          },
+          {
+            "word": "label:",
+            "start_sec": 13.58,
+            "end_sec": 14.125
+          },
+          {
+            "word": "\"Apples\",",
+            "start_sec": 14.125,
+            "end_sec": 14.751
+          },
+          {
+            "word": "\"Oranges\",",
+            "start_sec": 14.751,
+            "end_sec": 15.456
+          },
+          {
+            "word": "and",
+            "start_sec": 15.456,
+            "end_sec": 15.697
+          },
+          {
+            "word": "\"Apples",
+            "start_sec": 15.697,
+            "end_sec": 16.178
+          },
+          {
+            "word": "&",
+            "start_sec": 16.178,
+            "end_sec": 16.338
+          },
+          {
+            "word": "Oranges\".",
+            "start_sec": 16.338,
+            "end_sec": 17.18
+          },
+          {
+            "word": "Every",
+            "start_sec": 17.18,
+            "end_sec": 17.581
+          },
+          {
+            "word": "single",
+            "start_sec": 17.581,
+            "end_sec": 18.062
+          },
+          {
+            "word": "label",
+            "start_sec": 18.062,
+            "end_sec": 18.462
+          },
+          {
+            "word": "is",
+            "start_sec": 18.462,
+            "end_sec": 18.623
+          },
+          {
+            "word": "wrong—none",
+            "start_sec": 18.623,
+            "end_sec": 19.344
+          },
+          {
+            "word": "of",
+            "start_sec": 19.344,
+            "end_sec": 19.504
+          },
+          {
+            "word": "the",
+            "start_sec": 19.504,
+            "end_sec": 19.745
+          },
+          {
+            "word": "boxes",
+            "start_sec": 19.745,
+            "end_sec": 20.146
+          },
+          {
+            "word": "are",
+            "start_sec": 20.146,
+            "end_sec": 20.386
+          },
+          {
+            "word": "labeled",
+            "start_sec": 20.386,
+            "end_sec": 20.947
+          },
+          {
+            "word": "accurately.",
+            "start_sec": 20.947,
+            "end_sec": 22.03
+          },
+          {
+            "word": "You",
+            "start_sec": 22.03,
+            "end_sec": 22.27
+          },
+          {
+            "word": "are",
+            "start_sec": 22.27,
+            "end_sec": 22.511
+          },
+          {
+            "word": "allowed",
+            "start_sec": 22.511,
+            "end_sec": 23.072
+          },
+          {
+            "word": "to",
+            "start_sec": 23.072,
+            "end_sec": 23.232
+          },
+          {
+            "word": "reach",
+            "start_sec": 23.232,
+            "end_sec": 23.633
+          },
+          {
+            "word": "into",
+            "start_sec": 23.633,
+            "end_sec": 23.954
+          },
+          {
+            "word": "only",
+            "start_sec": 23.954,
+            "end_sec": 24.274
+          },
+          {
+            "word": "one",
+            "start_sec": 24.274,
+            "end_sec": 24.515
+          },
+          {
+            "word": "box,",
+            "start_sec": 24.515,
+            "end_sec": 24.9
+          },
+          {
+            "word": "without",
+            "start_sec": 24.9,
+            "end_sec": 25.461
+          },
+          {
+            "word": "looking",
+            "start_sec": 25.461,
+            "end_sec": 26.022
+          },
+          {
+            "word": "inside,",
+            "start_sec": 26.022,
+            "end_sec": 26.647
+          },
+          {
+            "word": "and",
+            "start_sec": 26.647,
+            "end_sec": 26.888
+          },
+          {
+            "word": "pull",
+            "start_sec": 26.888,
+            "end_sec": 27.208
+          },
+          {
+            "word": "out",
+            "start_sec": 27.208,
+            "end_sec": 27.449
+          },
+          {
+            "word": "one",
+            "start_sec": 27.449,
+            "end_sec": 27.689
+          },
+          {
+            "word": "single",
+            "start_sec": 27.689,
+            "end_sec": 28.17
+          },
+          {
+            "word": "piece",
+            "start_sec": 28.17,
+            "end_sec": 28.571
+          },
+          {
+            "word": "of",
+            "start_sec": 28.571,
+            "end_sec": 28.732
+          },
+          {
+            "word": "fruit.",
+            "start_sec": 28.732,
+            "end_sec": 29.413
+          },
+          {
+            "word": "Which",
+            "start_sec": 29.413,
+            "end_sec": 29.814
+          },
+          {
+            "word": "box",
+            "start_sec": 29.814,
+            "end_sec": 30.054
+          },
+          {
+            "word": "do",
+            "start_sec": 30.054,
+            "end_sec": 30.215
+          },
+          {
+            "word": "you",
+            "start_sec": 30.215,
+            "end_sec": 30.455
+          },
+          {
+            "word": "pick",
+            "start_sec": 30.455,
+            "end_sec": 30.776
+          },
+          {
+            "word": "from,",
+            "start_sec": 30.776,
+            "end_sec": 31.241
+          },
+          {
+            "word": "and",
+            "start_sec": 31.241,
+            "end_sec": 31.481
+          },
+          {
+            "word": "how",
+            "start_sec": 31.481,
+            "end_sec": 31.722
+          },
+          {
+            "word": "can",
+            "start_sec": 31.722,
+            "end_sec": 31.962
+          },
+          {
+            "word": "you",
+            "start_sec": 31.962,
+            "end_sec": 32.203
+          },
+          {
+            "word": "use",
+            "start_sec": 32.203,
+            "end_sec": 32.443
+          },
+          {
+            "word": "that",
+            "start_sec": 32.443,
+            "end_sec": 32.764
+          },
+          {
+            "word": "single",
+            "start_sec": 32.764,
+            "end_sec": 33.245
+          },
+          {
+            "word": "fruit",
+            "start_sec": 33.245,
+            "end_sec": 33.646
+          },
+          {
+            "word": "to",
+            "start_sec": 33.646,
+            "end_sec": 33.806
+          },
+          {
+            "word": "correctly",
+            "start_sec": 33.806,
+            "end_sec": 34.528
+          },
+          {
+            "word": "label",
+            "start_sec": 34.528,
+            "end_sec": 34.929
+          },
+          {
+            "word": "all",
+            "start_sec": 34.929,
+            "end_sec": 35.169
+          },
+          {
+            "word": "three",
+            "start_sec": 35.169,
+            "end_sec": 35.57
+          },
+          {
+            "word": "boxes?",
+            "start_sec": 35.57,
+            "end_sec": 36.251
+          },
+          {
+            "word": "Moving",
+            "start_sec": 36.251,
+            "end_sec": 36.732
+          },
+          {
+            "word": "from",
+            "start_sec": 36.732,
+            "end_sec": 37.053
+          },
+          {
+            "word": "formal",
+            "start_sec": 37.053,
+            "end_sec": 37.534
+          },
+          {
+            "word": "premises",
+            "start_sec": 37.534,
+            "end_sec": 38.175
+          },
+          {
+            "word": "through",
+            "start_sec": 38.175,
+            "end_sec": 38.736
+          },
+          {
+            "word": "verified",
+            "start_sec": 38.736,
+            "end_sec": 39.378
+          },
+          {
+            "word": "inference",
+            "start_sec": 39.378,
+            "end_sec": 40.099
+          },
+          {
+            "word": "rules",
+            "start_sec": 40.099,
+            "end_sec": 40.5
+          },
+          {
+            "word": "to",
+            "start_sec": 40.5,
+            "end_sec": 40.66
+          },
+          {
+            "word": "a",
+            "start_sec": 40.66,
+            "end_sec": 40.821
+          },
+          {
+            "word": "proven",
+            "start_sec": 40.821,
+            "end_sec": 41.302
+          },
+          {
+            "word": "conclusion.",
+            "start_sec": 41.302,
+            "end_sec": 42.384
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 0.35,
+          "end_sec": 3.621,
+          "text": "Let's analyze this logical problem rigorously:",
+          "rtl": false
+        },
+        {
+          "start_sec": 3.621,
+          "end_sec": 5.665,
+          "text": "Three boxes sit on a table.",
+          "rtl": false
+        },
+        {
+          "start_sec": 5.665,
+          "end_sec": 9.882,
+          "text": "One contains only apples, one contains only oranges, and one",
+          "rtl": false
+        },
+        {
+          "start_sec": 9.882,
+          "end_sec": 12.968,
+          "text": "contains a mix of both apples and oranges.",
+          "rtl": false
+        },
+        {
+          "start_sec": 12.968,
+          "end_sec": 14.475,
+          "text": "Each box has a label:",
+          "rtl": false
+        },
+        {
+          "start_sec": 14.475,
+          "end_sec": 17.53,
+          "text": "\"Apples\", \"Oranges\", and \"Apples & Oranges\".",
+          "rtl": false
+        },
+        {
+          "start_sec": 17.53,
+          "end_sec": 21.297,
+          "text": "Every single label is wrong—none of the boxes are labeled",
+          "rtl": false
+        },
+        {
+          "start_sec": 21.297,
+          "end_sec": 22.38,
+          "text": "accurately.",
+          "rtl": false
+        },
+        {
+          "start_sec": 22.38,
+          "end_sec": 25.811,
+          "text": "You are allowed to reach into only one box, without",
+          "rtl": false
+        },
+        {
+          "start_sec": 25.811,
+          "end_sec": 29.763,
+          "text": "looking inside, and pull out one single piece of fruit.",
+          "rtl": false
+        },
+        {
+          "start_sec": 29.763,
+          "end_sec": 32.553,
+          "text": "Which box do you pick from, and how can you",
+          "rtl": false
+        },
+        {
+          "start_sec": 32.553,
+          "end_sec": 36.601,
+          "text": "use that single fruit to correctly label all three boxes?",
+          "rtl": false
+        },
+        {
+          "start_sec": 36.601,
+          "end_sec": 41.01,
+          "text": "Moving from formal premises through verified inference rules to",
+          "rtl": false
+        },
+        {
+          "start_sec": 41.01,
+          "end_sec": 42.734,
+          "text": "a proven conclusion.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "title_card",
+        "padding": 0.06,
+        "show_header": false,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "intro",
+        "beat_id": "beat_intro"
+      }
+    },
+    {
+      "scene_id": "scene_02_beat_step_1",
+      "order": 2,
+      "title": "Formalize Labels & Derangement Constraint",
+      "phase_label": "2 / 6",
+      "duration_sec": 25.334,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 47.734,
+      "elements": [
+        {
+          "id": "beat_step_1_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n1",
+              "label": "Formalize Labels & Derangeme",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#FBBF24"
+            },
+            {
+              "id": "n2",
+              "label": "\\forall i \\in \\{1,\\dots,3\\},\\; \\te",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n1",
+              "target_id": "n2",
+              "label": "Formalize Labels &",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": null
+        },
+        {
+          "id": "beat_step_1_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F5F5ED",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Constraint: Actual(i) ≠ Label(i) for all boxes i.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "First, let's look closely at what we are given. There are 3 containers labeled 'Apples', 'Oranges', 'Apples & Oranges'. Since every label is wrong, no container holds its own label: for all i from 1 to 3, Actual(i) does not equal Label(i). This constraint of a derangement is our starting point.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 21.984,
+        "word_timestamps": [
+          {
+            "word": "First,",
+            "start_sec": 0.0,
+            "end_sec": 0.587
+          },
+          {
+            "word": "let's",
+            "start_sec": 0.587,
+            "end_sec": 0.932
+          },
+          {
+            "word": "look",
+            "start_sec": 0.932,
+            "end_sec": 1.277
+          },
+          {
+            "word": "closely",
+            "start_sec": 1.277,
+            "end_sec": 1.881
+          },
+          {
+            "word": "at",
+            "start_sec": 1.881,
+            "end_sec": 2.053
+          },
+          {
+            "word": "what",
+            "start_sec": 2.053,
+            "end_sec": 2.399
+          },
+          {
+            "word": "we",
+            "start_sec": 2.399,
+            "end_sec": 2.571
+          },
+          {
+            "word": "are",
+            "start_sec": 2.571,
+            "end_sec": 2.83
+          },
+          {
+            "word": "given.",
+            "start_sec": 2.83,
+            "end_sec": 3.563
+          },
+          {
+            "word": "There",
+            "start_sec": 3.563,
+            "end_sec": 3.995
+          },
+          {
+            "word": "are",
+            "start_sec": 3.995,
+            "end_sec": 4.254
+          },
+          {
+            "word": "3",
+            "start_sec": 4.254,
+            "end_sec": 4.426
+          },
+          {
+            "word": "containers",
+            "start_sec": 4.426,
+            "end_sec": 5.289
+          },
+          {
+            "word": "labeled",
+            "start_sec": 5.289,
+            "end_sec": 5.893
+          },
+          {
+            "word": "'Apples',",
+            "start_sec": 5.893,
+            "end_sec": 6.566
+          },
+          {
+            "word": "'Oranges',",
+            "start_sec": 6.566,
+            "end_sec": 7.325
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 7.325,
+            "end_sec": 7.843
+          },
+          {
+            "word": "&",
+            "start_sec": 7.843,
+            "end_sec": 8.015
+          },
+          {
+            "word": "Oranges'.",
+            "start_sec": 8.015,
+            "end_sec": 8.921
+          },
+          {
+            "word": "Since",
+            "start_sec": 8.921,
+            "end_sec": 9.353
+          },
+          {
+            "word": "every",
+            "start_sec": 9.353,
+            "end_sec": 9.784
+          },
+          {
+            "word": "label",
+            "start_sec": 9.784,
+            "end_sec": 10.215
+          },
+          {
+            "word": "is",
+            "start_sec": 10.215,
+            "end_sec": 10.388
+          },
+          {
+            "word": "wrong,",
+            "start_sec": 10.388,
+            "end_sec": 10.975
+          },
+          {
+            "word": "no",
+            "start_sec": 10.975,
+            "end_sec": 11.147
+          },
+          {
+            "word": "container",
+            "start_sec": 11.147,
+            "end_sec": 11.924
+          },
+          {
+            "word": "holds",
+            "start_sec": 11.924,
+            "end_sec": 12.355
+          },
+          {
+            "word": "its",
+            "start_sec": 12.355,
+            "end_sec": 12.614
+          },
+          {
+            "word": "own",
+            "start_sec": 12.614,
+            "end_sec": 12.873
+          },
+          {
+            "word": "label:",
+            "start_sec": 12.873,
+            "end_sec": 13.46
+          },
+          {
+            "word": "for",
+            "start_sec": 13.46,
+            "end_sec": 13.718
+          },
+          {
+            "word": "all",
+            "start_sec": 13.718,
+            "end_sec": 13.977
+          },
+          {
+            "word": "i",
+            "start_sec": 13.977,
+            "end_sec": 14.15
+          },
+          {
+            "word": "from",
+            "start_sec": 14.15,
+            "end_sec": 14.495
+          },
+          {
+            "word": "1",
+            "start_sec": 14.495,
+            "end_sec": 14.668
+          },
+          {
+            "word": "to",
+            "start_sec": 14.668,
+            "end_sec": 14.84
+          },
+          {
+            "word": "3,",
+            "start_sec": 14.84,
+            "end_sec": 15.168
+          },
+          {
+            "word": "Actual(i)",
+            "start_sec": 15.168,
+            "end_sec": 15.772
+          },
+          {
+            "word": "does",
+            "start_sec": 15.772,
+            "end_sec": 16.117
+          },
+          {
+            "word": "not",
+            "start_sec": 16.117,
+            "end_sec": 16.376
+          },
+          {
+            "word": "equal",
+            "start_sec": 16.376,
+            "end_sec": 16.807
+          },
+          {
+            "word": "Label(i).",
+            "start_sec": 16.807,
+            "end_sec": 17.627
+          },
+          {
+            "word": "This",
+            "start_sec": 17.627,
+            "end_sec": 17.972
+          },
+          {
+            "word": "constraint",
+            "start_sec": 17.972,
+            "end_sec": 18.835
+          },
+          {
+            "word": "of",
+            "start_sec": 18.835,
+            "end_sec": 19.007
+          },
+          {
+            "word": "a",
+            "start_sec": 19.007,
+            "end_sec": 19.18
+          },
+          {
+            "word": "derangement",
+            "start_sec": 19.18,
+            "end_sec": 20.129
+          },
+          {
+            "word": "is",
+            "start_sec": 20.129,
+            "end_sec": 20.302
+          },
+          {
+            "word": "our",
+            "start_sec": 20.302,
+            "end_sec": 20.56
+          },
+          {
+            "word": "starting",
+            "start_sec": 20.56,
+            "end_sec": 21.251
+          },
+          {
+            "word": "point.",
+            "start_sec": 21.251,
+            "end_sec": 21.984
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 48.084,
+          "end_sec": 51.647,
+          "text": "First, let's look closely at what we are given.",
+          "rtl": false
+        },
+        {
+          "start_sec": 51.647,
+          "end_sec": 56.099,
+          "text": "There are 3 containers labeled 'Apples', 'Oranges', 'Apples &",
+          "rtl": false
+        },
+        {
+          "start_sec": 56.099,
+          "end_sec": 57.005,
+          "text": "Oranges'.",
+          "rtl": false
+        },
+        {
+          "start_sec": 57.005,
+          "end_sec": 60.957,
+          "text": "Since every label is wrong, no container holds its own",
+          "rtl": false
+        },
+        {
+          "start_sec": 60.957,
+          "end_sec": 61.544,
+          "text": "label:",
+          "rtl": false
+        },
+        {
+          "start_sec": 61.544,
+          "end_sec": 64.46,
+          "text": "for all i from 1 to 3, Actual(i) does not",
+          "rtl": false
+        },
+        {
+          "start_sec": 64.46,
+          "end_sec": 65.711,
+          "text": "equal Label(i).",
+          "rtl": false
+        },
+        {
+          "start_sec": 65.711,
+          "end_sec": 70.068,
+          "text": "This constraint of a derangement is our starting point.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_1"
+      }
+    },
+    {
+      "scene_id": "scene_03_beat_step_2",
+      "order": 3,
+      "title": "Exhaustive Derangement Enumeration",
+      "phase_label": "3 / 6",
+      "duration_sec": 20.486,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 73.068,
+      "elements": [
+        {
+          "id": "beat_step_2_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_2",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_1_a",
+              "label": "\\forall i \\in \\{1,\\dots,3\\",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#FBBF24"
+            },
+            {
+              "id": "n_1_b",
+              "label": "Exhaustive Derangement Enu",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_1_a",
+              "target_id": "n_1_b",
+              "label": "Exhaustive Derange",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Exhaustive Derangement Enumeration"
+        },
+        {
+          "id": "beat_step_2_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F5F5ED",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Two valid arrangements exist where no label matches the content.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, using exhaustive derangement enumeration: Out of 6 total permutations (3 factorial), exactly 2 valid derangements satisfy that every label is wrong. These are the only two possible ways the fruits could be actually distributed given the false labels.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 17.136,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.439
+          },
+          {
+            "word": "using",
+            "start_sec": 0.439,
+            "end_sec": 0.817
+          },
+          {
+            "word": "exhaustive",
+            "start_sec": 0.817,
+            "end_sec": 1.574
+          },
+          {
+            "word": "derangement",
+            "start_sec": 1.574,
+            "end_sec": 2.407
+          },
+          {
+            "word": "enumeration:",
+            "start_sec": 2.407,
+            "end_sec": 3.376
+          },
+          {
+            "word": "Out",
+            "start_sec": 3.376,
+            "end_sec": 3.603
+          },
+          {
+            "word": "of",
+            "start_sec": 3.603,
+            "end_sec": 3.754
+          },
+          {
+            "word": "6",
+            "start_sec": 3.754,
+            "end_sec": 3.906
+          },
+          {
+            "word": "total",
+            "start_sec": 3.906,
+            "end_sec": 4.284
+          },
+          {
+            "word": "permutations",
+            "start_sec": 4.284,
+            "end_sec": 5.192
+          },
+          {
+            "word": "(3",
+            "start_sec": 5.192,
+            "end_sec": 5.344
+          },
+          {
+            "word": "factorial),",
+            "start_sec": 5.344,
+            "end_sec": 6.161
+          },
+          {
+            "word": "exactly",
+            "start_sec": 6.161,
+            "end_sec": 6.691
+          },
+          {
+            "word": "2",
+            "start_sec": 6.691,
+            "end_sec": 6.842
+          },
+          {
+            "word": "valid",
+            "start_sec": 6.842,
+            "end_sec": 7.221
+          },
+          {
+            "word": "derangements",
+            "start_sec": 7.221,
+            "end_sec": 8.129
+          },
+          {
+            "word": "satisfy",
+            "start_sec": 8.129,
+            "end_sec": 8.659
+          },
+          {
+            "word": "that",
+            "start_sec": 8.659,
+            "end_sec": 8.962
+          },
+          {
+            "word": "every",
+            "start_sec": 8.962,
+            "end_sec": 9.34
+          },
+          {
+            "word": "label",
+            "start_sec": 9.34,
+            "end_sec": 9.718
+          },
+          {
+            "word": "is",
+            "start_sec": 9.718,
+            "end_sec": 9.87
+          },
+          {
+            "word": "wrong.",
+            "start_sec": 9.87,
+            "end_sec": 10.513
+          },
+          {
+            "word": "These",
+            "start_sec": 10.513,
+            "end_sec": 10.892
+          },
+          {
+            "word": "are",
+            "start_sec": 10.892,
+            "end_sec": 11.119
+          },
+          {
+            "word": "the",
+            "start_sec": 11.119,
+            "end_sec": 11.346
+          },
+          {
+            "word": "only",
+            "start_sec": 11.346,
+            "end_sec": 11.649
+          },
+          {
+            "word": "two",
+            "start_sec": 11.649,
+            "end_sec": 11.876
+          },
+          {
+            "word": "possible",
+            "start_sec": 11.876,
+            "end_sec": 12.481
+          },
+          {
+            "word": "ways",
+            "start_sec": 12.481,
+            "end_sec": 12.784
+          },
+          {
+            "word": "the",
+            "start_sec": 12.784,
+            "end_sec": 13.011
+          },
+          {
+            "word": "fruits",
+            "start_sec": 13.011,
+            "end_sec": 13.465
+          },
+          {
+            "word": "could",
+            "start_sec": 13.465,
+            "end_sec": 13.844
+          },
+          {
+            "word": "be",
+            "start_sec": 13.844,
+            "end_sec": 13.995
+          },
+          {
+            "word": "actually",
+            "start_sec": 13.995,
+            "end_sec": 14.6
+          },
+          {
+            "word": "distributed",
+            "start_sec": 14.6,
+            "end_sec": 15.433
+          },
+          {
+            "word": "given",
+            "start_sec": 15.433,
+            "end_sec": 15.811
+          },
+          {
+            "word": "the",
+            "start_sec": 15.811,
+            "end_sec": 16.039
+          },
+          {
+            "word": "false",
+            "start_sec": 16.039,
+            "end_sec": 16.417
+          },
+          {
+            "word": "labels.",
+            "start_sec": 16.417,
+            "end_sec": 17.136
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 73.418,
+          "end_sec": 76.794,
+          "text": "Next, using exhaustive derangement enumeration:",
+          "rtl": false
+        },
+        {
+          "start_sec": 76.794,
+          "end_sec": 80.639,
+          "text": "Out of 6 total permutations (3 factorial), exactly 2 valid",
+          "rtl": false
+        },
+        {
+          "start_sec": 80.639,
+          "end_sec": 83.931,
+          "text": "derangements satisfy that every label is wrong.",
+          "rtl": false
+        },
+        {
+          "start_sec": 83.931,
+          "end_sec": 87.262,
+          "text": "These are the only two possible ways the fruits could",
+          "rtl": false
+        },
+        {
+          "start_sec": 87.262,
+          "end_sec": 90.554,
+          "text": "be actually distributed given the false labels.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_2"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_2"
+      }
+    },
+    {
+      "scene_id": "scene_04_beat_step_3",
+      "order": 4,
+      "title": "Single-Probe Distinguishability Analysis",
+      "phase_label": "4 / 6",
+      "duration_sec": 27.974,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 93.554,
+      "elements": [
+        {
+          "id": "beat_step_3_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_2_a",
+              "label": "Exhaustive Derangement Enu",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#FBBF24"
+            },
+            {
+              "id": "n_2_b",
+              "label": "Single-Probe Distinguishab",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_2_a",
+              "target_id": "n_2_b",
+              "label": "Single-Probe Disti",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Single-Probe Distinguishability Analysis"
+        },
+        {
+          "id": "beat_step_3_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F5F5ED",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Probing 'Apples & Oranges' uniquely solves the puzzle.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, using single-probe distinguishability analysis: Only probing the box labeled 'Apples & Oranges' partitions both derangements into singletons—meaning one unique layout exists for whatever fruit is drawn. Probing 'Apples' is ambiguous if you draw Oranges (two valid layouts remain). Probing 'Oranges' is ambiguous if you draw Apples (two valid layouts remain).",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 24.624,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.458
+          },
+          {
+            "word": "using",
+            "start_sec": 0.458,
+            "end_sec": 0.852
+          },
+          {
+            "word": "single-probe",
+            "start_sec": 0.852,
+            "end_sec": 1.72
+          },
+          {
+            "word": "distinguishability",
+            "start_sec": 1.72,
+            "end_sec": 3.14
+          },
+          {
+            "word": "analysis:",
+            "start_sec": 3.14,
+            "end_sec": 3.913
+          },
+          {
+            "word": "Only",
+            "start_sec": 3.913,
+            "end_sec": 4.229
+          },
+          {
+            "word": "probing",
+            "start_sec": 4.229,
+            "end_sec": 4.781
+          },
+          {
+            "word": "the",
+            "start_sec": 4.781,
+            "end_sec": 5.018
+          },
+          {
+            "word": "box",
+            "start_sec": 5.018,
+            "end_sec": 5.255
+          },
+          {
+            "word": "labeled",
+            "start_sec": 5.255,
+            "end_sec": 5.807
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 5.807,
+            "end_sec": 6.28
+          },
+          {
+            "word": "&",
+            "start_sec": 6.28,
+            "end_sec": 6.438
+          },
+          {
+            "word": "Oranges'",
+            "start_sec": 6.438,
+            "end_sec": 6.99
+          },
+          {
+            "word": "partitions",
+            "start_sec": 6.99,
+            "end_sec": 7.779
+          },
+          {
+            "word": "both",
+            "start_sec": 7.779,
+            "end_sec": 8.095
+          },
+          {
+            "word": "derangements",
+            "start_sec": 8.095,
+            "end_sec": 9.042
+          },
+          {
+            "word": "into",
+            "start_sec": 9.042,
+            "end_sec": 9.357
+          },
+          {
+            "word": "singletons—meaning",
+            "start_sec": 9.357,
+            "end_sec": 10.699
+          },
+          {
+            "word": "one",
+            "start_sec": 10.699,
+            "end_sec": 10.935
+          },
+          {
+            "word": "unique",
+            "start_sec": 10.935,
+            "end_sec": 11.409
+          },
+          {
+            "word": "layout",
+            "start_sec": 11.409,
+            "end_sec": 11.882
+          },
+          {
+            "word": "exists",
+            "start_sec": 11.882,
+            "end_sec": 12.355
+          },
+          {
+            "word": "for",
+            "start_sec": 12.355,
+            "end_sec": 12.592
+          },
+          {
+            "word": "whatever",
+            "start_sec": 12.592,
+            "end_sec": 13.223
+          },
+          {
+            "word": "fruit",
+            "start_sec": 13.223,
+            "end_sec": 13.618
+          },
+          {
+            "word": "is",
+            "start_sec": 13.618,
+            "end_sec": 13.776
+          },
+          {
+            "word": "drawn.",
+            "start_sec": 13.776,
+            "end_sec": 14.446
+          },
+          {
+            "word": "Probing",
+            "start_sec": 14.446,
+            "end_sec": 14.998
+          },
+          {
+            "word": "'Apples'",
+            "start_sec": 14.998,
+            "end_sec": 15.472
+          },
+          {
+            "word": "is",
+            "start_sec": 15.472,
+            "end_sec": 15.63
+          },
+          {
+            "word": "ambiguous",
+            "start_sec": 15.63,
+            "end_sec": 16.34
+          },
+          {
+            "word": "if",
+            "start_sec": 16.34,
+            "end_sec": 16.498
+          },
+          {
+            "word": "you",
+            "start_sec": 16.498,
+            "end_sec": 16.734
+          },
+          {
+            "word": "draw",
+            "start_sec": 16.734,
+            "end_sec": 17.05
+          },
+          {
+            "word": "Oranges",
+            "start_sec": 17.05,
+            "end_sec": 17.602
+          },
+          {
+            "word": "(two",
+            "start_sec": 17.602,
+            "end_sec": 17.839
+          },
+          {
+            "word": "valid",
+            "start_sec": 17.839,
+            "end_sec": 18.233
+          },
+          {
+            "word": "layouts",
+            "start_sec": 18.233,
+            "end_sec": 18.786
+          },
+          {
+            "word": "remain).",
+            "start_sec": 18.786,
+            "end_sec": 19.535
+          },
+          {
+            "word": "Probing",
+            "start_sec": 19.535,
+            "end_sec": 20.087
+          },
+          {
+            "word": "'Oranges'",
+            "start_sec": 20.087,
+            "end_sec": 20.64
+          },
+          {
+            "word": "is",
+            "start_sec": 20.64,
+            "end_sec": 20.797
+          },
+          {
+            "word": "ambiguous",
+            "start_sec": 20.797,
+            "end_sec": 21.508
+          },
+          {
+            "word": "if",
+            "start_sec": 21.508,
+            "end_sec": 21.665
+          },
+          {
+            "word": "you",
+            "start_sec": 21.665,
+            "end_sec": 21.902
+          },
+          {
+            "word": "draw",
+            "start_sec": 21.902,
+            "end_sec": 22.218
+          },
+          {
+            "word": "Apples",
+            "start_sec": 22.218,
+            "end_sec": 22.691
+          },
+          {
+            "word": "(two",
+            "start_sec": 22.691,
+            "end_sec": 22.928
+          },
+          {
+            "word": "valid",
+            "start_sec": 22.928,
+            "end_sec": 23.322
+          },
+          {
+            "word": "layouts",
+            "start_sec": 23.322,
+            "end_sec": 23.874
+          },
+          {
+            "word": "remain).",
+            "start_sec": 23.874,
+            "end_sec": 24.624
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 93.904,
+          "end_sec": 97.817,
+          "text": "Next, using single-probe distinguishability analysis:",
+          "rtl": false
+        },
+        {
+          "start_sec": 97.817,
+          "end_sec": 101.999,
+          "text": "Only probing the box labeled 'Apples & Oranges' partitions both",
+          "rtl": false
+        },
+        {
+          "start_sec": 101.999,
+          "end_sec": 106.259,
+          "text": "derangements into singletons—meaning one unique layout exists",
+          "rtl": false
+        },
+        {
+          "start_sec": 106.259,
+          "end_sec": 108.35,
+          "text": "for whatever fruit is drawn.",
+          "rtl": false
+        },
+        {
+          "start_sec": 108.35,
+          "end_sec": 112.137,
+          "text": "Probing 'Apples' is ambiguous if you draw Oranges (two valid",
+          "rtl": false
+        },
+        {
+          "start_sec": 112.137,
+          "end_sec": 113.439,
+          "text": "layouts remain).",
+          "rtl": false
+        },
+        {
+          "start_sec": 113.439,
+          "end_sec": 117.226,
+          "text": "Probing 'Oranges' is ambiguous if you draw Apples (two valid",
+          "rtl": false
+        },
+        {
+          "start_sec": 117.226,
+          "end_sec": 118.528,
+          "text": "layouts remain).",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_3"
+      }
+    },
+    {
+      "scene_id": "scene_05_beat_step_4",
+      "order": 5,
+      "title": "Complete Labeling Deduction",
+      "phase_label": "5 / 6",
+      "duration_sec": 26.814,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 121.528,
+      "elements": [
+        {
+          "id": "beat_step_4_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_3_a",
+              "label": "Single-Probe Distinguishab",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#FBBF24"
+            },
+            {
+              "id": "n_3_b",
+              "label": "Complete Labeling Deductio",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_3_a",
+              "target_id": "n_3_b",
+              "label": "Complete Labeling ",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Complete Labeling Deduction"
+        },
+        {
+          "id": "beat_step_4_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F5F5ED",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Draw Apples -> Apples=Oranges, Oranges=Mixed. Draw Oranges -> Apples=Mixed, Oranges=Apples.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Finally, we arrive at our result: If you draw Apples from 'Apples & Oranges': 'Apples' goes to Oranges, 'Oranges' goes to Apples & Oranges, 'Apples & Oranges' goes to Apples. If you draw Oranges from 'Apples & Oranges': 'Apples' goes to Apples & Oranges, 'Oranges' goes to Apples, 'Apples & Oranges' goes to Oranges.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 4.0,
+        "actual_audio_duration_sec": 22.464,
+        "word_timestamps": [
+          {
+            "word": "Finally,",
+            "start_sec": 0.0,
+            "end_sec": 0.748
+          },
+          {
+            "word": "we",
+            "start_sec": 0.748,
+            "end_sec": 0.918
+          },
+          {
+            "word": "arrive",
+            "start_sec": 0.918,
+            "end_sec": 1.427
+          },
+          {
+            "word": "at",
+            "start_sec": 1.427,
+            "end_sec": 1.597
+          },
+          {
+            "word": "our",
+            "start_sec": 1.597,
+            "end_sec": 1.852
+          },
+          {
+            "word": "result:",
+            "start_sec": 1.852,
+            "end_sec": 2.515
+          },
+          {
+            "word": "If",
+            "start_sec": 2.515,
+            "end_sec": 2.685
+          },
+          {
+            "word": "you",
+            "start_sec": 2.685,
+            "end_sec": 2.94
+          },
+          {
+            "word": "draw",
+            "start_sec": 2.94,
+            "end_sec": 3.28
+          },
+          {
+            "word": "Apples",
+            "start_sec": 3.28,
+            "end_sec": 3.789
+          },
+          {
+            "word": "from",
+            "start_sec": 3.789,
+            "end_sec": 4.129
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 4.129,
+            "end_sec": 4.639
+          },
+          {
+            "word": "&",
+            "start_sec": 4.639,
+            "end_sec": 4.809
+          },
+          {
+            "word": "Oranges':",
+            "start_sec": 4.809,
+            "end_sec": 5.557
+          },
+          {
+            "word": "'Apples'",
+            "start_sec": 5.557,
+            "end_sec": 6.066
+          },
+          {
+            "word": "goes",
+            "start_sec": 6.066,
+            "end_sec": 6.406
+          },
+          {
+            "word": "to",
+            "start_sec": 6.406,
+            "end_sec": 6.576
+          },
+          {
+            "word": "Oranges,",
+            "start_sec": 6.576,
+            "end_sec": 7.324
+          },
+          {
+            "word": "'Oranges'",
+            "start_sec": 7.324,
+            "end_sec": 7.918
+          },
+          {
+            "word": "goes",
+            "start_sec": 7.918,
+            "end_sec": 8.258
+          },
+          {
+            "word": "to",
+            "start_sec": 8.258,
+            "end_sec": 8.428
+          },
+          {
+            "word": "Apples",
+            "start_sec": 8.428,
+            "end_sec": 8.938
+          },
+          {
+            "word": "&",
+            "start_sec": 8.938,
+            "end_sec": 9.108
+          },
+          {
+            "word": "Oranges,",
+            "start_sec": 9.108,
+            "end_sec": 9.856
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 9.856,
+            "end_sec": 10.365
+          },
+          {
+            "word": "&",
+            "start_sec": 10.365,
+            "end_sec": 10.535
+          },
+          {
+            "word": "Oranges'",
+            "start_sec": 10.535,
+            "end_sec": 11.13
+          },
+          {
+            "word": "goes",
+            "start_sec": 11.13,
+            "end_sec": 11.47
+          },
+          {
+            "word": "to",
+            "start_sec": 11.47,
+            "end_sec": 11.64
+          },
+          {
+            "word": "Apples.",
+            "start_sec": 11.64,
+            "end_sec": 12.447
+          },
+          {
+            "word": "If",
+            "start_sec": 12.447,
+            "end_sec": 12.617
+          },
+          {
+            "word": "you",
+            "start_sec": 12.617,
+            "end_sec": 12.872
+          },
+          {
+            "word": "draw",
+            "start_sec": 12.872,
+            "end_sec": 13.212
+          },
+          {
+            "word": "Oranges",
+            "start_sec": 13.212,
+            "end_sec": 13.806
+          },
+          {
+            "word": "from",
+            "start_sec": 13.806,
+            "end_sec": 14.146
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 14.146,
+            "end_sec": 14.656
+          },
+          {
+            "word": "&",
+            "start_sec": 14.656,
+            "end_sec": 14.826
+          },
+          {
+            "word": "Oranges':",
+            "start_sec": 14.826,
+            "end_sec": 15.574
+          },
+          {
+            "word": "'Apples'",
+            "start_sec": 15.574,
+            "end_sec": 16.083
+          },
+          {
+            "word": "goes",
+            "start_sec": 16.083,
+            "end_sec": 16.423
+          },
+          {
+            "word": "to",
+            "start_sec": 16.423,
+            "end_sec": 16.593
+          },
+          {
+            "word": "Apples",
+            "start_sec": 16.593,
+            "end_sec": 17.103
+          },
+          {
+            "word": "&",
+            "start_sec": 17.103,
+            "end_sec": 17.273
+          },
+          {
+            "word": "Oranges,",
+            "start_sec": 17.273,
+            "end_sec": 18.02
+          },
+          {
+            "word": "'Oranges'",
+            "start_sec": 18.02,
+            "end_sec": 18.615
+          },
+          {
+            "word": "goes",
+            "start_sec": 18.615,
+            "end_sec": 18.955
+          },
+          {
+            "word": "to",
+            "start_sec": 18.955,
+            "end_sec": 19.125
+          },
+          {
+            "word": "Apples,",
+            "start_sec": 19.125,
+            "end_sec": 19.788
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 19.788,
+            "end_sec": 20.297
+          },
+          {
+            "word": "&",
+            "start_sec": 20.297,
+            "end_sec": 20.467
+          },
+          {
+            "word": "Oranges'",
+            "start_sec": 20.467,
+            "end_sec": 21.062
+          },
+          {
+            "word": "goes",
+            "start_sec": 21.062,
+            "end_sec": 21.402
+          },
+          {
+            "word": "to",
+            "start_sec": 21.402,
+            "end_sec": 21.572
+          },
+          {
+            "word": "Oranges.",
+            "start_sec": 21.572,
+            "end_sec": 22.464
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 121.878,
+          "end_sec": 124.393,
+          "text": "Finally, we arrive at our result:",
+          "rtl": false
+        },
+        {
+          "start_sec": 124.393,
+          "end_sec": 127.435,
+          "text": "If you draw Apples from 'Apples & Oranges':",
+          "rtl": false
+        },
+        {
+          "start_sec": 127.435,
+          "end_sec": 131.734,
+          "text": "'Apples' goes to Oranges, 'Oranges' goes to Apples & Oranges,",
+          "rtl": false
+        },
+        {
+          "start_sec": 131.734,
+          "end_sec": 134.325,
+          "text": "'Apples & Oranges' goes to Apples.",
+          "rtl": false
+        },
+        {
+          "start_sec": 134.325,
+          "end_sec": 137.452,
+          "text": "If you draw Oranges from 'Apples & Oranges':",
+          "rtl": false
+        },
+        {
+          "start_sec": 137.452,
+          "end_sec": 141.666,
+          "text": "'Apples' goes to Apples & Oranges, 'Oranges' goes to Apples,",
+          "rtl": false
+        },
+        {
+          "start_sec": 141.666,
+          "end_sec": 144.342,
+          "text": "'Apples & Oranges' goes to Oranges.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_4"
+      }
+    },
+    {
+      "scene_id": "scene_06_beat_conclusion",
+      "order": 6,
+      "title": "Final Verified Solution",
+      "phase_label": "6 / 6",
+      "duration_sec": 42.862,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 148.342,
+      "elements": [
+        {
+          "id": "beat_conclusion_final_eq",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "Text",
+          "content": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Appl",
+          "font_size": 30,
+          "weight": "bold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        },
+        {
+          "id": "beat_conclusion_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_conclusion_final_eq",
+          "style": "circumscribe",
+          "highlight_color": "#4ADE80",
+          "label": null
+        },
+        {
+          "id": "beat_conclusion_verified",
+          "position": {
+            "x": 0.0,
+            "y": -0.48
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verified ✓  Enumerated all 6 permutations, isolated 2 valid derangements, and proved 'Apples & Oranges",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "To wrap up, we verified every step and confirmed our final answer: Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' equals Oranges, 'Oranges' equals Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' equals Apples & Oranges, 'Oranges' equals Apples. If any step felt fast, click on it anytime and ask why we did it!",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 5.0,
+        "actual_audio_duration_sec": 37.512,
+        "word_timestamps": [
+          {
+            "word": "To",
+            "start_sec": 0.0,
+            "end_sec": 0.165
+          },
+          {
+            "word": "wrap",
+            "start_sec": 0.165,
+            "end_sec": 0.495
+          },
+          {
+            "word": "up,",
+            "start_sec": 0.495,
+            "end_sec": 0.808
+          },
+          {
+            "word": "we",
+            "start_sec": 0.808,
+            "end_sec": 0.973
+          },
+          {
+            "word": "verified",
+            "start_sec": 0.973,
+            "end_sec": 1.633
+          },
+          {
+            "word": "every",
+            "start_sec": 1.633,
+            "end_sec": 2.046
+          },
+          {
+            "word": "step",
+            "start_sec": 2.046,
+            "end_sec": 2.375
+          },
+          {
+            "word": "and",
+            "start_sec": 2.375,
+            "end_sec": 2.623
+          },
+          {
+            "word": "confirmed",
+            "start_sec": 2.623,
+            "end_sec": 3.365
+          },
+          {
+            "word": "our",
+            "start_sec": 3.365,
+            "end_sec": 3.613
+          },
+          {
+            "word": "final",
+            "start_sec": 3.613,
+            "end_sec": 4.025
+          },
+          {
+            "word": "answer:",
+            "start_sec": 4.025,
+            "end_sec": 4.668
+          },
+          {
+            "word": "Pick",
+            "start_sec": 4.668,
+            "end_sec": 4.998
+          },
+          {
+            "word": "from",
+            "start_sec": 4.998,
+            "end_sec": 5.328
+          },
+          {
+            "word": "the",
+            "start_sec": 5.328,
+            "end_sec": 5.576
+          },
+          {
+            "word": "box",
+            "start_sec": 5.576,
+            "end_sec": 5.823
+          },
+          {
+            "word": "labeled",
+            "start_sec": 5.823,
+            "end_sec": 6.4
+          },
+          {
+            "word": "\"Apples",
+            "start_sec": 6.4,
+            "end_sec": 6.895
+          },
+          {
+            "word": "&",
+            "start_sec": 6.895,
+            "end_sec": 7.06
+          },
+          {
+            "word": "Oranges\".",
+            "start_sec": 7.06,
+            "end_sec": 7.926
+          },
+          {
+            "word": "If",
+            "start_sec": 7.926,
+            "end_sec": 8.091
+          },
+          {
+            "word": "you",
+            "start_sec": 8.091,
+            "end_sec": 8.339
+          },
+          {
+            "word": "pull",
+            "start_sec": 8.339,
+            "end_sec": 8.669
+          },
+          {
+            "word": "Apples,",
+            "start_sec": 8.669,
+            "end_sec": 9.312
+          },
+          {
+            "word": "that",
+            "start_sec": 9.312,
+            "end_sec": 9.642
+          },
+          {
+            "word": "box",
+            "start_sec": 9.642,
+            "end_sec": 9.889
+          },
+          {
+            "word": "must",
+            "start_sec": 9.889,
+            "end_sec": 10.219
+          },
+          {
+            "word": "contain",
+            "start_sec": 10.219,
+            "end_sec": 10.797
+          },
+          {
+            "word": "Apples",
+            "start_sec": 10.797,
+            "end_sec": 11.292
+          },
+          {
+            "word": "(since",
+            "start_sec": 11.292,
+            "end_sec": 11.704
+          },
+          {
+            "word": "it",
+            "start_sec": 11.704,
+            "end_sec": 11.869
+          },
+          {
+            "word": "cannot",
+            "start_sec": 11.869,
+            "end_sec": 12.364
+          },
+          {
+            "word": "be",
+            "start_sec": 12.364,
+            "end_sec": 12.529
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 12.529,
+            "end_sec": 13.024
+          },
+          {
+            "word": "&",
+            "start_sec": 13.024,
+            "end_sec": 13.189
+          },
+          {
+            "word": "Oranges'),",
+            "start_sec": 13.189,
+            "end_sec": 13.914
+          },
+          {
+            "word": "forcing",
+            "start_sec": 13.914,
+            "end_sec": 14.492
+          },
+          {
+            "word": "the",
+            "start_sec": 14.492,
+            "end_sec": 14.739
+          },
+          {
+            "word": "remaining",
+            "start_sec": 14.739,
+            "end_sec": 15.482
+          },
+          {
+            "word": "labels:",
+            "start_sec": 15.482,
+            "end_sec": 16.125
+          },
+          {
+            "word": "'Apples'",
+            "start_sec": 16.125,
+            "end_sec": 16.62
+          },
+          {
+            "word": "equals",
+            "start_sec": 16.62,
+            "end_sec": 17.115
+          },
+          {
+            "word": "Oranges,",
+            "start_sec": 17.115,
+            "end_sec": 17.84
+          },
+          {
+            "word": "'Oranges'",
+            "start_sec": 17.84,
+            "end_sec": 18.418
+          },
+          {
+            "word": "equals",
+            "start_sec": 18.418,
+            "end_sec": 18.913
+          },
+          {
+            "word": "Apples",
+            "start_sec": 18.913,
+            "end_sec": 19.408
+          },
+          {
+            "word": "&",
+            "start_sec": 19.408,
+            "end_sec": 19.573
+          },
+          {
+            "word": "Oranges.",
+            "start_sec": 19.573,
+            "end_sec": 20.439
+          },
+          {
+            "word": "If",
+            "start_sec": 20.439,
+            "end_sec": 20.604
+          },
+          {
+            "word": "you",
+            "start_sec": 20.604,
+            "end_sec": 20.851
+          },
+          {
+            "word": "pull",
+            "start_sec": 20.851,
+            "end_sec": 21.181
+          },
+          {
+            "word": "Oranges,",
+            "start_sec": 21.181,
+            "end_sec": 21.907
+          },
+          {
+            "word": "that",
+            "start_sec": 21.907,
+            "end_sec": 22.237
+          },
+          {
+            "word": "box",
+            "start_sec": 22.237,
+            "end_sec": 22.484
+          },
+          {
+            "word": "must",
+            "start_sec": 22.484,
+            "end_sec": 22.814
+          },
+          {
+            "word": "contain",
+            "start_sec": 22.814,
+            "end_sec": 23.391
+          },
+          {
+            "word": "Oranges",
+            "start_sec": 23.391,
+            "end_sec": 23.969
+          },
+          {
+            "word": "(since",
+            "start_sec": 23.969,
+            "end_sec": 24.381
+          },
+          {
+            "word": "it",
+            "start_sec": 24.381,
+            "end_sec": 24.546
+          },
+          {
+            "word": "cannot",
+            "start_sec": 24.546,
+            "end_sec": 25.041
+          },
+          {
+            "word": "be",
+            "start_sec": 25.041,
+            "end_sec": 25.206
+          },
+          {
+            "word": "'Apples",
+            "start_sec": 25.206,
+            "end_sec": 25.701
+          },
+          {
+            "word": "&",
+            "start_sec": 25.701,
+            "end_sec": 25.866
+          },
+          {
+            "word": "Oranges'),",
+            "start_sec": 25.866,
+            "end_sec": 26.592
+          },
+          {
+            "word": "forcing",
+            "start_sec": 26.592,
+            "end_sec": 27.169
+          },
+          {
+            "word": "the",
+            "start_sec": 27.169,
+            "end_sec": 27.416
+          },
+          {
+            "word": "remaining",
+            "start_sec": 27.416,
+            "end_sec": 28.159
+          },
+          {
+            "word": "labels:",
+            "start_sec": 28.159,
+            "end_sec": 28.802
+          },
+          {
+            "word": "'Apples'",
+            "start_sec": 28.802,
+            "end_sec": 29.297
+          },
+          {
+            "word": "equals",
+            "start_sec": 29.297,
+            "end_sec": 29.792
+          },
+          {
+            "word": "Apples",
+            "start_sec": 29.792,
+            "end_sec": 30.287
+          },
+          {
+            "word": "&",
+            "start_sec": 30.287,
+            "end_sec": 30.452
+          },
+          {
+            "word": "Oranges,",
+            "start_sec": 30.452,
+            "end_sec": 31.178
+          },
+          {
+            "word": "'Oranges'",
+            "start_sec": 31.178,
+            "end_sec": 31.755
+          },
+          {
+            "word": "equals",
+            "start_sec": 31.755,
+            "end_sec": 32.25
+          },
+          {
+            "word": "Apples.",
+            "start_sec": 32.25,
+            "end_sec": 33.033
+          },
+          {
+            "word": "If",
+            "start_sec": 33.033,
+            "end_sec": 33.198
+          },
+          {
+            "word": "any",
+            "start_sec": 33.198,
+            "end_sec": 33.446
+          },
+          {
+            "word": "step",
+            "start_sec": 33.446,
+            "end_sec": 33.776
+          },
+          {
+            "word": "felt",
+            "start_sec": 33.776,
+            "end_sec": 34.106
+          },
+          {
+            "word": "fast,",
+            "start_sec": 34.106,
+            "end_sec": 34.584
+          },
+          {
+            "word": "click",
+            "start_sec": 34.584,
+            "end_sec": 34.996
+          },
+          {
+            "word": "on",
+            "start_sec": 34.996,
+            "end_sec": 35.161
+          },
+          {
+            "word": "it",
+            "start_sec": 35.161,
+            "end_sec": 35.326
+          },
+          {
+            "word": "anytime",
+            "start_sec": 35.326,
+            "end_sec": 35.904
+          },
+          {
+            "word": "and",
+            "start_sec": 35.904,
+            "end_sec": 36.151
+          },
+          {
+            "word": "ask",
+            "start_sec": 36.151,
+            "end_sec": 36.399
+          },
+          {
+            "word": "why",
+            "start_sec": 36.399,
+            "end_sec": 36.646
+          },
+          {
+            "word": "we",
+            "start_sec": 36.646,
+            "end_sec": 36.811
+          },
+          {
+            "word": "did",
+            "start_sec": 36.811,
+            "end_sec": 37.058
+          },
+          {
+            "word": "it!",
+            "start_sec": 37.058,
+            "end_sec": 37.512
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 148.692,
+          "end_sec": 152.305,
+          "text": "To wrap up, we verified every step and confirmed our",
+          "rtl": false
+        },
+        {
+          "start_sec": 152.305,
+          "end_sec": 153.36,
+          "text": "final answer:",
+          "rtl": false
+        },
+        {
+          "start_sec": 153.36,
+          "end_sec": 156.618,
+          "text": "Pick from the box labeled \"Apples & Oranges\".",
+          "rtl": false
+        },
+        {
+          "start_sec": 156.618,
+          "end_sec": 160.396,
+          "text": "If you pull Apples, that box must contain Apples (since",
+          "rtl": false
+        },
+        {
+          "start_sec": 160.396,
+          "end_sec": 164.817,
+          "text": "it cannot be 'Apples & Oranges'), forcing the remaining labels:",
+          "rtl": false
+        },
+        {
+          "start_sec": 164.817,
+          "end_sec": 169.131,
+          "text": "'Apples' equals Oranges, 'Oranges' equals Apples & Oranges.",
+          "rtl": false
+        },
+        {
+          "start_sec": 169.131,
+          "end_sec": 173.073,
+          "text": "If you pull Oranges, that box must contain Oranges (since",
+          "rtl": false
+        },
+        {
+          "start_sec": 173.073,
+          "end_sec": 177.494,
+          "text": "it cannot be 'Apples & Oranges'), forcing the remaining labels:",
+          "rtl": false
+        },
+        {
+          "start_sec": 177.494,
+          "end_sec": 181.725,
+          "text": "'Apples' equals Apples & Oranges, 'Oranges' equals Apples.",
+          "rtl": false
+        },
+        {
+          "start_sec": 181.725,
+          "end_sec": 184.843,
+          "text": "If any step felt fast, click on it anytime and",
+          "rtl": false
+        },
+        {
+          "start_sec": 184.843,
+          "end_sec": 186.204,
+          "text": "ask why we did it!",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "summary",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "conclusion",
+        "beat_id": "beat_conclusion"
+      }
+    }
+  ],
+  "background_music_volume": 0.12,
+  "metadata": {
+    "explanation_level": "advanced",
+    "planner_source": "llm:openai_compatible",
+    "method_used": "Exhaustive Derangement Enumeration + Information-Gain Proof"
+  }
+}

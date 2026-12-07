@@ -1,0 +1,173 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.167
+Welcome to this in-depth walkthrough.
+
+2
+00:00:03.167 --> 00:00:06.474
+Today we are solving cosine of x equals zero.
+
+3
+00:00:06.474 --> 00:00:10.801
+We will justify each verified transformation and double-check
+
+4
+00:00:10.801 --> 00:00:12.230
+our final answer.
+
+5
+00:00:15.580 --> 00:00:19.313
+Before we dive in, let's quickly recall the key tool
+
+6
+00:00:19.313 --> 00:00:20.080
+we'll use:
+
+7
+00:00:20.080 --> 00:00:21.868
+Radians and degrees.
+
+8
+00:00:24.218 --> 00:00:27.682
+First, let's look closely at what we are given.
+
+9
+00:00:27.682 --> 00:00:31.775
+We have an isolated elementary trigonometric equation:
+
+10
+00:00:31.775 --> 00:00:33.746
+cosine of x equals zero.
+
+11
+00:00:36.096 --> 00:00:39.922
+Moving to the next step, we find the acute reference
+
+12
+00:00:39.922 --> 00:00:40.665
+angle.
+
+13
+00:00:40.665 --> 00:00:44.683
+Since the absolute value of cosine of alpha equals zero
+
+14
+00:00:44.683 --> 00:00:48.230
+gives us alpha equals pi over 2, or 90 degrees,
+
+15
+00:00:48.230 --> 00:00:49.584
+in Quadrant I.
+
+16
+00:00:51.934 --> 00:00:55.264
+Moving to the next step, Quadrant Analysis:
+
+17
+00:00:55.264 --> 00:00:58.698
+Since cosine of x equals zero, angle x lies on
+
+18
+00:00:58.698 --> 00:01:01.459
+the vertical axis at pi over 2 and 3 pi
+
+19
+00:01:01.459 --> 00:01:02.278
+over 2.
+
+20
+00:01:02.278 --> 00:01:05.686
+This gives us the roots on the vertical axis.
+
+21
+00:01:08.036 --> 00:01:12.526
+Moving to the next step, we determine all distinct principal
+
+22
+00:01:12.526 --> 00:01:15.516
+roots in the domain from zero to two pi.
+
+23
+00:01:15.516 --> 00:01:18.290
+This gives us x equals pi over 2 and x
+
+24
+00:01:18.290 --> 00:01:22.086
+equals 3 pi over 2, which correspond to 90 degrees
+
+25
+00:01:22.086 --> 00:01:23.516
+and 270 degrees.
+
+26
+00:01:25.866 --> 00:01:30.617
+Moving to the next step, we verify principal solutions by
+
+27
+00:01:30.617 --> 00:01:32.515
+direct evaluation.
+
+28
+00:01:32.515 --> 00:01:36.049
+Cosine of pi over 2 equals zero, check.
+
+29
+00:01:36.049 --> 00:01:39.777
+Cosine of 3 pi over 2 equals zero, check.
+
+30
+00:01:39.777 --> 00:01:42.162
+Both solutions are valid.
+
+31
+00:01:44.512 --> 00:01:47.485
+Finally, we arrive at our result.
+
+32
+00:01:47.485 --> 00:01:52.946
+We formulate the complete family of general periodic solutions.
+
+33
+00:01:52.946 --> 00:01:56.080
+This gives us x equals 3 pi over 2 plus
+
+34
+00:01:56.080 --> 00:01:58.910
+2k pi, or x equals pi over 2 plus 2k
+
+35
+00:01:58.910 --> 00:02:01.408
+pi, where k is any integer.
+
+36
+00:02:04.758 --> 00:02:08.241
+Visualizing the function on the coordinate plane connects our
+
+37
+00:02:08.241 --> 00:02:11.166
+symbolic steps directly to the shape of the curve.
+
+38
+00:02:14.516 --> 00:02:18.425
+To wrap up, we verified every step and confirmed our
+
+39
+00:02:18.425 --> 00:02:19.567
+final answer:
+
+40
+00:02:19.567 --> 00:02:22.334
+x equals pi over 2 and x equals 3 pi
+
+41
+00:02:22.334 --> 00:02:23.182
+over 2.
+
+42
+00:02:23.182 --> 00:02:26.555
+If any step felt fast, click on it anytime and
+
+43
+00:02:26.555 --> 00:02:28.028
+ask why we did it!

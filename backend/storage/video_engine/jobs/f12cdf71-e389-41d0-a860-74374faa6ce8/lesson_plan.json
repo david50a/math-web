@@ -1,0 +1,373 @@
+{
+  "lesson_id": "les_e83429be56f6",
+  "solution_id": "sol_78b98df0c20bdc2d",
+  "title": "Solving The Puzzle  You are standing in a room with three light switches on the wall, all currently...",
+  "domain": "logic",
+  "topic": "puzzle",
+  "language": "en",
+  "explanation_level": "intermediate",
+  "target_duration_sec": null,
+  "learning_objectives": [
+    "Formalize all puzzle constraints and label/truth-teller rules cleanly.",
+    "Systematically eliminate contradictory cases until a unique consistent assignment remains.",
+    "Double-check that the final deduction satisfies every single constraint."
+  ],
+  "prior_knowledge": [
+    "Proof by contradiction",
+    "Logical negation"
+  ],
+  "common_misconceptions": [
+    "Stopping at the first plausible case without verifying uniqueness or checking all constraints."
+  ],
+  "explanation_strategy": "case_elimination_tree",
+  "beats": [
+    {
+      "beat_id": "beat_intro",
+      "order": 1,
+      "beat_type": "intro",
+      "title": "Deductive Logic Puzzles & Case Elimination",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "Let's analyze this logical problem rigorously: The Puzzle You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb. You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room. How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?, moving from formal premises through verified inference rules to a proven conclusion.",
+      "on_screen_summary": "The Puzzle  You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb.  You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room.  How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?",
+      "key_formula_latex": "The Puzzle  You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb.  You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room.  How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "title_card",
+          "preferred_renderer": "remotion",
+          "emphasis_targets": [
+            "The Puzzle  You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb.  You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room.  How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?"
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        },
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 0.6,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_1",
+      "order": 2,
+      "beat_type": "step_explanation",
+      "title": "Step 1: Initial Setup",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "First, let's look closely at what we are given. All three switches are initially OFF. All three bulbs are OFF and cold.",
+      "on_screen_summary": "All three switches are initially OFF. All three bulbs are OFF and cold.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Step 1: Initial Setup"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Step 1: Initial Setup",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_2",
+      "order": 3,
+      "beat_type": "step_explanation",
+      "title": "Step 2: Activate First Switch",
+      "referenced_step_ids": [
+        "step_2"
+      ],
+      "teacher_narration": "Next, using Step 2: Activate First Switch, Flip switch 1 ON and leave it on for several minutes. This allows the corresponding bulb to heat up significantly.",
+      "on_screen_summary": "Flip switch 1 ON and leave it on for several minutes. This allows the corresponding bulb to heat up significantly.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Step 2: Activate First Switch"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Step 2: Activate First Switch",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_3",
+      "order": 4,
+      "beat_type": "step_explanation",
+      "title": "Step 3: Reset and Activate Second Switch",
+      "referenced_step_ids": [
+        "step_3"
+      ],
+      "teacher_narration": "Next, using Step 3: Reset and Activate Second Switch, After the waiting period, flip switch 1 OFF. Immediately flip switch 2 ON. Now switch 2 is ON and switch 1 is OFF.",
+      "on_screen_summary": "After the waiting period, flip switch 1 OFF. Immediately flip switch 2 ON. Now switch 2 is ON and switch 1 is OFF.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Step 3: Reset and Activate Second Switch"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Step 3: Reset and Activate Second Switch",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_4",
+      "order": 5,
+      "beat_type": "step_explanation",
+      "title": "Step 4: Enter Bulb Room (Single Visit)",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "Next, using Step 4: Enter Bulb Room (Single Visit), Open the door and observe the three bulbs. There are three possible states for each bulb: ON, OFF+HOT, OFF+COLD.",
+      "on_screen_summary": "Open the door and observe the three bulbs. There are three possible states for each bulb: ON, OFF+HOT, OFF+COLD.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Step 4: Enter Bulb Room (Single Visit)"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Step 4: Enter Bulb Room (Single Visit)",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_5",
+      "order": 6,
+      "beat_type": "step_explanation",
+      "title": "Step 5: Deduce Mappings",
+      "referenced_step_ids": [
+        "step_5"
+      ],
+      "teacher_narration": "Next, using Step 5: Deduce Mappings, Map the observed states to switches based on the physical properties of incandescent bulbs (they retain heat after being turned off).",
+      "on_screen_summary": "Map the observed states to switches based on the physical properties of incandescent bulbs (they retain heat after being turned off).",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Step 5: Deduce Mappings"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Step 5: Deduce Mappings",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_6",
+      "order": 7,
+      "beat_type": "step_explanation",
+      "title": "Case & Constraint Table",
+      "referenced_step_ids": [
+        "step_6"
+      ],
+      "teacher_narration": "Finally, we arrive at our result. Exhaustive check of candidate cases against the problem constraints.",
+      "on_screen_summary": "Exhaustive check of candidate cases against the problem constraints.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Case & Constraint Table"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Case & Constraint Table",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "table",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_graph",
+      "order": 8,
+      "beat_type": "visual_intuition",
+      "title": "Visual Intuition: Logical Deduction Chain",
+      "referenced_step_ids": [
+        "step_6"
+      ],
+      "teacher_narration": "Look at the complete deductive chain: our formal premises connect through a valid inference rule directly to the proven conclusion, leaving zero logical gaps.",
+      "on_screen_summary": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately ",
+      "key_formula_latex": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3.",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "diagram_type": "logic_deduction",
+            "nodes": [
+              {
+                "id": "premise",
+                "label": "Step 1: Initial Setup",
+                "shape": "box"
+              },
+              {
+                "id": "rule",
+                "label": "Step 2: Activate First Swi",
+                "shape": "pill"
+              },
+              {
+                "id": "conclusion",
+                "label": "Turn on the first switch and",
+                "shape": "box"
+              }
+            ],
+            "edges": [
+              {
+                "source_id": "premise",
+                "target_id": "rule",
+                "label": "Apply",
+                "directed": true
+              },
+              {
+                "source_id": "rule",
+                "target_id": "conclusion",
+                "label": "Yields ∴",
+                "directed": true
+              }
+            ]
+          }
+        }
+      ],
+      "pause_after_sec": 1.0,
+      "min_duration_sec": 4.2,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_conclusion",
+      "order": 9,
+      "beat_type": "conclusion",
+      "title": "Final Verified Solution",
+      "referenced_step_ids": [
+        "step_6"
+      ],
+      "teacher_narration": "To wrap up, we verified every step and confirmed our final answer: Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3.. If any step felt fast, click on it anytime and ask why we did it!",
+      "on_screen_summary": "The solution works because incandescent bulbs generate heat when powered. By timing the first switch-on period, we create a thermal signature. Switch 2 is identified by being ON during observation. Switch 1 is identified by residual heat. Switch 3 is the only remaining switch and its bulb must be OFF and cold since it was never activated.",
+      "key_formula_latex": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3.",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "summary_card",
+          "preferred_renderer": "hybrid",
+          "emphasis_targets": [
+            "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3."
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 1.2,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": null
+    }
+  ],
+  "planner_source": "template_fallback",
+  "metadata": {
+    "concept_id": "logic.puzzles.deductive"
+  }
+}

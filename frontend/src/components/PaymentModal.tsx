@@ -662,7 +662,7 @@ export default function PaymentModal({
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="text-[10px] font-scholar-title font-bold tracking-widest text-amber-300 uppercase">
-                            MATHMOTION ACADEMY
+                            QED SOLVE ACADEMY
                           </div>
                           <div className="text-[9px] text-amber-200/50 uppercase tracking-wider font-mono">
                             FELLOW PRIVILEGE

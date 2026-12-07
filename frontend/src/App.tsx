@@ -40,9 +40,11 @@ import {
   ShieldCheck,
   Compass,
   Boxes,
-  Database
+  Database,
+  Film
 } from "lucide-react";
 import FunctionAnalyzer from "./components/FunctionAnalyzer";
+import VideoGenerator from "./components/video/VideoGenerator";
 import ProofEngine from "./components/ProofEngine";
 import GeometrySolver from "./components/GeometrySolver";
 import ComplexStudio from "./components/ComplexStudio";
@@ -63,6 +65,7 @@ import Explanation from "./components/Explanation";
 import WordProblemSolver from "./components/WordProblemSolver";
 import VoiceAssistant from "./components/VoiceAssistant";
 import ShapeInspectorModal from "./components/ShapeInspectorModal";
+import QEDLogo from "./components/QEDLogo";
 import KineticMatrix, { parseMatrixFromText } from "@/components/ui/kinetic-matrix";
 import {
   createSpeechRecognition,
@@ -121,6 +124,19 @@ interface ThemeInfo {
 }
 
 const THEME_CLASSES: Record<ThemeType, ThemeInfo> = {
+  executive: {
+    bg: "bg-executive-canvas bg-[#090b10]",
+    border: "border-[#1f2633]",
+    accent: "text-[#3b82f6]",
+    text: "text-[#f4f6fa]",
+    muted: "text-[#8b949e]",
+    dot: "bg-[#3b82f6] ring-2 ring-[#3b82f6]/30",
+    label: "Executive Graphite",
+    subtitle: "Clean Research & Enterprise",
+    bestFor: "Distraction-free mathematical solving, video lessons, and publication-grade presentations.",
+    vibe: "Deep charcoal graphite (#090B10), razor-sharp silver hairline borders (#1F2633), crisp alabaster text, and restrained cobalt accents.",
+    isFlagship: true
+  },
   blueprint: {
     bg: "bg-blueprint-canvas bg-[#0b1329]",
     border: "border-cyan-500/40",
@@ -284,7 +300,7 @@ export default function App() {
   const [activeSceneIndex, setActiveSceneIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<number>(1.0); // Speed multiplier: 0.5x, 1x, 1.5x, 2x
-  const [theme, setTheme] = useState<ThemeType>(() => { return (localStorage.getItem("math_theme") as ThemeType || "chalkboard"); });
+  const [theme, setTheme] = useState<ThemeType>(() => { return (localStorage.getItem("math_theme") as ThemeType || "executive"); });
   const [narrator, setNarrator] = useState<NarratorType>("natural");
   const [typingProgress, setTypingProgress] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string>("");
@@ -292,7 +308,8 @@ export default function App() {
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [renderingVideo, setRenderingVideo] = useState<boolean>(false);
   const [videoQuality, setVideoQuality] = useState<string>("medium");
-  const [currentView, setCurrentView] = useState<"dashboard" | "methods" | "matrix" | "aichat" | "word_problems" | "functions" | "proofs" | "geometry" | "complex" | "vectors" | "reasoning">("dashboard");
+  const [currentView, setCurrentView] = useState<"dashboard" | "methods" | "matrix" | "aichat" | "word_problems" | "functions" | "proofs" | "geometry" | "complex" | "vectors" | "reasoning" | "video_lesson">("dashboard");
+  const [videoSeed, setVideoSeed] = useState<{ problem: string; domainHint?: string; domainResult?: Record<string, any> | null } | null>(null);
   const [showMatrixBackground, setShowMatrixBackground] = useState<boolean>(true);
 
 
@@ -314,6 +331,9 @@ export default function App() {
   const [isCyberModalOpen, setIsCyberModalOpen] = useState(false);
   const [isDatabaseHubOpen, setIsDatabaseHubOpen] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const [isLabsMenuOpen, setIsLabsMenuOpen] = useState(false);
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
+  const [showAllPresets, setShowAllPresets] = useState(false);
   const [paymentSuccessInvoice, setPaymentSuccessInvoice] = useState<PaymentInvoice | null>(null);
   const handleTheme = (newTheme: ThemeType) => {
     setTheme(newTheme);
@@ -426,7 +446,7 @@ export default function App() {
                 })));
               }
             })
-            .catch(() => {});
+            .catch(() => { });
         })
         .catch(() => {
           handleSignOut();
@@ -955,6 +975,7 @@ export default function App() {
 
 
   const currentScene: VideoScene | undefined = solution?.scenes[activeSceneIndex];
+  const isExecutive = theme === "executive";
   const isChalkboard = theme === "chalkboard";
   const isBlueprint = theme === "blueprint";
   const isCosmos = theme === "cosmos";
@@ -1164,338 +1185,379 @@ export default function App() {
         }}
       />
 
-      {/* Executive Top Navigation Bar */}
-      <header className={`flex flex-col md:flex-row justify-between items-center px-5 sm:px-7 py-3 border-b gap-3 transition-colors ${isChalkboard
-        ? "border-amber-900/40 bg-[#09130f]/95 backdrop-blur-xl"
-        : isBlueprint
-          ? "border-cyan-500/30 bg-[#041224]/95 backdrop-blur-xl"
-          : isCosmos
-            ? "border-purple-500/30 bg-[#060412]/95 backdrop-blur-xl"
-            : isLightAcademic
-              ? "border-slate-200 bg-white/95 backdrop-blur-xl shadow-xs"
-              : isDarkAI
-                ? "border-slate-800/80 bg-[#080d1a]/95 backdrop-blur-xl"
-                : isNotebook
-                  ? "border-[#E2DAC7] bg-[#FAF8F3]/95 backdrop-blur-xl"
-                  : "border-white/10 bg-black/40 backdrop-blur-xl"
+      {/* Executive Sticky Top Navigation Bar */}
+      <header className={`sticky top-0 z-40 h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8 border-b gap-4 transition-colors ${isExecutive
+        ? "border-[#1f2633] bg-[#0b0e14]/92 backdrop-blur-xl"
+        : isChalkboard
+          ? "border-amber-900/35 bg-[#09130f]/90 backdrop-blur-xl"
+          : isBlueprint
+            ? "border-cyan-500/25 bg-[#041224]/90 backdrop-blur-xl"
+            : isCosmos
+              ? "border-purple-500/25 bg-[#060412]/90 backdrop-blur-xl"
+              : isLightAcademic
+                ? "border-slate-200/90 bg-white/90 backdrop-blur-xl shadow-2xs"
+                : isDarkAI
+                  ? "border-white/[0.08] bg-[#070b14]/85 backdrop-blur-xl"
+                  : isNotebook
+                    ? "border-[#E2DAC7] bg-[#FAF8F3]/95 backdrop-blur-xl"
+                    : "border-white/10 bg-black/75 backdrop-blur-xl"
         }`}>
         {/* Brand Lockup */}
-        <div className="flex items-center gap-3">
-          <label htmlFor="equation-bar-input" className="flex items-center gap-2.5 cursor-pointer select-none group">
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-base shadow-md transition-all group-hover:scale-105 ${isChalkboard
-              ? "bg-[#182c21] border border-amber-500/50 text-amber-300 font-scholar-title shadow-amber-900/30"
-              : isBlueprint
-                ? "bg-[#051e3c] border border-cyan-500/50 text-cyan-300 font-mono shadow-cyan-950/40"
-                : isCosmos
-                  ? "bg-[#150a30] border border-purple-500/50 text-purple-300 shadow-purple-950/40"
-                  : isLightAcademic
-                    ? "bg-blue-600 text-white shadow-blue-500/20"
-                    : "bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-indigo-500/25"
-              }`}>
-              {isChalkboard ? "Σ" : isBlueprint ? "⌖" : isCosmos ? "✦" : "Σ"}
-            </div>
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setCurrentView("dashboard");
+              setIsLabsMenuOpen(false);
+              setIsToolsMenuOpen(false);
+              setIsThemeMenuOpen(false);
+            }}
+            className="flex items-center gap-2.5 cursor-pointer select-none group"
+          >
+            <QEDLogo
+              size={36}
+              theme={theme}
+              className="rounded-xl shadow-sm transition-transform duration-200 group-hover:scale-105 shrink-0"
+            />
             <div className="flex items-center gap-2">
-              <span className={`text-lg font-bold tracking-tight ${isLightAcademic ? "text-slate-900" : isNotebook ? "text-stone-900 font-academic" : "text-white"
+              <span className={`text-[17px] font-bold tracking-tight ${isLightAcademic ? "text-slate-900" : isNotebook ? "text-stone-900 font-academic" : "text-white"
                 }`}>
-                MathMotion
+                QED Solve
               </span>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border uppercase tracking-wider font-semibold ${isChalkboard
-                ? "bg-amber-500/10 text-amber-300 border-amber-500/30"
-                : isLightAcademic
-                  ? "bg-blue-50 text-blue-700 border-blue-200"
-                  : "bg-white/10 text-white/80 border-white/15"
+              <span className={`hidden xl:inline-flex text-[10px] font-medium px-2 py-0.5 rounded-full border ${isLight
+                ? "bg-slate-100 text-slate-600 border-slate-200"
+                : "bg-white/[0.06] text-slate-300 border-white/10"
                 }`}>
-                Studio
+                AI Studio
               </span>
             </div>
-          </label>
+          </button>
         </div>
 
-        {/* Center: Segmented Navigation Pill Bar */}
-        <nav className={`flex items-center p-1 rounded-xl border text-xs font-medium backdrop-blur-md transition-all ${isLightAcademic
-          ? "bg-slate-100/80 border-slate-200 text-slate-600"
-          : "bg-black/40 border-white/10 text-white/70"
+        {/* Center: Clean 5-Item Primary Navigation + Math Labs Mega-Dropdown */}
+        <nav className={`flex items-center p-1 rounded-xl border text-xs font-medium transition-all ${isLight
+          ? "bg-slate-100/90 border-slate-200 text-slate-600"
+          : "bg-white/[0.04] border-white/[0.08] text-slate-300"
           }`}>
-          <button
-            onClick={() => setCurrentView("dashboard")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "dashboard"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            Studio
-          </button>
-          <button
-            onClick={() => setCurrentView("methods")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "methods"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <BookOpen className="w-3.5 h-3.5 text-blue-400" />
-            Methods
-          </button>
-          <button
-            onClick={() => setCurrentView("matrix")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "matrix"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Layers className="w-3.5 h-3.5 text-emerald-400" />
-            Matrix Lab
-          </button>
-          <button
-            onClick={() => setCurrentView("aichat")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "aichat"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-purple-400" />
-            AI Chat
-          </button>
-          <button
-            onClick={() => setCurrentView("word_problems")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "word_problems"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Brain className="w-3.5 h-3.5 text-pink-400" />
-            Word Problems
-          </button>
-          <button
-            onClick={() => setCurrentView("functions")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "functions"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
-            Function Studio
-          </button>
-          <button
-            onClick={() => setCurrentView("proofs")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "proofs"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
-            Proof Engine
-          </button>
-          <button
-            onClick={() => setCurrentView("geometry")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "geometry"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Compass className="w-3.5 h-3.5 text-cyan-400" />
-            Geometry
-          </button>
-          <button
-            onClick={() => setCurrentView("complex")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "complex"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Compass className="w-3.5 h-3.5 text-cyan-300" />
-            Complex
-          </button>
-          <button
-            onClick={() => setCurrentView("vectors")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "vectors"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Boxes className="w-3.5 h-3.5 text-emerald-400" />
-            Vectors
-          </button>
-          <button
-            onClick={() => setCurrentView("reasoning")}
-            className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${currentView === "reasoning"
-              ? (isLightAcademic ? "bg-white text-blue-700 font-bold shadow-xs" : "bg-white/15 text-white font-bold shadow-xs")
-              : "hover:text-white hover:bg-white/5"
-              }`}
-          >
-            <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-            Axiom Core
-          </button>
+          {[
+            { id: "dashboard" as const, label: "Solver", icon: Sparkles, accent: "text-indigo-400" },
+            { id: "video_lesson" as const, label: "Video Studio", icon: Film, accent: "text-sky-400" },
+            { id: "aichat" as const, label: "AI Tutor", icon: MessageSquare, accent: "text-violet-400" },
+            { id: "reasoning" as const, label: "Axiom Core", icon: Cpu, accent: "text-cyan-400" },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = currentView === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setCurrentView(tab.id);
+                  setIsLabsMenuOpen(false);
+                }}
+                className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${active
+                  ? (isLight ? "bg-white text-slate-900 font-semibold shadow-xs" : "bg-white/[0.12] text-white font-semibold shadow-xs")
+                  : (isLight ? "hover:text-slate-900 hover:bg-white/60" : "hover:text-white hover:bg-white/[0.06]")
+                  }`}
+              >
+                <Icon className={`w-3.5 h-3.5 ${tab.accent}`} />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+
+          {/* Specialized Math Labs Dropdown */}
+          <div className="relative">
+            {(() => {
+              const labItems: Array<{ id: typeof currentView; label: string; desc: string; icon: React.ComponentType<{ className?: string }>; color: string }> = [
+                { id: "methods", label: "Methods Guide", desc: "Compare multiple solving strategies", icon: BookOpen, color: "text-blue-400" },
+                { id: "word_problems", label: "Word Problems", desc: "NLP modeling & residual checks", icon: Brain, color: "text-pink-400" },
+                { id: "functions", label: "Function Studio", desc: "Roots, extrema, asymptotes & integrals", icon: TrendingUp, color: "text-cyan-400" },
+                { id: "matrix", label: "Matrix Lab", desc: "2D/3D linear transformations & RREF", icon: Layers, color: "text-emerald-400" },
+                { id: "proofs", label: "Proof Engine", desc: "Induction, identities & formal logic", icon: GraduationCap, color: "text-amber-400" },
+                { id: "geometry", label: "Geometry Lab", desc: "Interactive Euclidean diagrams & proofs", icon: Compass, color: "text-sky-400" },
+                { id: "complex", label: "Complex Studio", desc: "Argand plane, polar form & roots", icon: Compass, color: "text-violet-400" },
+                { id: "vectors", label: "Vector Studio", desc: "Dot, cross, projections & 3D geometry", icon: Boxes, color: "text-teal-400" },
+              ];
+              const activeLab = labItems.find((l) => l.id === currentView);
+              return (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsLabsMenuOpen(!isLabsMenuOpen);
+                      setIsToolsMenuOpen(false);
+                      setIsThemeMenuOpen(false);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${activeLab || isLabsMenuOpen
+                      ? (isLight ? "bg-white text-slate-900 font-semibold shadow-xs" : "bg-white/[0.12] text-white font-semibold shadow-xs")
+                      : (isLight ? "hover:text-slate-900 hover:bg-white/60" : "hover:text-white hover:bg-white/[0.06]")
+                      }`}
+                  >
+                    <Grid className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{activeLab ? activeLab.label : "Math Labs"}</span>
+                    <ChevronDown className={`w-3 h-3 opacity-70 transition-transform ${isLabsMenuOpen ? "rotate-180" : ""}`} />
+                  </button>
+
+                  {isLabsMenuOpen && (
+                    <div className={`absolute left-1/2 -translate-x-1/2 top-full mt-2.5 w-[440px] max-w-[92vw] rounded-2xl border p-2 shadow-2xl backdrop-blur-2xl z-50 grid grid-cols-2 gap-1 ${isLight
+                      ? "bg-white/98 border-slate-200 text-slate-800"
+                      : "bg-[#0d1322]/98 border-white/12 text-slate-100"
+                      }`}>
+                      <div className="col-span-2 px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-widest opacity-50">
+                        Specialized STEM Studios
+                      </div>
+                      {labItems.map((lab) => {
+                        const LIcon = lab.icon;
+                        const isSel = currentView === lab.id;
+                        return (
+                          <button
+                            key={lab.id}
+                            type="button"
+                            onClick={() => {
+                              setCurrentView(lab.id);
+                              setIsLabsMenuOpen(false);
+                            }}
+                            className={`p-2.5 rounded-xl flex items-start gap-2.5 text-left transition-all cursor-pointer ${isSel
+                              ? (isLight ? "bg-blue-50 text-blue-700" : "bg-indigo-500/15 text-white border border-indigo-400/30")
+                              : (isLight ? "hover:bg-slate-100" : "hover:bg-white/[0.06]")
+                              }`}
+                          >
+                            <div className={`mt-0.5 p-1.5 rounded-lg ${isLight ? "bg-slate-100" : "bg-white/[0.06]"}`}>
+                              <LIcon className={`w-3.5 h-3.5 ${lab.color}`} />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold truncate">{lab.label}</div>
+                              <div className="text-[10px] opacity-60 leading-snug line-clamp-1 mt-0.5">{lab.desc}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
         </nav>
 
-
-        {/* Right Action Toolbar */}
-        <div className="flex items-center gap-2">
-          {/* Theme Switcher Dropdown */}
+        {/* Right: Calm Minimal Utility Cluster */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Tools Popover (Vision, Database Hub, Security, Randomize) */}
           <div className="relative">
             <button
-              onClick={() => setIsThemeMenuOpen(!isThemeMenuOpen)}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-mono flex items-center gap-1.5 transition-all cursor-pointer ${isLightAcademic
-                ? "bg-white hover:bg-slate-50 text-slate-700 border-slate-200 shadow-xs"
-                : "bg-white/5 hover:bg-white/10 text-white/80 border-white/10"
+              type="button"
+              onClick={() => {
+                setIsToolsMenuOpen(!isToolsMenuOpen);
+                setIsThemeMenuOpen(false);
+                setIsLabsMenuOpen(false);
+              }}
+              className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer ${isLight
+                ? "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+                : "bg-white/[0.04] hover:bg-white/[0.09] text-slate-200 border-white/10"
                 }`}
-              title="Switch Studio Palette Theme"
+              title="Workspace Utilities"
             >
-              <Palette className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline text-[11px]">{THEME_CLASSES[theme].label}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <Sliders className="w-3.5 h-3.5 text-slate-400" />
+              <span className="hidden lg:inline">Tools</span>
+              <ChevronDown className="w-3 h-3 opacity-50" />
             </button>
 
-            {isThemeMenuOpen && (
-              <div className={`absolute right-0 top-full mt-2 w-56 rounded-xl border p-1.5 shadow-2xl backdrop-blur-xl z-50 text-xs ${isLightAcademic ? "bg-white/95 border-slate-200 text-slate-800" : "bg-black/95 border-white/15 text-white"
+            {isToolsMenuOpen && (
+              <div className={`absolute right-0 top-full mt-2 w-60 rounded-2xl border p-1.5 shadow-2xl backdrop-blur-2xl z-50 text-xs ${isLight
+                ? "bg-white/98 border-slate-200 text-slate-800"
+                : "bg-[#0d1322]/98 border-white/12 text-slate-100"
                 }`}>
-                <div className="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider opacity-50 border-b border-current/10 mb-1">
-                  Studio Themes
+                <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-widest opacity-50">
+                  Workspace Tools
                 </div>
-                {Object.keys(THEME_CLASSES).slice(0, 6).map((key) => {
-                  const t = THEME_CLASSES[key as ThemeType];
-                  const isSel = theme === key;
-                  return (
-                    <button
-                      key={key}
-                      onClick={() => {
-                        handleTheme(key as ThemeType);
-                        setIsThemeMenuOpen(false);
-                      }}
-                      className={`w-full px-2.5 py-1.5 rounded-lg flex items-center justify-between text-left transition-all cursor-pointer ${isSel
-                        ? (isLightAcademic ? "bg-blue-50 text-blue-700 font-bold" : "bg-white/15 text-white font-bold")
-                        : "opacity-80 hover:opacity-100 hover:bg-white/5"
-                        }`}
-                    >
-                      <span className="flex items-center gap-2">
-                        <span className={`w-2 h-2 rounded-full ${t.dot}`} />
-                        {t.label}
-                      </span>
-                      {isSel && <Check className="w-3.5 h-3.5 text-emerald-400" />}
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  onClick={() => { setIsShapeModalOpen(true); setIsToolsMenuOpen(false); }}
+                  className={`w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${isLight ? "hover:bg-slate-100" : "hover:bg-white/[0.07]"}`}
+                >
+                  <Shapes className="w-4 h-4 text-indigo-400" />
+                  <div>
+                    <div className="font-semibold">Shape Vision OCR</div>
+                    <div className="text-[10px] opacity-60">Scan & solve geometric figures</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsDatabaseHubOpen(true); setIsToolsMenuOpen(false); }}
+                  className={`w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${isLight ? "hover:bg-slate-100" : "hover:bg-white/[0.07]"}`}
+                >
+                  <Database className="w-4 h-4 text-sky-400" />
+                  <div>
+                    <div className="font-semibold">Database Hub</div>
+                    <div className="text-[10px] opacity-60">History, notebooks & formulas</div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setIsCyberModalOpen(true); setIsToolsMenuOpen(false); }}
+                  className={`w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${isLight ? "hover:bg-slate-100" : "hover:bg-white/[0.07]"}`}
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                  <div>
+                    <div className="font-semibold">Security Telemetry</div>
+                    <div className="text-[10px] opacity-60">Audit logs & trusted devices</div>
+                  </div>
+                </button>
+                <div className="my-1 border-t border-current/10" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const randomPreset = PRESET_EQUATIONS[Math.floor(Math.random() * PRESET_EQUATIONS.length)];
+                    setEquationInput(randomPreset.expr);
+                    setCurrentView("dashboard");
+                    handleSolve(randomPreset.expr);
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className={`w-full px-2.5 py-2 rounded-xl flex items-center gap-2.5 text-left transition-colors cursor-pointer ${isLight ? "hover:bg-slate-100" : "hover:bg-white/[0.07]"}`}
+                >
+                  <Sparkles className="w-4 h-4 text-amber-400" />
+                  <div>
+                    <div className="font-semibold">Try Random Exercise</div>
+                    <div className="text-[10px] opacity-60">Load a curated sample problem</div>
+                  </div>
+                </button>
               </div>
             )}
           </div>
 
-          {/* Shape Vision & Solver Trigger */}
-          <button
-            onClick={() => setIsShapeModalOpen(true)}
-            className={`px-2.5 sm:px-3 py-1.5 border text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${isLightAcademic
-              ? "bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200"
-              : "bg-indigo-600/15 hover:bg-indigo-600/25 border-indigo-500/30 text-indigo-300"
-              }`}
-            title="Geometric Shape Solver & Diagram OCR"
-          >
-            <Shapes className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Vision</span>
-          </button>
+          {/* Theme Switcher Popover (Full Theme Picker) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setIsThemeMenuOpen(!isThemeMenuOpen);
+                setIsToolsMenuOpen(false);
+                setIsLabsMenuOpen(false);
+              }}
+              className={`p-2 rounded-lg border text-xs flex items-center gap-1.5 transition-all cursor-pointer ${isLight
+                ? "bg-white hover:bg-slate-50 text-slate-700 border-slate-200"
+                : "bg-white/[0.04] hover:bg-white/[0.09] text-slate-200 border-white/10"
+                }`}
+              title={`Theme: ${THEME_CLASSES[theme].label}`}
+            >
+              <Palette className="w-3.5 h-3.5 text-indigo-400" />
+            </button>
 
-          {/* Quick Random Proposition */}
-          <button
-            onClick={() => {
-              const randomPreset = PRESET_EQUATIONS[Math.floor(Math.random() * PRESET_EQUATIONS.length)];
-              setEquationInput(randomPreset.expr);
-              handleSolve(randomPreset.expr);
-            }}
-            className={`px-2.5 py-1.5 border text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1 ${isLightAcademic
-              ? "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
-              : "bg-white/5 hover:bg-white/10 text-white/80 border-white/10"
-              }`}
-            title="Randomize Math Problem"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden md:inline">Randomize</span>
-          </button>
+            {isThemeMenuOpen && (
+              <div className={`absolute right-0 top-full mt-2 w-72 rounded-2xl border p-2 shadow-2xl backdrop-blur-2xl z-50 text-xs ${isLight
+                ? "bg-white/98 border-slate-200 text-slate-800"
+                : "bg-[#0d1322]/98 border-white/12 text-slate-100"
+                }`}>
+                <div className="px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-widest opacity-50">
+                  Flagship Themes
+                </div>
+                <div className="space-y-0.5 mb-2">
+                  {(["executive", "darkAI", "lightAcademic", "notebook", "chalkboard", "blueprint", "cosmos"] as ThemeType[]).map((key) => {
+                    const t = THEME_CLASSES[key];
+                    const isSel = theme === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          handleTheme(key);
+                          setIsThemeMenuOpen(false);
+                        }}
+                        className={`w-full px-2.5 py-1.5 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer ${isSel
+                          ? (isLight ? "bg-blue-50 text-blue-700 font-semibold" : "bg-white/12 text-white font-semibold")
+                          : (isLight ? "hover:bg-slate-100" : "opacity-80 hover:opacity-100 hover:bg-white/[0.06]")
+                          }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <span className={`w-2.5 h-2.5 rounded-full ${t.dot}`} />
+                          <span>{key === "darkAI" ? "QED Obsidian" : t.label}</span>
+                        </span>
+                        {isSel && <Check className="w-3.5 h-3.5 text-emerald-400" />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-widest opacity-50 border-t border-current/10 pt-2">
+                  More Palettes
+                </div>
+                <div className="grid grid-cols-2 gap-1 mt-1">
+                  {(Object.keys(THEME_CLASSES) as ThemeType[])
+                    .filter((k) => !["executive", "darkAI", "lightAcademic", "notebook", "chalkboard", "blueprint", "cosmos"].includes(k))
+                    .map((key) => {
+                      const t = THEME_CLASSES[key];
+                      const isSel = theme === key;
+                      return (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => { handleTheme(key); setIsThemeMenuOpen(false); }}
+                          className={`px-2 py-1.5 rounded-lg flex items-center gap-1.5 text-[11px] transition-all cursor-pointer ${isSel
+                            ? "bg-indigo-500/20 text-indigo-300 font-semibold"
+                            : (isLight ? "hover:bg-slate-100" : "opacity-75 hover:opacity-100 hover:bg-white/[0.06]")
+                            }`}
+                        >
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${t.dot}`} />
+                          <span className="truncate">{t.label}</span>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            )}
+          </div>
 
-          {/* Database Hub Trigger */}
+          {/* Subtle Pro Upgrade Pill */}
           <button
-            onClick={() => setIsDatabaseHubOpen(true)}
-            title="Scholar Database Hub (Saved Calculations, Notebooks, Custom Formulas & Video Archive)"
-            className={`px-2.5 sm:px-3 py-1.5 border text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${isLightAcademic
-              ? "bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200 shadow-xs"
-              : "bg-blue-600/15 hover:bg-blue-600/25 border-blue-500/30 text-blue-300"
-              }`}
-          >
-            <Database className="w-3.5 h-3.5 text-blue-400" />
-            <span className="hidden sm:inline">Database Hub</span>
-          </button>
-
-          {/* Cyber Guard Shield Button */}
-          <button
-            onClick={() => setIsCyberModalOpen(true)}
-            title="Cyber Defense Matrix & Real-time Telemetry"
-            className={`px-2.5 sm:px-3 py-1.5 border text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${isLightAcademic
-              ? "bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200 shadow-xs"
-              : "bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/30 text-emerald-300"
-              }`}
-          >
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="hidden sm:inline">Cyber Guard</span>
-          </button>
-
-          <button
+            type="button"
             onClick={() => setIsPaymentModalOpen(true)}
-            className={`px-2.5 sm:px-3 py-1.5 border text-xs font-bold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${isLightAcademic
-              ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200 shadow-xs"
-              : "bg-amber-500/15 hover:bg-amber-500/25 border-amber-500/30 text-amber-300"
+            className={`px-2.5 py-1.5 border text-xs font-semibold rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${isPremium
+              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+              : isLight
+                ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200"
+                : "bg-amber-500/10 hover:bg-amber-500/20 border-amber-500/25 text-amber-300"
               }`}
           >
             <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400/30" />
-            <span>Pro</span>
+            <span>{isPremium ? "Pro" : "Upgrade"}</span>
           </button>
 
-          {/* User Session & Authentication Controls */}
+          {/* User Session / Sign In */}
           {userToken ? (
-            <div className={`flex items-center gap-2 px-2 sm:px-2.5 py-1 rounded-lg border text-xs ${
-              isChalkboard ? "bg-[#101d16] border-amber-900/40" : "bg-white/5 border-white/10"
-            }`}>
+            <div className={`flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-xl border text-xs ${isLight
+              ? "bg-slate-50 border-slate-200"
+              : "bg-white/[0.04] border-white/10"
+              }`}>
               <button
+                type="button"
                 onClick={() => setIsAccountSettingsOpen(true)}
-                className="flex items-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
-                title="Scholar Profile & Account Settings"
+                className="flex items-center gap-2 hover:opacity-90 transition-opacity cursor-pointer"
+                title="Account Settings"
               >
-                <div className="w-6 h-6 rounded-full bg-gradient-to-br from-amber-500 to-amber-700 text-amber-100 border border-amber-400/40 flex items-center justify-center font-bold text-[11px] shadow-xs">
-                  {(userName || userEmail || "S").slice(0, 1).toUpperCase()}
+                <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 to-sky-500 text-white flex items-center justify-center font-semibold text-[11px]">
+                  {(userName || userEmail || "U").slice(0, 1).toUpperCase()}
                 </div>
-                <span className="hidden lg:inline text-amber-200/90 font-scholar-title font-bold text-[11px] truncate max-w-[110px]">
-                  {userName || userEmail?.split('@')[0]}
+                <span className="hidden xl:inline font-medium text-xs truncate max-w-[100px]">
+                  {userName || userEmail?.split("@")[0]}
                 </span>
               </button>
               <button
+                type="button"
                 onClick={handleSignOut}
-                className="opacity-50 hover:opacity-100 transition-opacity p-0.5 cursor-pointer ml-0.5 text-amber-200/60 hover:text-red-400"
+                className="opacity-50 hover:opacity-100 hover:text-rose-400 transition-all p-1 cursor-pointer"
                 title="Sign Out"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <span 
-                className={`hidden md:inline-flex items-center text-[10px] font-mono px-2 py-1 rounded border ${
-                  isChalkboard ? "bg-[#101d16] border-amber-900/40 text-amber-300/80" : "bg-white/5 border-white/10 text-white/60"
-                }`}
-                title="Guest solves remaining before sign-in is required"
-              >
-                Guest: {Math.max(0, 5 - guestSolvesCount)}/5
-              </span>
-              <button
-                onClick={() => { setGuestLimitNotice(null); setAuthModalMode("signin"); setIsAuthModalOpen(true); }}
-                className={`px-2.5 sm:px-3 py-1.5 text-xs font-semibold rounded-lg border transition-all cursor-pointer ${
-                  isLightAcademic ? "bg-blue-600 text-white hover:bg-blue-500 border-blue-600" : "bg-white/10 hover:bg-white/20 text-white border-white/15"
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                onClick={() => { setGuestLimitNotice(null); setAuthModalMode("signup"); setIsAuthModalOpen(true); }}
-                className="hidden sm:inline-flex px-2.5 sm:px-3 py-1.5 text-xs font-bold rounded-lg border bg-[#1a3829] hover:bg-[#254f3a] text-amber-200 border-amber-500/40 transition-all cursor-pointer font-scholar-title shadow-xs"
-              >
-                Register
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => { setGuestLimitNotice(null); setAuthModalMode("signin"); setIsAuthModalOpen(true); }}
+              className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition-all cursor-pointer shadow-xs"
+            >
+              Sign In
+            </button>
           )}
         </div>
       </header>
@@ -1605,7 +1667,29 @@ export default function App() {
           }}
         />
       ) : currentView === "reasoning" ? (
-        <AxiomReasoningStudio theme={theme} />
+        <AxiomReasoningStudio
+          theme={theme}
+          onOpenInVideoStudio={(prob, dom, domRes) => {
+            setVideoSeed({ problem: prob, domainHint: dom, domainResult: domRes as Record<string, any> });
+            setCurrentView("video_lesson");
+          }}
+        />
+      ) : currentView === "video_lesson" ? (
+        <VideoGenerator
+          initialProblem={videoSeed?.problem || equationInput || solution?.equation || "x^2 - 5x + 6 = 0"}
+          initialDomainHint={videoSeed?.domainHint || "auto"}
+          solvedSolution={solution}
+          solvedDomainResult={videoSeed?.domainResult || null}
+          theme={theme}
+          userToken={userToken}
+          isPremium={isPremium}
+          onRequireAuth={() => {
+            setAuthModalMode("signin");
+            setIsAuthModalOpen(true);
+          }}
+          onRequireUpgrade={() => setIsPaymentModalOpen(true)}
+          onOpenInAIChat={() => setCurrentView("aichat")}
+        />
       ) : (
 
         /* Main interactive grid dashboard layouts */
@@ -1617,11 +1701,13 @@ export default function App() {
 
             {/* Elegant Mathematical Proposition Card */}
             <div className="flex-1 space-y-6">
-              <div className={`p-5 sm:p-6 rounded-2xl border transition-all ${isChalkboard
-                ? "bg-[#0b1712] border-amber-900/40 text-amber-100"
-                : isLight
-                  ? "bg-white border-slate-200 text-slate-900 shadow-sm"
-                  : "bg-white/[0.03] border-white/10 text-white backdrop-blur-md"
+              <div className={`p-5 sm:p-6 rounded-2xl border transition-all ${isExecutive
+                ? "bg-[#11141b] border-[#1f2633] text-[#f4f6fa] executive-frame"
+                : isChalkboard
+                  ? "bg-[#0b1712] border-amber-900/40 text-amber-100"
+                  : isLight
+                    ? "bg-white border-slate-200 text-slate-900 shadow-sm"
+                    : "bg-white/[0.03] border-white/10 text-white backdrop-blur-md"
                 }`}>
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
                   <div className="flex items-center gap-2">
@@ -1636,16 +1722,26 @@ export default function App() {
                     )}
                   </div>
 
-                  <div className={`flex items-center gap-2`}>
-                    <span className={`text-[10px] font-mono font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border flex items-center gap-1.5 ${loading
-                      ? "bg-amber-500/15 border-amber-500/30 text-amber-300 animate-pulse"
-                      : isChalkboard
-                        ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
-                        : "bg-blue-500/15 border-blue-500/30 text-blue-300"
+                  <div className="flex items-center gap-2">
+                    <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full border flex items-center gap-1.5 ${loading
+                      ? "bg-amber-500/10 border-amber-500/30 text-amber-300"
+                      : isLight
+                        ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                        : "bg-emerald-500/10 border-emerald-500/25 text-emerald-300"
                       }`}>
-                      <span className="w-1.5 h-1.5 rounded-full bg-current animate-ping" />
-                      {loading ? "Deriving Solution..." : "Axiom Rigor: Verified"}
+                      <span className={`w-1.5 h-1.5 rounded-full bg-current ${loading ? "animate-pulse" : ""}`} />
+                      {loading ? "Solving..." : "Axiom Verified"}
                     </span>
+                    {solution && (
+                      <button
+                        type="button"
+                        onClick={() => setCurrentView("video_lesson")}
+                        className="px-3 py-1 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                      >
+                        <Film className="w-3 h-3" />
+                        Explain with Video
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -1722,8 +1818,8 @@ export default function App() {
                   <div className="grid grid-cols-2 gap-3 mt-1.5">
                     <div className={`p-3 rounded-xl ${isChalkboard ? "bg-[#0e1a14] border border-amber-900/40 academic-frame" : isLightAcademic ? "bg-white border border-[#E2E8F0] academic-light-frame" : isDarkAI ? "bg-[#111827] border border-[#273449] dark-ai-frame" : isNotebook ? "bg-[#FFFDF8] border border-[#E2DAC7] notebook-frame" : "bg-white/5 border border-white/10"
                       }`}>
-                      <p className={`text-[9px] uppercase font-bold tracking-widest ${isChalkboard ? "text-amber-200/60 font-scholar-title" : isLightAcademic ? "text-slate-500 font-sans" : isDarkAI ? "text-slate-400 font-mono" : isNotebook ? "text-stone-600 font-academic" : "text-white/40"}`}>
-                        {isChalkboard ? "Curriculum Rigor Level" : isLightAcademic ? "Academic Domain" : isDarkAI ? "Tensor Classification" : isNotebook ? "Notebook ToCalculuspic" : " Level"}
+                      <p className={`text-[10px] uppercase font-semibold tracking-wider ${isChalkboard ? "text-amber-200/60" : isLight ? "text-slate-500" : "text-slate-400"}`}>
+                        Subject Domain
                       </p>
                       <p className={`text-base font-bold mt-1 ${isChalkboard ? "text-amber-100 font-scholar-title" : isLight ? "text-slate-900" : "text-white"}`}>
                         {solution?.equationType || "Pre-Algebra"}
@@ -1731,8 +1827,8 @@ export default function App() {
                     </div>
                     <div className={`p-3 rounded-xl ${isChalkboard ? "bg-[#0e1a14] border border-amber-900/40 academic-frame" : isLightAcademic ? "bg-white border border-[#E2E8F0] academic-light-frame" : isDarkAI ? "bg-[#111827] border border-[#273449] dark-ai-frame" : isNotebook ? "bg-[#FFFDF8] border border-[#E2DAC7] notebook-frame" : "bg-white/5 border border-white/10"
                       }`}>
-                      <p className={`text-[9px] uppercase font-bold tracking-widest ${isChalkboard ? "text-amber-200/60 font-scholar-title" : isLightAcademic ? "text-slate-500 font-sans" : isDarkAI ? "text-slate-400 font-mono" : isNotebook ? "text-stone-600 font-academic" : "text-white/40"}`}>
-                        {isChalkboard ? "Analytical Solution (Q.E.D.)" : isLightAcademic ? "Rigorous Resolution" : isDarkAI ? "Calculated Root Vector" : isNotebook ? "Derived Solution" : "Final Solution"}
+                      <p className={`text-[10px] uppercase font-semibold tracking-wider ${isChalkboard ? "text-amber-200/60" : isLight ? "text-slate-500" : "text-slate-400"}`}>
+                        Verified Solution
                       </p>
                       <div className={`text-sm font-bold mt-1 font-mono truncate overflow-x-auto whitespace-normal scrollbar-none ${isChalkboard ? "text-amber-300 font-academic" : isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400 font-mono" : isNotebook ? "text-blue-900 font-academic" : "text-blue-400"
                         }`}>
@@ -1799,15 +1895,17 @@ export default function App() {
                     id="equation-bar-input"
                     name="equation-bar-input"
                     placeholder="Enter mathematical equation (e.g. x^2 - 5x + 6, det([[1, 2], [3, 4]]), sin(x) = 0.5)..."
-                    className={`w-full border px-4 py-3.5 font-mono text-sm sm:text-base focus:outline-none transition-all rounded-xl ${isChalkboard
-                      ? "bg-[#0a1510] border-amber-900/50 focus:border-amber-400 text-[#faf8f2] placeholder:text-amber-200/30"
-                      : isLightAcademic
-                        ? "bg-white border-slate-200 focus:border-blue-600 text-slate-900 placeholder:text-slate-400 shadow-xs"
-                        : isDarkAI
-                          ? "bg-[#0b1020] border-slate-800 focus:border-indigo-500 text-white placeholder:text-slate-500"
-                          : isNotebook
-                            ? "bg-[#FFFDF8] border-[#E2DAC7] focus:border-[#1E40AF] text-[#242018] placeholder:text-stone-400 shadow-xs"
-                            : "bg-white/5 border-white/15 focus:border-blue-500 placeholder:text-white/30"
+                    className={`w-full border px-4 py-3.5 font-mono text-sm sm:text-base focus:outline-none transition-all rounded-xl ${isExecutive
+                      ? "bg-[#11141b] border-[#1f2633] focus:border-[#3b82f6] text-[#f4f6fa] placeholder:text-[#6e7681]"
+                      : isChalkboard
+                        ? "bg-[#0a1510] border-amber-900/50 focus:border-amber-400 text-[#faf8f2] placeholder:text-amber-200/30"
+                        : isLightAcademic
+                          ? "bg-white border-slate-200 focus:border-blue-600 text-slate-900 placeholder:text-slate-400 shadow-xs"
+                          : isDarkAI
+                            ? "bg-[#0b1020] border-slate-800 focus:border-indigo-500 text-white placeholder:text-slate-500"
+                            : isNotebook
+                              ? "bg-[#FFFDF8] border-[#E2DAC7] focus:border-[#1E40AF] text-[#242018] placeholder:text-stone-400 shadow-xs"
+                              : "bg-white/5 border-white/15 focus:border-blue-500 placeholder:text-white/30"
                       }`}
                     value={equationInput}
                     onChange={(e) => setEquationInput(e.target.value)}
@@ -1913,12 +2011,12 @@ export default function App() {
                   {loading ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      <span>Deriving Rigor...</span>
+                      <span>Solving...</span>
                     </>
                   ) : (
                     <>
                       <Sparkles className="w-4 h-4" />
-                      <span>Solve & Prove ↵</span>
+                      <span>Solve ↵</span>
                     </>
                   )}
                 </button>
@@ -1970,197 +2068,81 @@ export default function App() {
                 </div>
               )}
 
-              {/* Quick Math Tool Palette: Trigonometry & Geometry */}
-              <div className="flex flex-wrap items-center gap-1.5 mt-3 pt-2 border-t border-white/5">
-                <span className={`text-[10px] font-bold uppercase tracking-wider ${isChalkboard ? "text-amber-300/70 font-scholar-title" : "text-white/40 font-mono"
-                  }`}>
-                  Trig &amp; Geo Tools:
-                </span>
-                {[
-                  { label: "sin(x)=0.5", val: "sin(x) = 0.5" },
-                  { label: "cos(x)=0", val: "cos(x) = 0" },
-                  { label: "tan(x)=1", val: "tan(x) = 1" },
-                  { label: "unit_circle(π/3)", val: "unit_circle(pi/3)" },
-                  { label: "distance([1,2],[4,6])", val: "distance([1, 2], [4, 6])" },
-                  { label: "midpoint([2,-4],[6,8])", val: "midpoint([2, -4], [6, 8])" },
-                  { label: "pythagorean(3, 4)", val: "pythagorean(3, 4)" },
-                  { label: "circle(5)", val: "circle(5)" },
-                  { label: "rotate(square, 45)", val: "rotate(square, 45)" },
-                  { label: "translate(circle, 2, -1)", val: "translate(circle, 2, -1)" }
-                ].map((item, i) => (
+              {/* Clean Collapsible Examples & Presets Bar */}
+              <div className="mt-4 pt-3 border-t border-current/10">
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className={`text-[11px] font-medium ${isLight ? "text-slate-500" : "text-slate-400"}`}>
+                    Quick Examples
+                  </span>
                   <button
-                    key={i}
-                    onClick={() => {
-                      setEquationInput(item.val);
-                      handleSolve(item.val);
-                    }}
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono border transition-all cursor-pointer ${isChalkboard
-                      ? "bg-[#14261d] hover:bg-[#1d392b] text-emerald-200 border-emerald-900/40 hover:text-white"
-                      : "bg-blue-900/20 hover:bg-blue-900/40 text-cyan-200 border-cyan-500/20 hover:text-white"
-                      }`}
+                    type="button"
+                    onClick={() => setShowAllPresets(!showAllPresets)}
+                    className={`text-[11px] font-medium hover:underline cursor-pointer ${isLight ? "text-blue-600" : "text-indigo-400"}`}
                   >
-                    {item.label}
+                    {showAllPresets ? "Show fewer" : `Browse all ${PRESET_EQUATIONS.length} examples`}
                   </button>
-                ))}
-              </div>
-
-              {/* Quick-select equations suggestions deck */}
-              <div className={`flex flex-wrap items-center gap-2 mt-3 text-xs ${isChalkboard ? "text-amber-200/60 font-scholar-title" : "text-white/50"}`}>
-                <span className="font-bold uppercase tracking-wider text-[10px]">
-                  {isChalkboard ? "Curated Propositions:" : "Ready Presets:"}
-                </span>
-                {PRESET_EQUATIONS.map((preset, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setEquationInput(preset.expr);
-                      handleSolve(preset.expr);
-                    }}
-                    className={`px-2.5 py-1 rounded font-mono border transition-all text-[11px] cursor-pointer ${isChalkboard
-                      ? "bg-[#111f18] hover:bg-[#1a3326] text-amber-200/80 hover:text-amber-100 border-amber-900/30"
-                      : "bg-white/5 hover:bg-white/15 hover:text-white text-white/70 border-white/5"
-                      }`}
-                  >
-                    {preset.name}
-                  </button>
-                ))}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(showAllPresets
+                    ? PRESET_EQUATIONS
+                    : [
+                      { name: "Quadratic: x² − 5x + 6 = 0", expr: "x^2 - 5x + 6 = 0" },
+                      { name: "Derivative: x³ + 2x", expr: "derive(x^3 + 2x)" },
+                      { name: "Integral: ∫(x² − 5x + 6)", expr: "integrate(x^2 - 5x + 6)" },
+                      { name: "2×2 Determinant", expr: "det([[1, 2], [3, 4]])" },
+                      { name: "Linear System", expr: "2x + 3y = 8, x - y = -1" },
+                      { name: "Trig: sin(x) = 0.5", expr: "sin(x) = 0.5" },
+                    ]
+                  ).map((preset, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setEquationInput(preset.expr);
+                        handleSolve(preset.expr);
+                      }}
+                      className={`px-2.5 py-1 rounded-lg border transition-all text-xs cursor-pointer ${isLight
+                        ? "bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200"
+                        : "bg-white/[0.04] hover:bg-white/[0.09] text-slate-300 hover:text-white border-white/[0.08]"
+                        }`}
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
           </section>
 
-          {/* Right Settings and Configuration Sidebar (w-80 sidebar) */}
-          <aside className={`w-full lg:w-80 flex flex-col border-t lg:border-t-0 transition-colors ${isChalkboard ? "border-amber-900/30 bg-[#09130f]" : "border-white/10"
+          {/* Right Inspector Sidebar (Clean, Focused Studio Controls) */}
+          <aside className={`w-full lg:w-80 xl:w-84 flex flex-col border-t lg:border-t-0 transition-colors ${isChalkboard
+            ? "border-amber-900/30 bg-[#09130f]/80"
+            : isLight
+              ? "border-slate-200 bg-slate-50/70"
+              : "border-white/[0.08] bg-white/[0.015]"
             }`} id="right-aside-settings">
 
             {/* Dynamic settings options box */}
-            <div className={`p-6 border-b ${isChalkboard ? "border-amber-900/30" : "border-white/10"}`}>
-              <div className="flex items-center gap-1.5 mb-4">
-                <Sliders className={`w-4 h-4 ${isChalkboard ? "text-amber-400" : "text-blue-500"}`} />
-                <h2 className={`text-xs font-bold uppercase tracking-[0.2em] ${isChalkboard ? "font-scholar-title text-amber-200/80" : "text-white/50"}`}>
-                  {isChalkboard ? "Lecture & Playback Controls" : "Motion & Playback"}
-                </h2>
+            <div className={`p-5 border-b ${isChalkboard ? "border-amber-900/30" : isLight ? "border-slate-200" : "border-white/[0.08]"}`}>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Sliders className={`w-4 h-4 ${isLight ? "text-blue-600" : "text-indigo-400"}`} />
+                  <h2 className={`text-xs font-semibold uppercase tracking-wider ${isLight ? "text-slate-600" : "text-slate-400"}`}>
+                    Lesson Controls
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsThemeMenuOpen(true)}
+                  className={`text-[11px] font-medium flex items-center gap-1 hover:underline cursor-pointer ${isLight ? "text-blue-600" : "text-indigo-400"}`}
+                >
+                  <Palette className="w-3 h-3" />
+                  Theme
+                </button>
               </div>
 
-              <div className="space-y-6">
-
-                {/* Board Skins & Layout Styles selector */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <label className={`text-[10px] uppercase font-bold tracking-wider ${isChalkboard ? "text-amber-200/80 font-scholar-title" : isBlueprint ? "text-cyan-300 font-mono" : isCosmos ? "text-purple-300 font-sans" : isLight ? "text-slate-800 font-sans font-bold" : "text-white/70"
-                      }`}>
-                      Flagship Math Themes (6 Editions)
-                    </label>
-                    <span className={`text-[9px] font-mono px-1.5 py-0.2 rounded border ${isChalkboard ? "border-amber-500/30 text-amber-300 bg-amber-500/10" : isBlueprint ? "border-cyan-500/30 text-cyan-300 bg-cyan-500/10" : isCosmos ? "border-purple-500/30 text-purple-300 bg-purple-500/10" : isLight ? "border-blue-300 text-blue-700 bg-blue-50" : "border-white/20 text-white/50"
-                      }`}>
-                      Curated
-                    </span>
-                  </div>
-
-                  {/* 6 Flagship Themes Cards */}
-                  <div className="space-y-2 mb-4" id="flagship-themes-deck">
-                    {(["lightAcademic", "darkAI", "notebook", "chalkboard", "blueprint", "cosmos"] as ThemeType[]).map((tKey, idx) => {
-                      const tInfo = THEME_CLASSES[tKey];
-                      const isSelected = theme === tKey;
-                      return (
-                        <div
-                          key={tKey}
-                          onClick={() => handleTheme(tKey)}
-                          className={`p-2.5 rounded-lg border transition-all cursor-pointer relative group ${isSelected
-                            ? tKey === "lightAcademic"
-                              ? "bg-white border-[#2563EB] ring-2 ring-[#2563EB]/40 shadow-md shadow-blue-500/20"
-                              : tKey === "darkAI"
-                                ? "bg-[#111827] border-[#6366F1] ring-2 ring-[#6366F1]/40 shadow-md shadow-indigo-950/60"
-                                : tKey === "notebook"
-                                  ? "bg-[#FFFDF8] border-[#1E40AF] ring-2 ring-[#1E40AF]/40 shadow-md shadow-amber-900/20"
-                                  : tKey === "blueprint"
-                                    ? "bg-[#061d3b] border-cyan-400 ring-1 ring-cyan-400 shadow-md shadow-cyan-950/60"
-                                    : tKey === "chalkboard"
-                                      ? "bg-[#183626] border-amber-400 ring-1 ring-amber-400 shadow-md shadow-amber-950/60"
-                                      : "bg-[#170c36] border-purple-400 ring-1 ring-purple-400 shadow-md shadow-purple-950/60"
-                            : isLightAcademic
-                              ? "bg-slate-50/70 hover:bg-slate-100 border-slate-200"
-                              : isNotebook
-                                ? "bg-[#FAF8F3]/70 hover:bg-[#F3EFE6] border-[#E2DAC7]"
-                                : isDarkAI
-                                  ? "bg-[#111827]/70 hover:bg-[#1a2336] border-[#273449]"
-                                  : isChalkboard
-                                    ? "bg-[#0c1813]/60 hover:bg-[#12241b] border-amber-900/30 hover:border-amber-500/30"
-                                    : isBlueprint
-                                      ? "bg-[#03152b]/60 hover:bg-[#061e3d] border-cyan-500/20 hover:border-cyan-500/40"
-                                      : "bg-white/5 hover:bg-white/10 border-white/10 hover:border-white/20"
-                            }`}
-                        >
-                          <div className="flex items-center justify-between gap-1 mb-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className={`text-[10px] font-mono ${isSelected ? "text-amber-300 font-bold" : isLight ? "text-slate-500" : "opacity-40"}`}>
-                                0{idx + 1}.
-                              </span>
-                              <span className={`text-[11px] font-bold tracking-tight ${isSelected
-                                ? (tKey === "lightAcademic" ? "text-blue-600" : tKey === "darkAI" ? "text-cyan-300" : tKey === "notebook" ? "text-blue-900" : tKey === "blueprint" ? "text-cyan-200" : tKey === "chalkboard" ? "text-amber-200" : "text-purple-200")
-                                : isLight ? "text-slate-800" : "text-white/90"
-                                }`}>
-                                {tInfo.label}
-                              </span>
-                            </div>
-                            <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${tInfo.dot} ${isSelected ? "ring-2 ring-white/60" : ""}`} />
-                          </div>
-
-                          <div className={`text-[9px] uppercase tracking-wider font-semibold mb-1 flex items-center gap-1 ${isSelected ? (tKey === "lightAcademic" ? "text-blue-600" : tKey === "darkAI" ? "text-indigo-400" : tKey === "notebook" ? "text-stone-700 font-academic" : tKey === "blueprint" ? "text-cyan-400" : tKey === "chalkboard" ? "text-amber-300" : "text-purple-300") : (isLight ? "text-slate-500" : "text-white/50")
-                            }`}>
-                            <span>({tInfo.subtitle})</span>
-                          </div>
-
-                          <div className={`text-[9px] leading-snug space-y-0.5 ${isLight ? "opacity-90" : "opacity-80"}`}>
-                            <p className={`${isLight ? "text-slate-600" : "text-white/70"} line-clamp-2`}>
-                              <span className={`font-semibold ${isLight ? "text-slate-900" : "text-white/90"}`}>Best for: </span>
-                              {tInfo.bestFor}
-                            </p>
-                            <p className={`${isLight ? "text-slate-500" : "text-white/50"} italic line-clamp-2`}>
-                              <span className={`font-semibold not-italic ${isLight ? "text-slate-700" : "text-white/70"}`}>Vibe: </span>
-                              {tInfo.vibe}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Alternative Palettes */}
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className={`text-[9px] uppercase font-bold tracking-wider opacity-60 ${isChalkboard ? "text-amber-200/60 font-scholar-title" : isBlueprint ? "text-cyan-300/60 font-mono" : isLight ? "text-slate-700 font-sans" : "text-white/60"
-                      }`}>
-                      Alternative Studio Palettes ({Object.keys(THEME_CLASSES).length - 6})
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-1.5" id="skin-themes-deck">
-                    {(Object.keys(THEME_CLASSES) as ThemeType[])
-                      .filter((k) => k !== "blueprint" && k !== "chalkboard" && k !== "cosmos" && k !== "lightAcademic" && k !== "darkAI" && k !== "notebook")
-                      .map((tKey) => {
-                        const tInfo = THEME_CLASSES[tKey];
-                        const isSelected = theme === tKey;
-                        return (
-                          <button
-                            key={tKey}
-                            onClick={() => handleTheme(tKey)}
-                            className={`py-1.5 px-2 text-[10px] font-bold uppercase border tracking-tight transition-all rounded flex items-center justify-between gap-1 cursor-pointer ${isSelected
-                              ? "bg-white text-black border-white shadow-md shadow-white/20"
-                              : isChalkboard
-                                ? "border-amber-900/30 text-amber-200/60 hover:bg-[#12241b]"
-                                : isBlueprint
-                                  ? "border-cyan-500/20 text-cyan-200/60 hover:bg-[#051c38]"
-                                  : isLight
-                                    ? "border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300"
-                                    : "border-white/10 text-white/70 hover:bg-white/5 hover:border-white/30"
-                              }`}
-                          >
-                            <span className="truncate">{tInfo.label}</span>
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${tInfo.dot}`} />
-                          </button>
-                        );
-                      })}
-                  </div>
-                </div>
+              <div className="space-y-5">
 
                 {/* Synthesized voice setting */}
                 <div>
@@ -2423,22 +2405,33 @@ export default function App() {
                 ))}
               </div>
 
+              {/* ThetaWise Video Engine: Explain with Video Lesson */}
+              <button
+                onClick={() => setCurrentView("video_lesson")}
+                disabled={!solution}
+                className="mt-4 w-full py-3 transition-all font-semibold text-xs tracking-wide cursor-pointer rounded-xl active:scale-[0.99] flex items-center justify-center gap-2 bg-gradient-to-r from-indigo-600 via-sky-600 to-cyan-600 hover:from-indigo-500 hover:via-sky-500 hover:to-cyan-500 disabled:opacity-40 text-white shadow-lg shadow-indigo-500/20"
+                id="explain_with_video_btn"
+              >
+                <Film className="w-4 h-4" />
+                Explain with Video
+              </button>
+
               {/* Instant Render Sequence Action */}
               <button
                 onClick={handleExportVideo}
                 disabled={renderingVideo || !solution}
-                className={`mt-4 w-full py-4 transition-colors font-black uppercase text-xs tracking-wider cursor-pointer rounded-sm transform active:scale-95 flex items-center justify-center gap-2 ${isChalkboard
-                  ? "bg-[#1a3829] hover:bg-[#254f3a] disabled:opacity-40 text-amber-200 border border-amber-500/40 font-scholar-title shadow-lg shadow-black/40"
-                  : "bg-blue-600 hover:bg-blue-500 disabled:bg-blue-800 text-white tracking-tighter"
+                className={`mt-2 w-full py-2.5 transition-all font-medium text-xs cursor-pointer rounded-xl active:scale-[0.99] flex items-center justify-center gap-2 border ${isLight
+                  ? "bg-white hover:bg-slate-100 border-slate-200 text-slate-700 disabled:opacity-40"
+                  : "bg-white/[0.04] hover:bg-white/[0.09] border-white/10 text-slate-200 disabled:opacity-40"
                   }`}
                 id="render_sequence_bar"
               >
                 {renderingVideo ? (
                   <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    {isChalkboard ? "Rendering Manim Proof..." : "Rendering MP4..."}
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                    Rendering MP4...
                   </>
-                ) : (isChalkboard ? "Export Video Manuscript" : "Export Video Solution")}
+                ) : "Quick Manim MP4"}
               </button>
             </div>
 
@@ -2446,26 +2439,30 @@ export default function App() {
         </main>
       )}
 
-      {/* Synchronized Live Video Timeline Overlay Footer matching Academic Slate (Studio view only) */}
+      {/* Sleek Glassmorphic Playback Dock Footer (Solver view only) */}
       {currentView === "dashboard" && (
-        <footer className={`border-t flex flex-col md:flex-row items-center px-6 sm:px-8 py-4 md:h-28 gap-4 md:gap-8 transition-colors ${isChalkboard ? "bg-[#09130f] border-amber-900/40" : "bg-[#0F0F0F] border-white/10"
+        <footer className={`border-t flex flex-col md:flex-row items-center px-6 sm:px-8 py-3.5 md:h-20 gap-4 md:gap-6 backdrop-blur-xl transition-colors ${isExecutive
+          ? "bg-[#0b0e14]/95 border-[#1f2633]"
+          : isChalkboard
+            ? "bg-[#09130f]/95 border-amber-900/35"
+            : isLight
+              ? "bg-white/95 border-slate-200"
+              : "bg-[#070b14]/90 border-white/[0.08]"
           }`}>
 
-          {/* Playback absolute timestamp block */}
-          <div className={`flex flex-row md:flex-col gap-2 md:gap-1 justify-between w-full md:w-28 shrink-0 border-b md:border-b-0 pb-2 md:pb-0 ${isChalkboard ? "border-amber-900/30" : "border-white/10"
-            }`}>
-            <div className={`text-sm font-black uppercase font-mono tracking-tight flex items-center gap-1.5 ${isChalkboard ? "text-amber-300 font-scholar-title" : ""
-              }`} id="total_time_tracker">
-              <Clock className={`w-3.5 h-3.5 ${isChalkboard ? "text-amber-400" : "text-blue-500"}`} />
-              00:0{solution?.scenes.length ? activeSceneIndex + 1 : 0}:00
+          {/* Playback step indicator */}
+          <div className="flex flex-row md:flex-col gap-2 md:gap-0.5 justify-between w-full md:w-28 shrink-0">
+            <div className="text-xs font-mono font-semibold flex items-center gap-1.5" id="total_time_tracker">
+              <Clock className="w-3.5 h-3.5 text-indigo-400" />
+              {solution?.scenes.length ? `Step ${activeSceneIndex + 1} / ${solution.scenes.length}` : "Ready"}
             </div>
-            <div className={`text-[9px] font-bold uppercase tracking-widest ${isChalkboard ? "text-amber-200/50 font-scholar-title" : "text-white/30"}`}>
-              {solution?.scenes.length ? (isChalkboard ? `Lemma §0${activeSceneIndex + 1}/${solution.scenes.length}` : `Scene ${activeSceneIndex + 1}/${solution.scenes.length}`) : "No Board"}
+            <div className="text-[11px] opacity-55">
+              {solution?.equationType || "Interactive Board"}
             </div>
           </div>
 
-          {/* High-fidelity Video deck triggers (Backward, Play/Pause, Forward) placed prominently on the left */}
-          <div className="flex gap-2.5 items-center justify-center shrink-0">
+          {/* Rounded Transport Controls */}
+          <div className="flex gap-2 items-center justify-center shrink-0">
             <button
               onClick={() => {
                 if (solution) {
@@ -2475,11 +2472,11 @@ export default function App() {
                 }
               }}
               disabled={!solution || activeSceneIndex === 0}
-              className={`w-10 h-10 border flex items-center justify-center transition-colors disabled:opacity-30 cursor-pointer rounded-sm ${isChalkboard
-                ? "border-amber-900/40 text-amber-200 hover:bg-[#14261d]"
-                : "border-white/20 text-white hover:bg-white/5 active:bg-white/10"
+              className={`w-9 h-9 border flex items-center justify-center transition-colors disabled:opacity-30 cursor-pointer rounded-xl ${isLight
+                ? "border-slate-200 text-slate-700 hover:bg-slate-100"
+                : "border-white/10 text-slate-200 hover:bg-white/10"
                 }`}
-              title="Backward Step"
+              title="Previous Step"
             >
               <SkipBack className="w-4 h-4" />
             </button>
@@ -2490,16 +2487,13 @@ export default function App() {
                 setIsPlaying(!isPlaying);
               }}
               disabled={!solution}
-              className={`w-12 h-12 flex items-center justify-center transition-all transform active:scale-90 font-bold disabled:opacity-30 cursor-pointer rounded-sm ${isChalkboard
-                ? "bg-amber-400 hover:bg-amber-300 text-black shadow-lg shadow-amber-400/20"
-                : "bg-white text-black hover:bg-blue-600 hover:text-white"
-                }`}
-              title={isPlaying ? "Pause Scene Presentation" : "Play Scene Presentation"}
+              className="w-10 h-10 flex items-center justify-center transition-all active:scale-95 font-bold disabled:opacity-30 cursor-pointer rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white shadow-md shadow-indigo-500/25"
+              title={isPlaying ? "Pause Walkthrough" : "Play Walkthrough"}
             >
               {isPlaying ? (
-                <Pause className="w-5 h-5 fill-current" />
+                <Pause className="w-4 h-4 fill-current" />
               ) : (
-                <Play className="w-5 h-5 fill-current ml-0.5" />
+                <Play className="w-4 h-4 fill-current ml-0.5" />
               )}
             </button>
 
@@ -2512,18 +2506,18 @@ export default function App() {
                 }
               }}
               disabled={!solution || activeSceneIndex === (solution?.scenes.length || 1) - 1}
-              className={`w-10 h-10 border flex items-center justify-center transition-colors disabled:opacity-30 cursor-pointer rounded-sm ${isChalkboard
-                ? "border-amber-900/40 text-amber-200 hover:bg-[#14261d]"
-                : "border-white/20 text-white hover:bg-white/5 active:bg-white/10"
+              className={`w-9 h-9 border flex items-center justify-center transition-colors disabled:opacity-30 cursor-pointer rounded-xl ${isLight
+                ? "border-slate-200 text-slate-700 hover:bg-slate-100"
+                : "border-white/10 text-slate-200 hover:bg-white/10"
                 }`}
-              title="Forward Step"
+              title="Next Step"
             >
               <SkipForward className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Horizontal step segment tracks highlighting in real time based on selection with right padding for floating widgets */}
-          <div className="flex-1 flex gap-2 w-full h-12 items-center overflow-x-auto py-1 scrollbar-none pr-56 sm:pr-72" id="timeline-tracks-deck">
+          {/* Horizontal step segment tracks */}
+          <div className="flex-1 flex gap-2 w-full h-11 items-center overflow-x-auto py-0.5 scrollbar-none pr-56 sm:pr-72" id="timeline-tracks-deck">
             {solution && solution.scenes.length > 0 ? (
               solution.scenes.map((scene, idx) => {
                 const isActive = idx === activeSceneIndex;
@@ -2532,19 +2526,19 @@ export default function App() {
                     key={idx}
                     onClick={() => {
                       setActiveSceneIndex(idx);
-                      setIsPlaying(false); // Pause auto playback when manually stepping
+                      setIsPlaying(false);
                     }}
-                    className={`h-full flex-1 min-w-[120px] border-l border-r px-3 flex flex-col justify-center transition-all duration-300 text-left rounded-[3px] cursor-pointer ${isActive
-                      ? isChalkboard
-                        ? "bg-[#183626] border-amber-500/60 text-amber-200 shadow-md"
-                        : "bg-blue-600/30 border-blue-500 text-white"
-                      : isChalkboard
-                        ? "bg-[#0e1a14] hover:bg-[#14261d] border-amber-900/30 text-amber-200/50"
-                        : "bg-white/5 hover:bg-white/10 border-white/10 text-white/40"
+                    className={`h-full flex-1 min-w-[120px] border px-3 flex flex-col justify-center transition-all text-left rounded-xl cursor-pointer ${isActive
+                      ? isLight
+                        ? "bg-blue-50 border-blue-400 text-blue-900 shadow-2xs"
+                        : "bg-indigo-500/20 border-indigo-400/60 text-white shadow-sm"
+                      : isLight
+                        ? "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-600"
+                        : "bg-white/[0.03] hover:bg-white/[0.07] border-white/[0.08] text-slate-400 hover:text-slate-200"
                       }`}
                   >
-                    <span className={`text-[8px] font-bold uppercase block opacity-60 ${isChalkboard ? "font-scholar-title" : ""}`}>
-                      {isChalkboard ? `Lemma §0${scene.sceneNumber}` : `Step 0${scene.sceneNumber}`}
+                    <span className="text-[9px] font-mono uppercase tracking-wider opacity-65">
+                      Step {scene.sceneNumber}
                     </span>
                     <span className={`text-[10px] font-bold truncate block ${isChalkboard ? "font-academic text-[11px]" : ""}`}>{scene.title}</span>
                   </button>
@@ -2599,7 +2593,7 @@ export default function App() {
                   localStorage.setItem("math_premium", String(data.is_premium));
                 }
               })
-              .catch(() => {});
+              .catch(() => { });
           }
         }}
       />

@@ -16,6 +16,20 @@ export interface BoardThemeColors {
 }
 
 export const BOARD_THEMES: Record<ThemeType, BoardThemeColors> = {
+  executive: {
+    bg: "#0D1017",
+    grid: "rgba(148, 163, 184, 0.07)",
+    gridBold: "rgba(148, 163, 184, 0.16)",
+    axis: "rgba(203, 213, 225, 0.72)",
+    text: "#F4F6FA",
+    textMuted: "#8B949E",
+    curve: "#3B82F6",
+    secondaryCurve: "#10B981",
+    point: "#F59E0B",
+    accent: "#60A5FA",
+    cardBg: "rgba(17, 20, 27, 0.96)",
+    cardBorder: "rgba(31, 38, 51, 1)"
+  },
   chalkboard: {
     bg: "#0c1813",
     grid: "rgba(255, 255, 255, 0.06)",

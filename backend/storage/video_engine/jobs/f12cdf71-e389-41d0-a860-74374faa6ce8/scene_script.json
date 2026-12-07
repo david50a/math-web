@@ -1,0 +1,3689 @@
+{
+  "dsl_version": "1.0",
+  "script_id": "scr_da77e83d382e",
+  "lesson_id": "les_e83429be56f6",
+  "solution_id": "sol_78b98df0c20bdc2d",
+  "title": "Solving The Puzzle  You are standing in a room with three light switches on the wall, all currently...",
+  "domain": "logic",
+  "language": "en",
+  "video_format": "landscape",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "style": {
+    "theme_name": "thetawise_dark",
+    "background": "#0B0F17",
+    "surface": "#131A26",
+    "surface_border": "#243044",
+    "primary": "#38BDF8",
+    "secondary": "#A78BFA",
+    "accent": "#FDE047",
+    "success": "#4ADE80",
+    "warning": "#FB923C",
+    "danger": "#FB7185",
+    "text_primary": "#F8FAFC",
+    "text_muted": "#94A3B8",
+    "font_family": "Inter",
+    "mono_font_family": "JetBrains Mono"
+  },
+  "scenes": [
+    {
+      "scene_id": "scene_01_beat_intro",
+      "order": 1,
+      "title": "Deductive Logic Puzzles & Case Elimination",
+      "phase_label": "1 / 9",
+      "duration_sec": 43.454,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 0.0,
+      "elements": [
+        {
+          "id": "beat_intro_kicker",
+          "position": {
+            "x": 0.0,
+            "y": 0.68
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#38BDF8",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "QED Solve • Formal Logic Studio",
+          "font_size": 22,
+          "weight": "semibold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": false
+        },
+        {
+          "id": "beat_intro_ladder",
+          "position": {
+            "x": 0.0,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.9,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "ladder_wall",
+          "label": "Turn on the first sw",
+          "crossed_out": false,
+          "badge": null,
+          "badge_color": null,
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 1.15
+        },
+        {
+          "id": "beat_intro_method",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#FDE047",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Structured Logic Formalization & Constraint Check",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Let's analyze this logical problem rigorously: The Puzzle You are standing in a room with three light switches on the wall, all currently in the OFF position. In an adjacent room—completely sealed off so you cannot see any light from where you are—there are three standard incandescent light bulbs. Each switch controls exactly one bulb. You may flip the switches as many times as you like while you are in the switch room. However, once you open the door to walk into the bulb room, you cannot return to the switch room. How can you determine with certainty which switch controls which bulb in just one visit to the bulb room?, moving from formal premises through verified inference rules to a proven conclusion.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.6,
+        "actual_audio_duration_sec": 42.504,
+        "word_timestamps": [
+          {
+            "word": "Let's",
+            "start_sec": 0.0,
+            "end_sec": 0.28
+          },
+          {
+            "word": "analyze",
+            "start_sec": 0.28,
+            "end_sec": 0.769
+          },
+          {
+            "word": "this",
+            "start_sec": 0.769,
+            "end_sec": 1.049
+          },
+          {
+            "word": "logical",
+            "start_sec": 1.049,
+            "end_sec": 1.538
+          },
+          {
+            "word": "problem",
+            "start_sec": 1.538,
+            "end_sec": 2.027
+          },
+          {
+            "word": "rigorously:",
+            "start_sec": 2.027,
+            "end_sec": 2.852
+          },
+          {
+            "word": "The",
+            "start_sec": 2.852,
+            "end_sec": 3.062
+          },
+          {
+            "word": "Puzzle",
+            "start_sec": 3.062,
+            "end_sec": 3.481
+          },
+          {
+            "word": "You",
+            "start_sec": 3.481,
+            "end_sec": 3.691
+          },
+          {
+            "word": "are",
+            "start_sec": 3.691,
+            "end_sec": 3.901
+          },
+          {
+            "word": "standing",
+            "start_sec": 3.901,
+            "end_sec": 4.46
+          },
+          {
+            "word": "in",
+            "start_sec": 4.46,
+            "end_sec": 4.6
+          },
+          {
+            "word": "a",
+            "start_sec": 4.6,
+            "end_sec": 4.74
+          },
+          {
+            "word": "room",
+            "start_sec": 4.74,
+            "end_sec": 5.019
+          },
+          {
+            "word": "with",
+            "start_sec": 5.019,
+            "end_sec": 5.299
+          },
+          {
+            "word": "three",
+            "start_sec": 5.299,
+            "end_sec": 5.649
+          },
+          {
+            "word": "light",
+            "start_sec": 5.649,
+            "end_sec": 5.998
+          },
+          {
+            "word": "switches",
+            "start_sec": 5.998,
+            "end_sec": 6.557
+          },
+          {
+            "word": "on",
+            "start_sec": 6.557,
+            "end_sec": 6.697
+          },
+          {
+            "word": "the",
+            "start_sec": 6.697,
+            "end_sec": 6.907
+          },
+          {
+            "word": "wall,",
+            "start_sec": 6.907,
+            "end_sec": 7.312
+          },
+          {
+            "word": "all",
+            "start_sec": 7.312,
+            "end_sec": 7.522
+          },
+          {
+            "word": "currently",
+            "start_sec": 7.522,
+            "end_sec": 8.151
+          },
+          {
+            "word": "in",
+            "start_sec": 8.151,
+            "end_sec": 8.291
+          },
+          {
+            "word": "the",
+            "start_sec": 8.291,
+            "end_sec": 8.501
+          },
+          {
+            "word": "OFF",
+            "start_sec": 8.501,
+            "end_sec": 8.711
+          },
+          {
+            "word": "position.",
+            "start_sec": 8.711,
+            "end_sec": 9.514
+          },
+          {
+            "word": "In",
+            "start_sec": 9.514,
+            "end_sec": 9.654
+          },
+          {
+            "word": "an",
+            "start_sec": 9.654,
+            "end_sec": 9.794
+          },
+          {
+            "word": "adjacent",
+            "start_sec": 9.794,
+            "end_sec": 10.353
+          },
+          {
+            "word": "room—completely",
+            "start_sec": 10.353,
+            "end_sec": 11.332
+          },
+          {
+            "word": "sealed",
+            "start_sec": 11.332,
+            "end_sec": 11.752
+          },
+          {
+            "word": "off",
+            "start_sec": 11.752,
+            "end_sec": 11.961
+          },
+          {
+            "word": "so",
+            "start_sec": 11.961,
+            "end_sec": 12.101
+          },
+          {
+            "word": "you",
+            "start_sec": 12.101,
+            "end_sec": 12.311
+          },
+          {
+            "word": "cannot",
+            "start_sec": 12.311,
+            "end_sec": 12.73
+          },
+          {
+            "word": "see",
+            "start_sec": 12.73,
+            "end_sec": 12.94
+          },
+          {
+            "word": "any",
+            "start_sec": 12.94,
+            "end_sec": 13.15
+          },
+          {
+            "word": "light",
+            "start_sec": 13.15,
+            "end_sec": 13.499
+          },
+          {
+            "word": "from",
+            "start_sec": 13.499,
+            "end_sec": 13.779
+          },
+          {
+            "word": "where",
+            "start_sec": 13.779,
+            "end_sec": 14.128
+          },
+          {
+            "word": "you",
+            "start_sec": 14.128,
+            "end_sec": 14.338
+          },
+          {
+            "word": "are—there",
+            "start_sec": 14.338,
+            "end_sec": 14.897
+          },
+          {
+            "word": "are",
+            "start_sec": 14.897,
+            "end_sec": 15.107
+          },
+          {
+            "word": "three",
+            "start_sec": 15.107,
+            "end_sec": 15.457
+          },
+          {
+            "word": "standard",
+            "start_sec": 15.457,
+            "end_sec": 16.016
+          },
+          {
+            "word": "incandescent",
+            "start_sec": 16.016,
+            "end_sec": 16.855
+          },
+          {
+            "word": "light",
+            "start_sec": 16.855,
+            "end_sec": 17.204
+          },
+          {
+            "word": "bulbs.",
+            "start_sec": 17.204,
+            "end_sec": 17.799
+          },
+          {
+            "word": "Each",
+            "start_sec": 17.799,
+            "end_sec": 18.078
+          },
+          {
+            "word": "switch",
+            "start_sec": 18.078,
+            "end_sec": 18.498
+          },
+          {
+            "word": "controls",
+            "start_sec": 18.498,
+            "end_sec": 19.057
+          },
+          {
+            "word": "exactly",
+            "start_sec": 19.057,
+            "end_sec": 19.546
+          },
+          {
+            "word": "one",
+            "start_sec": 19.546,
+            "end_sec": 19.756
+          },
+          {
+            "word": "bulb.",
+            "start_sec": 19.756,
+            "end_sec": 20.28
+          },
+          {
+            "word": "You",
+            "start_sec": 20.28,
+            "end_sec": 20.49
+          },
+          {
+            "word": "may",
+            "start_sec": 20.49,
+            "end_sec": 20.7
+          },
+          {
+            "word": "flip",
+            "start_sec": 20.7,
+            "end_sec": 20.979
+          },
+          {
+            "word": "the",
+            "start_sec": 20.979,
+            "end_sec": 21.189
+          },
+          {
+            "word": "switches",
+            "start_sec": 21.189,
+            "end_sec": 21.748
+          },
+          {
+            "word": "as",
+            "start_sec": 21.748,
+            "end_sec": 21.888
+          },
+          {
+            "word": "many",
+            "start_sec": 21.888,
+            "end_sec": 22.168
+          },
+          {
+            "word": "times",
+            "start_sec": 22.168,
+            "end_sec": 22.517
+          },
+          {
+            "word": "as",
+            "start_sec": 22.517,
+            "end_sec": 22.657
+          },
+          {
+            "word": "you",
+            "start_sec": 22.657,
+            "end_sec": 22.867
+          },
+          {
+            "word": "like",
+            "start_sec": 22.867,
+            "end_sec": 23.147
+          },
+          {
+            "word": "while",
+            "start_sec": 23.147,
+            "end_sec": 23.496
+          },
+          {
+            "word": "you",
+            "start_sec": 23.496,
+            "end_sec": 23.706
+          },
+          {
+            "word": "are",
+            "start_sec": 23.706,
+            "end_sec": 23.915
+          },
+          {
+            "word": "in",
+            "start_sec": 23.915,
+            "end_sec": 24.055
+          },
+          {
+            "word": "the",
+            "start_sec": 24.055,
+            "end_sec": 24.265
+          },
+          {
+            "word": "switch",
+            "start_sec": 24.265,
+            "end_sec": 24.684
+          },
+          {
+            "word": "room.",
+            "start_sec": 24.684,
+            "end_sec": 25.209
+          },
+          {
+            "word": "However,",
+            "start_sec": 25.209,
+            "end_sec": 25.824
+          },
+          {
+            "word": "once",
+            "start_sec": 25.824,
+            "end_sec": 26.104
+          },
+          {
+            "word": "you",
+            "start_sec": 26.104,
+            "end_sec": 26.313
+          },
+          {
+            "word": "open",
+            "start_sec": 26.313,
+            "end_sec": 26.593
+          },
+          {
+            "word": "the",
+            "start_sec": 26.593,
+            "end_sec": 26.803
+          },
+          {
+            "word": "door",
+            "start_sec": 26.803,
+            "end_sec": 27.082
+          },
+          {
+            "word": "to",
+            "start_sec": 27.082,
+            "end_sec": 27.222
+          },
+          {
+            "word": "walk",
+            "start_sec": 27.222,
+            "end_sec": 27.502
+          },
+          {
+            "word": "into",
+            "start_sec": 27.502,
+            "end_sec": 27.781
+          },
+          {
+            "word": "the",
+            "start_sec": 27.781,
+            "end_sec": 27.991
+          },
+          {
+            "word": "bulb",
+            "start_sec": 27.991,
+            "end_sec": 28.271
+          },
+          {
+            "word": "room,",
+            "start_sec": 28.271,
+            "end_sec": 28.676
+          },
+          {
+            "word": "you",
+            "start_sec": 28.676,
+            "end_sec": 28.886
+          },
+          {
+            "word": "cannot",
+            "start_sec": 28.886,
+            "end_sec": 29.305
+          },
+          {
+            "word": "return",
+            "start_sec": 29.305,
+            "end_sec": 29.725
+          },
+          {
+            "word": "to",
+            "start_sec": 29.725,
+            "end_sec": 29.865
+          },
+          {
+            "word": "the",
+            "start_sec": 29.865,
+            "end_sec": 30.074
+          },
+          {
+            "word": "switch",
+            "start_sec": 30.074,
+            "end_sec": 30.494
+          },
+          {
+            "word": "room.",
+            "start_sec": 30.494,
+            "end_sec": 31.018
+          },
+          {
+            "word": "How",
+            "start_sec": 31.018,
+            "end_sec": 31.228
+          },
+          {
+            "word": "can",
+            "start_sec": 31.228,
+            "end_sec": 31.438
+          },
+          {
+            "word": "you",
+            "start_sec": 31.438,
+            "end_sec": 31.647
+          },
+          {
+            "word": "determine",
+            "start_sec": 31.647,
+            "end_sec": 32.276
+          },
+          {
+            "word": "with",
+            "start_sec": 32.276,
+            "end_sec": 32.556
+          },
+          {
+            "word": "certainty",
+            "start_sec": 32.556,
+            "end_sec": 33.185
+          },
+          {
+            "word": "which",
+            "start_sec": 33.185,
+            "end_sec": 33.535
+          },
+          {
+            "word": "switch",
+            "start_sec": 33.535,
+            "end_sec": 33.954
+          },
+          {
+            "word": "controls",
+            "start_sec": 33.954,
+            "end_sec": 34.514
+          },
+          {
+            "word": "which",
+            "start_sec": 34.514,
+            "end_sec": 34.863
+          },
+          {
+            "word": "bulb",
+            "start_sec": 34.863,
+            "end_sec": 35.143
+          },
+          {
+            "word": "in",
+            "start_sec": 35.143,
+            "end_sec": 35.283
+          },
+          {
+            "word": "just",
+            "start_sec": 35.283,
+            "end_sec": 35.562
+          },
+          {
+            "word": "one",
+            "start_sec": 35.562,
+            "end_sec": 35.772
+          },
+          {
+            "word": "visit",
+            "start_sec": 35.772,
+            "end_sec": 36.121
+          },
+          {
+            "word": "to",
+            "start_sec": 36.121,
+            "end_sec": 36.261
+          },
+          {
+            "word": "the",
+            "start_sec": 36.261,
+            "end_sec": 36.471
+          },
+          {
+            "word": "bulb",
+            "start_sec": 36.471,
+            "end_sec": 36.751
+          },
+          {
+            "word": "room?,",
+            "start_sec": 36.751,
+            "end_sec": 37.156
+          },
+          {
+            "word": "moving",
+            "start_sec": 37.156,
+            "end_sec": 37.575
+          },
+          {
+            "word": "from",
+            "start_sec": 37.575,
+            "end_sec": 37.855
+          },
+          {
+            "word": "formal",
+            "start_sec": 37.855,
+            "end_sec": 38.275
+          },
+          {
+            "word": "premises",
+            "start_sec": 38.275,
+            "end_sec": 38.834
+          },
+          {
+            "word": "through",
+            "start_sec": 38.834,
+            "end_sec": 39.323
+          },
+          {
+            "word": "verified",
+            "start_sec": 39.323,
+            "end_sec": 39.882
+          },
+          {
+            "word": "inference",
+            "start_sec": 39.882,
+            "end_sec": 40.512
+          },
+          {
+            "word": "rules",
+            "start_sec": 40.512,
+            "end_sec": 40.861
+          },
+          {
+            "word": "to",
+            "start_sec": 40.861,
+            "end_sec": 41.001
+          },
+          {
+            "word": "a",
+            "start_sec": 41.001,
+            "end_sec": 41.141
+          },
+          {
+            "word": "proven",
+            "start_sec": 41.141,
+            "end_sec": 41.56
+          },
+          {
+            "word": "conclusion.",
+            "start_sec": 41.56,
+            "end_sec": 42.504
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 0.35,
+          "end_sec": 3.202,
+          "text": "Let's analyze this logical problem rigorously:",
+          "rtl": false
+        },
+        {
+          "start_sec": 3.202,
+          "end_sec": 5.999,
+          "text": "The Puzzle You are standing in a room with three",
+          "rtl": false
+        },
+        {
+          "start_sec": 5.999,
+          "end_sec": 9.061,
+          "text": "light switches on the wall, all currently in the OFF",
+          "rtl": false
+        },
+        {
+          "start_sec": 9.061,
+          "end_sec": 9.864,
+          "text": "position.",
+          "rtl": false
+        },
+        {
+          "start_sec": 9.864,
+          "end_sec": 13.29,
+          "text": "In an adjacent room—completely sealed off so you cannot see",
+          "rtl": false
+        },
+        {
+          "start_sec": 13.29,
+          "end_sec": 16.366,
+          "text": "any light from where you are—there are three standard",
+          "rtl": false
+        },
+        {
+          "start_sec": 16.366,
+          "end_sec": 18.149,
+          "text": "incandescent light bulbs.",
+          "rtl": false
+        },
+        {
+          "start_sec": 18.149,
+          "end_sec": 20.63,
+          "text": "Each switch controls exactly one bulb.",
+          "rtl": false
+        },
+        {
+          "start_sec": 20.63,
+          "end_sec": 23.217,
+          "text": "You may flip the switches as many times as you",
+          "rtl": false
+        },
+        {
+          "start_sec": 23.217,
+          "end_sec": 25.559,
+          "text": "like while you are in the switch room.",
+          "rtl": false
+        },
+        {
+          "start_sec": 25.559,
+          "end_sec": 28.341,
+          "text": "However, once you open the door to walk into the",
+          "rtl": false
+        },
+        {
+          "start_sec": 28.341,
+          "end_sec": 31.368,
+          "text": "bulb room, you cannot return to the switch room.",
+          "rtl": false
+        },
+        {
+          "start_sec": 31.368,
+          "end_sec": 34.864,
+          "text": "How can you determine with certainty which switch controls",
+          "rtl": false
+        },
+        {
+          "start_sec": 34.864,
+          "end_sec": 37.506,
+          "text": "which bulb in just one visit to the bulb room?,",
+          "rtl": false
+        },
+        {
+          "start_sec": 37.506,
+          "end_sec": 41.351,
+          "text": "moving from formal premises through verified inference rules to",
+          "rtl": false
+        },
+        {
+          "start_sec": 41.351,
+          "end_sec": 42.854,
+          "text": "a proven conclusion.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "title_card",
+        "padding": 0.06,
+        "show_header": false,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "intro",
+        "beat_id": "beat_intro"
+      }
+    },
+    {
+      "scene_id": "scene_02_beat_step_1",
+      "order": 2,
+      "title": "Step 1: Initial Setup",
+      "phase_label": "2 / 9",
+      "duration_sec": 10.866,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 43.454,
+      "elements": [
+        {
+          "id": "beat_step_1_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_0_a",
+              "label": "Step 1: Initial Setup",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n_0_b",
+              "label": "Step 1: Initial Setup",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_0_a",
+              "target_id": "n_0_b",
+              "label": "Step 1: Initial Se",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Step 1: Initial Setup"
+        },
+        {
+          "id": "beat_step_1_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "All three switches are initially OFF. All three bulbs are OFF and cold.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "First, let's look closely at what we are given. All three switches are initially OFF. All three bulbs are OFF and cold.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 9.816,
+        "word_timestamps": [
+          {
+            "word": "First,",
+            "start_sec": 0.0,
+            "end_sec": 0.634
+          },
+          {
+            "word": "let's",
+            "start_sec": 0.634,
+            "end_sec": 1.007
+          },
+          {
+            "word": "look",
+            "start_sec": 1.007,
+            "end_sec": 1.38
+          },
+          {
+            "word": "closely",
+            "start_sec": 1.38,
+            "end_sec": 2.032
+          },
+          {
+            "word": "at",
+            "start_sec": 2.032,
+            "end_sec": 2.219
+          },
+          {
+            "word": "what",
+            "start_sec": 2.219,
+            "end_sec": 2.591
+          },
+          {
+            "word": "we",
+            "start_sec": 2.591,
+            "end_sec": 2.778
+          },
+          {
+            "word": "are",
+            "start_sec": 2.778,
+            "end_sec": 3.058
+          },
+          {
+            "word": "given.",
+            "start_sec": 3.058,
+            "end_sec": 3.85
+          },
+          {
+            "word": "All",
+            "start_sec": 3.85,
+            "end_sec": 4.13
+          },
+          {
+            "word": "three",
+            "start_sec": 4.13,
+            "end_sec": 4.596
+          },
+          {
+            "word": "switches",
+            "start_sec": 4.596,
+            "end_sec": 5.341
+          },
+          {
+            "word": "are",
+            "start_sec": 5.341,
+            "end_sec": 5.621
+          },
+          {
+            "word": "initially",
+            "start_sec": 5.621,
+            "end_sec": 6.46
+          },
+          {
+            "word": "OFF.",
+            "start_sec": 6.46,
+            "end_sec": 7.066
+          },
+          {
+            "word": "All",
+            "start_sec": 7.066,
+            "end_sec": 7.346
+          },
+          {
+            "word": "three",
+            "start_sec": 7.346,
+            "end_sec": 7.812
+          },
+          {
+            "word": "bulbs",
+            "start_sec": 7.812,
+            "end_sec": 8.278
+          },
+          {
+            "word": "are",
+            "start_sec": 8.278,
+            "end_sec": 8.558
+          },
+          {
+            "word": "OFF",
+            "start_sec": 8.558,
+            "end_sec": 8.837
+          },
+          {
+            "word": "and",
+            "start_sec": 8.837,
+            "end_sec": 9.117
+          },
+          {
+            "word": "cold.",
+            "start_sec": 9.117,
+            "end_sec": 9.816
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 43.804,
+          "end_sec": 47.654,
+          "text": "First, let's look closely at what we are given.",
+          "rtl": false
+        },
+        {
+          "start_sec": 47.654,
+          "end_sec": 50.87,
+          "text": "All three switches are initially OFF.",
+          "rtl": false
+        },
+        {
+          "start_sec": 50.87,
+          "end_sec": 53.62,
+          "text": "All three bulbs are OFF and cold.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_1"
+      }
+    },
+    {
+      "scene_id": "scene_03_beat_step_2",
+      "order": 3,
+      "title": "Step 2: Activate First Switch",
+      "phase_label": "3 / 9",
+      "duration_sec": 12.57,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 54.32,
+      "elements": [
+        {
+          "id": "beat_step_2_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_2",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_1_a",
+              "label": "Step 1: Initial Setup",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n_1_b",
+              "label": "Step 2: Activate First Swi",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_1_a",
+              "target_id": "n_1_b",
+              "label": "Step 2: Activate F",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Step 2: Activate First Switch"
+        },
+        {
+          "id": "beat_step_2_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Flip switch 1 ON and leave it on for several minutes. This allows the corresponding bulb to heat up significantly.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, using Step 2: Activate First Switch, Flip switch 1 ON and leave it on for several minutes. This allows the corresponding bulb to heat up significantly.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 11.52,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.476
+          },
+          {
+            "word": "using",
+            "start_sec": 0.476,
+            "end_sec": 0.886
+          },
+          {
+            "word": "Step",
+            "start_sec": 0.886,
+            "end_sec": 1.214
+          },
+          {
+            "word": "2:",
+            "start_sec": 1.214,
+            "end_sec": 1.526
+          },
+          {
+            "word": "Activate",
+            "start_sec": 1.526,
+            "end_sec": 2.183
+          },
+          {
+            "word": "First",
+            "start_sec": 2.183,
+            "end_sec": 2.593
+          },
+          {
+            "word": "Switch,",
+            "start_sec": 2.593,
+            "end_sec": 3.233
+          },
+          {
+            "word": "Flip",
+            "start_sec": 3.233,
+            "end_sec": 3.561
+          },
+          {
+            "word": "switch",
+            "start_sec": 3.561,
+            "end_sec": 4.053
+          },
+          {
+            "word": "1",
+            "start_sec": 4.053,
+            "end_sec": 4.217
+          },
+          {
+            "word": "ON",
+            "start_sec": 4.217,
+            "end_sec": 4.382
+          },
+          {
+            "word": "and",
+            "start_sec": 4.382,
+            "end_sec": 4.628
+          },
+          {
+            "word": "leave",
+            "start_sec": 4.628,
+            "end_sec": 5.038
+          },
+          {
+            "word": "it",
+            "start_sec": 5.038,
+            "end_sec": 5.202
+          },
+          {
+            "word": "on",
+            "start_sec": 5.202,
+            "end_sec": 5.366
+          },
+          {
+            "word": "for",
+            "start_sec": 5.366,
+            "end_sec": 5.612
+          },
+          {
+            "word": "several",
+            "start_sec": 5.612,
+            "end_sec": 6.187
+          },
+          {
+            "word": "minutes.",
+            "start_sec": 6.187,
+            "end_sec": 7.048
+          },
+          {
+            "word": "This",
+            "start_sec": 7.048,
+            "end_sec": 7.376
+          },
+          {
+            "word": "allows",
+            "start_sec": 7.376,
+            "end_sec": 7.869
+          },
+          {
+            "word": "the",
+            "start_sec": 7.869,
+            "end_sec": 8.115
+          },
+          {
+            "word": "corresponding",
+            "start_sec": 8.115,
+            "end_sec": 9.182
+          },
+          {
+            "word": "bulb",
+            "start_sec": 9.182,
+            "end_sec": 9.51
+          },
+          {
+            "word": "to",
+            "start_sec": 9.51,
+            "end_sec": 9.674
+          },
+          {
+            "word": "heat",
+            "start_sec": 9.674,
+            "end_sec": 10.002
+          },
+          {
+            "word": "up",
+            "start_sec": 10.002,
+            "end_sec": 10.166
+          },
+          {
+            "word": "significantly.",
+            "start_sec": 10.166,
+            "end_sec": 11.52
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 54.67,
+          "end_sec": 56.196,
+          "text": "Next, using Step 2:",
+          "rtl": false
+        },
+        {
+          "start_sec": 56.196,
+          "end_sec": 59.872,
+          "text": "Activate First Switch, Flip switch 1 ON and leave it",
+          "rtl": false
+        },
+        {
+          "start_sec": 59.872,
+          "end_sec": 61.718,
+          "text": "on for several minutes.",
+          "rtl": false
+        },
+        {
+          "start_sec": 61.718,
+          "end_sec": 66.19,
+          "text": "This allows the corresponding bulb to heat up significantly.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_2"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_2"
+      }
+    },
+    {
+      "scene_id": "scene_04_beat_step_3",
+      "order": 4,
+      "title": "Step 3: Reset and Activate Second Switch",
+      "phase_label": "4 / 9",
+      "duration_sec": 15.858,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 66.89,
+      "elements": [
+        {
+          "id": "beat_step_3_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_2_a",
+              "label": "Step 2: Activate First Swi",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n_2_b",
+              "label": "Step 3: Reset and Activate",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_2_a",
+              "target_id": "n_2_b",
+              "label": "Step 3: Reset and ",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Step 3: Reset and Activate Second Switch"
+        },
+        {
+          "id": "beat_step_3_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "After the waiting period, flip switch 1 OFF. Immediately flip switch 2 ON. Now switch 2 is ON and switch 1 is OFF.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, using Step 3: Reset and Activate Second Switch, After the waiting period, flip switch 1 OFF. Immediately flip switch 2 ON. Now switch 2 is ON and switch 1 is OFF.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 14.808,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.562
+          },
+          {
+            "word": "using",
+            "start_sec": 0.562,
+            "end_sec": 1.047
+          },
+          {
+            "word": "Step",
+            "start_sec": 1.047,
+            "end_sec": 1.435
+          },
+          {
+            "word": "3:",
+            "start_sec": 1.435,
+            "end_sec": 1.804
+          },
+          {
+            "word": "Reset",
+            "start_sec": 1.804,
+            "end_sec": 2.289
+          },
+          {
+            "word": "and",
+            "start_sec": 2.289,
+            "end_sec": 2.58
+          },
+          {
+            "word": "Activate",
+            "start_sec": 2.58,
+            "end_sec": 3.355
+          },
+          {
+            "word": "Second",
+            "start_sec": 3.355,
+            "end_sec": 3.937
+          },
+          {
+            "word": "Switch,",
+            "start_sec": 3.937,
+            "end_sec": 4.694
+          },
+          {
+            "word": "After",
+            "start_sec": 4.694,
+            "end_sec": 5.178
+          },
+          {
+            "word": "the",
+            "start_sec": 5.178,
+            "end_sec": 5.469
+          },
+          {
+            "word": "waiting",
+            "start_sec": 5.469,
+            "end_sec": 6.148
+          },
+          {
+            "word": "period,",
+            "start_sec": 6.148,
+            "end_sec": 6.905
+          },
+          {
+            "word": "flip",
+            "start_sec": 6.905,
+            "end_sec": 7.292
+          },
+          {
+            "word": "switch",
+            "start_sec": 7.292,
+            "end_sec": 7.874
+          },
+          {
+            "word": "1",
+            "start_sec": 7.874,
+            "end_sec": 8.068
+          },
+          {
+            "word": "OFF.",
+            "start_sec": 8.068,
+            "end_sec": 8.699
+          },
+          {
+            "word": "Immediately",
+            "start_sec": 8.699,
+            "end_sec": 9.765
+          },
+          {
+            "word": "flip",
+            "start_sec": 9.765,
+            "end_sec": 10.153
+          },
+          {
+            "word": "switch",
+            "start_sec": 10.153,
+            "end_sec": 10.735
+          },
+          {
+            "word": "2",
+            "start_sec": 10.735,
+            "end_sec": 10.929
+          },
+          {
+            "word": "ON.",
+            "start_sec": 10.929,
+            "end_sec": 11.462
+          },
+          {
+            "word": "Now",
+            "start_sec": 11.462,
+            "end_sec": 11.753
+          },
+          {
+            "word": "switch",
+            "start_sec": 11.753,
+            "end_sec": 12.335
+          },
+          {
+            "word": "2",
+            "start_sec": 12.335,
+            "end_sec": 12.529
+          },
+          {
+            "word": "is",
+            "start_sec": 12.529,
+            "end_sec": 12.723
+          },
+          {
+            "word": "ON",
+            "start_sec": 12.723,
+            "end_sec": 12.917
+          },
+          {
+            "word": "and",
+            "start_sec": 12.917,
+            "end_sec": 13.208
+          },
+          {
+            "word": "switch",
+            "start_sec": 13.208,
+            "end_sec": 13.79
+          },
+          {
+            "word": "1",
+            "start_sec": 13.79,
+            "end_sec": 13.984
+          },
+          {
+            "word": "is",
+            "start_sec": 13.984,
+            "end_sec": 14.178
+          },
+          {
+            "word": "OFF.",
+            "start_sec": 14.178,
+            "end_sec": 14.808
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 67.24,
+          "end_sec": 69.044,
+          "text": "Next, using Step 3:",
+          "rtl": false
+        },
+        {
+          "start_sec": 69.044,
+          "end_sec": 74.145,
+          "text": "Reset and Activate Second Switch, After the waiting period,",
+          "rtl": false
+        },
+        {
+          "start_sec": 74.145,
+          "end_sec": 75.939,
+          "text": "flip switch 1 OFF.",
+          "rtl": false
+        },
+        {
+          "start_sec": 75.939,
+          "end_sec": 78.702,
+          "text": "Immediately flip switch 2 ON.",
+          "rtl": false
+        },
+        {
+          "start_sec": 78.702,
+          "end_sec": 82.048,
+          "text": "Now switch 2 is ON and switch 1 is OFF.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_3"
+      }
+    },
+    {
+      "scene_id": "scene_05_beat_step_4",
+      "order": 5,
+      "title": "Step 4: Enter Bulb Room (Single Visit)",
+      "phase_label": "5 / 9",
+      "duration_sec": 14.85,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 82.748,
+      "elements": [
+        {
+          "id": "beat_step_4_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_3_a",
+              "label": "Step 3: Reset and Activate",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n_3_b",
+              "label": "Step 4: Enter Bulb Room (S",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_3_a",
+              "target_id": "n_3_b",
+              "label": "Step 4: Enter Bulb",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Step 4: Enter Bulb Room (Single Visit)"
+        },
+        {
+          "id": "beat_step_4_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Open the door and observe the three bulbs. There are three possible states for each bulb: ON, OFF+HOT, OFF+COLD.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, using Step 4: Enter Bulb Room (Single Visit), Open the door and observe the three bulbs. There are three possible states for each bulb: ON, OFF+HOT, OFF+COLD.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 13.8,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.557
+          },
+          {
+            "word": "using",
+            "start_sec": 0.557,
+            "end_sec": 1.036
+          },
+          {
+            "word": "Step",
+            "start_sec": 1.036,
+            "end_sec": 1.42
+          },
+          {
+            "word": "4:",
+            "start_sec": 1.42,
+            "end_sec": 1.785
+          },
+          {
+            "word": "Enter",
+            "start_sec": 1.785,
+            "end_sec": 2.265
+          },
+          {
+            "word": "Bulb",
+            "start_sec": 2.265,
+            "end_sec": 2.649
+          },
+          {
+            "word": "Room",
+            "start_sec": 2.649,
+            "end_sec": 3.033
+          },
+          {
+            "word": "(Single",
+            "start_sec": 3.033,
+            "end_sec": 3.608
+          },
+          {
+            "word": "Visit),",
+            "start_sec": 3.608,
+            "end_sec": 4.261
+          },
+          {
+            "word": "Open",
+            "start_sec": 4.261,
+            "end_sec": 4.645
+          },
+          {
+            "word": "the",
+            "start_sec": 4.645,
+            "end_sec": 4.933
+          },
+          {
+            "word": "door",
+            "start_sec": 4.933,
+            "end_sec": 5.317
+          },
+          {
+            "word": "and",
+            "start_sec": 5.317,
+            "end_sec": 5.604
+          },
+          {
+            "word": "observe",
+            "start_sec": 5.604,
+            "end_sec": 6.276
+          },
+          {
+            "word": "the",
+            "start_sec": 6.276,
+            "end_sec": 6.564
+          },
+          {
+            "word": "three",
+            "start_sec": 6.564,
+            "end_sec": 7.044
+          },
+          {
+            "word": "bulbs.",
+            "start_sec": 7.044,
+            "end_sec": 7.86
+          },
+          {
+            "word": "There",
+            "start_sec": 7.86,
+            "end_sec": 8.339
+          },
+          {
+            "word": "are",
+            "start_sec": 8.339,
+            "end_sec": 8.627
+          },
+          {
+            "word": "three",
+            "start_sec": 8.627,
+            "end_sec": 9.107
+          },
+          {
+            "word": "possible",
+            "start_sec": 9.107,
+            "end_sec": 9.875
+          },
+          {
+            "word": "states",
+            "start_sec": 9.875,
+            "end_sec": 10.451
+          },
+          {
+            "word": "for",
+            "start_sec": 10.451,
+            "end_sec": 10.739
+          },
+          {
+            "word": "each",
+            "start_sec": 10.739,
+            "end_sec": 11.123
+          },
+          {
+            "word": "bulb:",
+            "start_sec": 11.123,
+            "end_sec": 11.679
+          },
+          {
+            "word": "ON,",
+            "start_sec": 11.679,
+            "end_sec": 12.044
+          },
+          {
+            "word": "OFF+HOT,",
+            "start_sec": 12.044,
+            "end_sec": 12.792
+          },
+          {
+            "word": "OFF+COLD.",
+            "start_sec": 12.792,
+            "end_sec": 13.8
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 83.098,
+          "end_sec": 84.883,
+          "text": "Next, using Step 4:",
+          "rtl": false
+        },
+        {
+          "start_sec": 84.883,
+          "end_sec": 89.374,
+          "text": "Enter Bulb Room (Single Visit), Open the door and observe",
+          "rtl": false
+        },
+        {
+          "start_sec": 89.374,
+          "end_sec": 90.958,
+          "text": "the three bulbs.",
+          "rtl": false
+        },
+        {
+          "start_sec": 90.958,
+          "end_sec": 94.777,
+          "text": "There are three possible states for each bulb:",
+          "rtl": false
+        },
+        {
+          "start_sec": 94.777,
+          "end_sec": 96.898,
+          "text": "ON, OFF+HOT, OFF+COLD.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_4"
+      }
+    },
+    {
+      "scene_id": "scene_06_beat_step_5",
+      "order": 6,
+      "title": "Step 5: Deduce Mappings",
+      "phase_label": "6 / 9",
+      "duration_sec": 12.21,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 97.598,
+      "elements": [
+        {
+          "id": "beat_step_5_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_5",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_4_a",
+              "label": "Step 4: Enter Bulb Room (S",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n_4_b",
+              "label": "Step 5: Deduce Mappings",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_4_a",
+              "target_id": "n_4_b",
+              "label": "Step 5: Deduce Map",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Step 5: Deduce Mappings"
+        },
+        {
+          "id": "beat_step_5_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Map the observed states to switches based on the physical properties of incandescent bulbs (they retain heat after being turned off).",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, using Step 5: Deduce Mappings, Map the observed states to switches based on the physical properties of incandescent bulbs (they retain heat after being turned off).",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 11.16,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.438
+          },
+          {
+            "word": "using",
+            "start_sec": 0.438,
+            "end_sec": 0.815
+          },
+          {
+            "word": "Step",
+            "start_sec": 0.815,
+            "end_sec": 1.117
+          },
+          {
+            "word": "5:",
+            "start_sec": 1.117,
+            "end_sec": 1.403
+          },
+          {
+            "word": "Deduce",
+            "start_sec": 1.403,
+            "end_sec": 1.856
+          },
+          {
+            "word": "Mappings,",
+            "start_sec": 1.856,
+            "end_sec": 2.596
+          },
+          {
+            "word": "Map",
+            "start_sec": 2.596,
+            "end_sec": 2.822
+          },
+          {
+            "word": "the",
+            "start_sec": 2.822,
+            "end_sec": 3.048
+          },
+          {
+            "word": "observed",
+            "start_sec": 3.048,
+            "end_sec": 3.652
+          },
+          {
+            "word": "states",
+            "start_sec": 3.652,
+            "end_sec": 4.105
+          },
+          {
+            "word": "to",
+            "start_sec": 4.105,
+            "end_sec": 4.256
+          },
+          {
+            "word": "switches",
+            "start_sec": 4.256,
+            "end_sec": 4.859
+          },
+          {
+            "word": "based",
+            "start_sec": 4.859,
+            "end_sec": 5.237
+          },
+          {
+            "word": "on",
+            "start_sec": 5.237,
+            "end_sec": 5.388
+          },
+          {
+            "word": "the",
+            "start_sec": 5.388,
+            "end_sec": 5.614
+          },
+          {
+            "word": "physical",
+            "start_sec": 5.614,
+            "end_sec": 6.218
+          },
+          {
+            "word": "properties",
+            "start_sec": 6.218,
+            "end_sec": 6.972
+          },
+          {
+            "word": "of",
+            "start_sec": 6.972,
+            "end_sec": 7.123
+          },
+          {
+            "word": "incandescent",
+            "start_sec": 7.123,
+            "end_sec": 8.029
+          },
+          {
+            "word": "bulbs",
+            "start_sec": 8.029,
+            "end_sec": 8.406
+          },
+          {
+            "word": "(they",
+            "start_sec": 8.406,
+            "end_sec": 8.708
+          },
+          {
+            "word": "retain",
+            "start_sec": 8.708,
+            "end_sec": 9.16
+          },
+          {
+            "word": "heat",
+            "start_sec": 9.16,
+            "end_sec": 9.462
+          },
+          {
+            "word": "after",
+            "start_sec": 9.462,
+            "end_sec": 9.84
+          },
+          {
+            "word": "being",
+            "start_sec": 9.84,
+            "end_sec": 10.217
+          },
+          {
+            "word": "turned",
+            "start_sec": 10.217,
+            "end_sec": 10.67
+          },
+          {
+            "word": "off).",
+            "start_sec": 10.67,
+            "end_sec": 11.16
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 97.948,
+          "end_sec": 99.351,
+          "text": "Next, using Step 5:",
+          "rtl": false
+        },
+        {
+          "start_sec": 99.351,
+          "end_sec": 103.336,
+          "text": "Deduce Mappings, Map the observed states to switches based on",
+          "rtl": false
+        },
+        {
+          "start_sec": 103.336,
+          "end_sec": 107.41,
+          "text": "the physical properties of incandescent bulbs (they retain heat",
+          "rtl": false
+        },
+        {
+          "start_sec": 107.41,
+          "end_sec": 109.108,
+          "text": "after being turned off).",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_5"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_5"
+      }
+    },
+    {
+      "scene_id": "scene_07_beat_step_6",
+      "order": 7,
+      "title": "Case & Constraint Table",
+      "phase_label": "7 / 9",
+      "duration_sec": 8.706,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 109.808,
+      "elements": [
+        {
+          "id": "beat_step_6_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_6",
+          "kind": "Diagram",
+          "diagram_type": "tree",
+          "nodes": [
+            {
+              "id": "n_5_a",
+              "label": "Step 5: Deduce Mappings",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n_5_b",
+              "label": "Case & Constraint Table",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n_5_a",
+              "target_id": "n_5_b",
+              "label": "Case & Constraint ",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Case & Constraint Table"
+        },
+        {
+          "id": "beat_step_6_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Exhaustive check of candidate cases against the problem constraints.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Finally, we arrive at our result. Exhaustive check of candidate cases against the problem constraints.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 7.656,
+        "word_timestamps": [
+          {
+            "word": "Finally,",
+            "start_sec": 0.0,
+            "end_sec": 0.718
+          },
+          {
+            "word": "we",
+            "start_sec": 0.718,
+            "end_sec": 0.882
+          },
+          {
+            "word": "arrive",
+            "start_sec": 0.882,
+            "end_sec": 1.371
+          },
+          {
+            "word": "at",
+            "start_sec": 1.371,
+            "end_sec": 1.534
+          },
+          {
+            "word": "our",
+            "start_sec": 1.534,
+            "end_sec": 1.779
+          },
+          {
+            "word": "result.",
+            "start_sec": 1.779,
+            "end_sec": 2.555
+          },
+          {
+            "word": "Exhaustive",
+            "start_sec": 2.555,
+            "end_sec": 3.371
+          },
+          {
+            "word": "check",
+            "start_sec": 3.371,
+            "end_sec": 3.779
+          },
+          {
+            "word": "of",
+            "start_sec": 3.779,
+            "end_sec": 3.942
+          },
+          {
+            "word": "candidate",
+            "start_sec": 3.942,
+            "end_sec": 4.677
+          },
+          {
+            "word": "cases",
+            "start_sec": 4.677,
+            "end_sec": 5.085
+          },
+          {
+            "word": "against",
+            "start_sec": 5.085,
+            "end_sec": 5.656
+          },
+          {
+            "word": "the",
+            "start_sec": 5.656,
+            "end_sec": 5.901
+          },
+          {
+            "word": "problem",
+            "start_sec": 5.901,
+            "end_sec": 6.473
+          },
+          {
+            "word": "constraints.",
+            "start_sec": 6.473,
+            "end_sec": 7.656
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 110.158,
+          "end_sec": 112.713,
+          "text": "Finally, we arrive at our result.",
+          "rtl": false
+        },
+        {
+          "start_sec": 112.713,
+          "end_sec": 116.631,
+          "text": "Exhaustive check of candidate cases against the problem",
+          "rtl": false
+        },
+        {
+          "start_sec": 116.631,
+          "end_sec": 117.814,
+          "text": "constraints.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_6"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_6"
+      }
+    },
+    {
+      "scene_id": "scene_08_beat_graph",
+      "order": 8,
+      "title": "Visual Intuition: Logical Deduction Chain",
+      "phase_label": "8 / 9",
+      "duration_sec": 10.782,
+      "min_duration_sec": 4.2,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 118.514,
+      "elements": [
+        {
+          "id": "beat_graph_ladder",
+          "position": {
+            "x": 0.0,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.9,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_6",
+          "kind": "VisualProp",
+          "prop_type": "ladder_wall",
+          "label": "Turn on the first sw",
+          "crossed_out": false,
+          "badge": null,
+          "badge_color": null,
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 1.15
+        },
+        {
+          "id": "beat_graph_vis_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.64
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Im",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Look at the complete deductive chain: our formal premises connect through a valid inference rule directly to the proven conclusion, leaving zero logical gaps.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 1.0,
+        "actual_audio_duration_sec": 9.432,
+        "word_timestamps": [
+          {
+            "word": "Look",
+            "start_sec": 0.0,
+            "end_sec": 0.269
+          },
+          {
+            "word": "at",
+            "start_sec": 0.269,
+            "end_sec": 0.404
+          },
+          {
+            "word": "the",
+            "start_sec": 0.404,
+            "end_sec": 0.606
+          },
+          {
+            "word": "complete",
+            "start_sec": 0.606,
+            "end_sec": 1.144
+          },
+          {
+            "word": "deductive",
+            "start_sec": 1.144,
+            "end_sec": 1.75
+          },
+          {
+            "word": "chain:",
+            "start_sec": 1.75,
+            "end_sec": 2.208
+          },
+          {
+            "word": "our",
+            "start_sec": 2.208,
+            "end_sec": 2.41
+          },
+          {
+            "word": "formal",
+            "start_sec": 2.41,
+            "end_sec": 2.814
+          },
+          {
+            "word": "premises",
+            "start_sec": 2.814,
+            "end_sec": 3.353
+          },
+          {
+            "word": "connect",
+            "start_sec": 3.353,
+            "end_sec": 3.824
+          },
+          {
+            "word": "through",
+            "start_sec": 3.824,
+            "end_sec": 4.295
+          },
+          {
+            "word": "a",
+            "start_sec": 4.295,
+            "end_sec": 4.43
+          },
+          {
+            "word": "valid",
+            "start_sec": 4.43,
+            "end_sec": 4.766
+          },
+          {
+            "word": "inference",
+            "start_sec": 4.766,
+            "end_sec": 5.372
+          },
+          {
+            "word": "rule",
+            "start_sec": 5.372,
+            "end_sec": 5.642
+          },
+          {
+            "word": "directly",
+            "start_sec": 5.642,
+            "end_sec": 6.18
+          },
+          {
+            "word": "to",
+            "start_sec": 6.18,
+            "end_sec": 6.315
+          },
+          {
+            "word": "the",
+            "start_sec": 6.315,
+            "end_sec": 6.517
+          },
+          {
+            "word": "proven",
+            "start_sec": 6.517,
+            "end_sec": 6.921
+          },
+          {
+            "word": "conclusion,",
+            "start_sec": 6.921,
+            "end_sec": 7.715
+          },
+          {
+            "word": "leaving",
+            "start_sec": 7.715,
+            "end_sec": 8.187
+          },
+          {
+            "word": "zero",
+            "start_sec": 8.187,
+            "end_sec": 8.456
+          },
+          {
+            "word": "logical",
+            "start_sec": 8.456,
+            "end_sec": 8.927
+          },
+          {
+            "word": "gaps.",
+            "start_sec": 8.927,
+            "end_sec": 9.432
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 118.864,
+          "end_sec": 121.072,
+          "text": "Look at the complete deductive chain:",
+          "rtl": false
+        },
+        {
+          "start_sec": 121.072,
+          "end_sec": 124.506,
+          "text": "our formal premises connect through a valid inference rule",
+          "rtl": false
+        },
+        {
+          "start_sec": 124.506,
+          "end_sec": 128.296,
+          "text": "directly to the proven conclusion, leaving zero logical gaps.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_6"
+      ],
+      "metadata": {
+        "beat_type": "visual_intuition",
+        "beat_id": "beat_graph"
+      }
+    },
+    {
+      "scene_id": "scene_09_beat_conclusion",
+      "order": 9,
+      "title": "Final Verified Solution",
+      "phase_label": "9 / 9",
+      "duration_sec": 32.774,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 129.296,
+      "elements": [
+        {
+          "id": "beat_conclusion_final_eq",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_6",
+          "kind": "Text",
+          "content": "Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately ",
+          "font_size": 30,
+          "weight": "bold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        },
+        {
+          "id": "beat_conclusion_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_conclusion_final_eq",
+          "style": "circumscribe",
+          "highlight_color": "#4ADE80",
+          "label": null
+        },
+        {
+          "id": "beat_conclusion_verified",
+          "position": {
+            "x": 0.0,
+            "y": -0.48
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verified ✓  The solution works because incandescent bulbs generate heat when powered. By timing the fi",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "To wrap up, we verified every step and confirmed our final answer: Turn on the first switch and leave it on for a few minutes. Then turn it off and turn on the second switch. Immediately open the door to the bulb room. The bulb that is ON is controlled by switch 2. The bulb that is OFF but HOT is controlled by switch 1. The bulb that is OFF and COLD is controlled by switch 3.. If any step felt fast, click on it anytime and ask why we did it!",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 1.2,
+        "actual_audio_duration_sec": 31.224,
+        "word_timestamps": [
+          {
+            "word": "To",
+            "start_sec": 0.0,
+            "end_sec": 0.166
+          },
+          {
+            "word": "wrap",
+            "start_sec": 0.166,
+            "end_sec": 0.497
+          },
+          {
+            "word": "up,",
+            "start_sec": 0.497,
+            "end_sec": 0.812
+          },
+          {
+            "word": "we",
+            "start_sec": 0.812,
+            "end_sec": 0.978
+          },
+          {
+            "word": "verified",
+            "start_sec": 0.978,
+            "end_sec": 1.64
+          },
+          {
+            "word": "every",
+            "start_sec": 1.64,
+            "end_sec": 2.055
+          },
+          {
+            "word": "step",
+            "start_sec": 2.055,
+            "end_sec": 2.386
+          },
+          {
+            "word": "and",
+            "start_sec": 2.386,
+            "end_sec": 2.634
+          },
+          {
+            "word": "confirmed",
+            "start_sec": 2.634,
+            "end_sec": 3.38
+          },
+          {
+            "word": "our",
+            "start_sec": 3.38,
+            "end_sec": 3.629
+          },
+          {
+            "word": "final",
+            "start_sec": 3.629,
+            "end_sec": 4.043
+          },
+          {
+            "word": "answer:",
+            "start_sec": 4.043,
+            "end_sec": 4.689
+          },
+          {
+            "word": "Turn",
+            "start_sec": 4.689,
+            "end_sec": 5.02
+          },
+          {
+            "word": "on",
+            "start_sec": 5.02,
+            "end_sec": 5.186
+          },
+          {
+            "word": "the",
+            "start_sec": 5.186,
+            "end_sec": 5.435
+          },
+          {
+            "word": "first",
+            "start_sec": 5.435,
+            "end_sec": 5.849
+          },
+          {
+            "word": "switch",
+            "start_sec": 5.849,
+            "end_sec": 6.346
+          },
+          {
+            "word": "and",
+            "start_sec": 6.346,
+            "end_sec": 6.594
+          },
+          {
+            "word": "leave",
+            "start_sec": 6.594,
+            "end_sec": 7.009
+          },
+          {
+            "word": "it",
+            "start_sec": 7.009,
+            "end_sec": 7.174
+          },
+          {
+            "word": "on",
+            "start_sec": 7.174,
+            "end_sec": 7.34
+          },
+          {
+            "word": "for",
+            "start_sec": 7.34,
+            "end_sec": 7.589
+          },
+          {
+            "word": "a",
+            "start_sec": 7.589,
+            "end_sec": 7.754
+          },
+          {
+            "word": "few",
+            "start_sec": 7.754,
+            "end_sec": 8.003
+          },
+          {
+            "word": "minutes.",
+            "start_sec": 8.003,
+            "end_sec": 8.873
+          },
+          {
+            "word": "Then",
+            "start_sec": 8.873,
+            "end_sec": 9.204
+          },
+          {
+            "word": "turn",
+            "start_sec": 9.204,
+            "end_sec": 9.535
+          },
+          {
+            "word": "it",
+            "start_sec": 9.535,
+            "end_sec": 9.701
+          },
+          {
+            "word": "off",
+            "start_sec": 9.701,
+            "end_sec": 9.95
+          },
+          {
+            "word": "and",
+            "start_sec": 9.95,
+            "end_sec": 10.198
+          },
+          {
+            "word": "turn",
+            "start_sec": 10.198,
+            "end_sec": 10.53
+          },
+          {
+            "word": "on",
+            "start_sec": 10.53,
+            "end_sec": 10.695
+          },
+          {
+            "word": "the",
+            "start_sec": 10.695,
+            "end_sec": 10.944
+          },
+          {
+            "word": "second",
+            "start_sec": 10.944,
+            "end_sec": 11.441
+          },
+          {
+            "word": "switch.",
+            "start_sec": 11.441,
+            "end_sec": 12.228
+          },
+          {
+            "word": "Immediately",
+            "start_sec": 12.228,
+            "end_sec": 13.139
+          },
+          {
+            "word": "open",
+            "start_sec": 13.139,
+            "end_sec": 13.47
+          },
+          {
+            "word": "the",
+            "start_sec": 13.47,
+            "end_sec": 13.719
+          },
+          {
+            "word": "door",
+            "start_sec": 13.719,
+            "end_sec": 14.05
+          },
+          {
+            "word": "to",
+            "start_sec": 14.05,
+            "end_sec": 14.216
+          },
+          {
+            "word": "the",
+            "start_sec": 14.216,
+            "end_sec": 14.465
+          },
+          {
+            "word": "bulb",
+            "start_sec": 14.465,
+            "end_sec": 14.796
+          },
+          {
+            "word": "room.",
+            "start_sec": 14.796,
+            "end_sec": 15.417
+          },
+          {
+            "word": "The",
+            "start_sec": 15.417,
+            "end_sec": 15.666
+          },
+          {
+            "word": "bulb",
+            "start_sec": 15.666,
+            "end_sec": 15.997
+          },
+          {
+            "word": "that",
+            "start_sec": 15.997,
+            "end_sec": 16.329
+          },
+          {
+            "word": "is",
+            "start_sec": 16.329,
+            "end_sec": 16.494
+          },
+          {
+            "word": "ON",
+            "start_sec": 16.494,
+            "end_sec": 16.66
+          },
+          {
+            "word": "is",
+            "start_sec": 16.66,
+            "end_sec": 16.826
+          },
+          {
+            "word": "controlled",
+            "start_sec": 16.826,
+            "end_sec": 17.654
+          },
+          {
+            "word": "by",
+            "start_sec": 17.654,
+            "end_sec": 17.82
+          },
+          {
+            "word": "switch",
+            "start_sec": 17.82,
+            "end_sec": 18.317
+          },
+          {
+            "word": "2.",
+            "start_sec": 18.317,
+            "end_sec": 18.773
+          },
+          {
+            "word": "The",
+            "start_sec": 18.773,
+            "end_sec": 19.021
+          },
+          {
+            "word": "bulb",
+            "start_sec": 19.021,
+            "end_sec": 19.352
+          },
+          {
+            "word": "that",
+            "start_sec": 19.352,
+            "end_sec": 19.684
+          },
+          {
+            "word": "is",
+            "start_sec": 19.684,
+            "end_sec": 19.849
+          },
+          {
+            "word": "OFF",
+            "start_sec": 19.849,
+            "end_sec": 20.098
+          },
+          {
+            "word": "but",
+            "start_sec": 20.098,
+            "end_sec": 20.347
+          },
+          {
+            "word": "HOT",
+            "start_sec": 20.347,
+            "end_sec": 20.595
+          },
+          {
+            "word": "is",
+            "start_sec": 20.595,
+            "end_sec": 20.761
+          },
+          {
+            "word": "controlled",
+            "start_sec": 20.761,
+            "end_sec": 21.589
+          },
+          {
+            "word": "by",
+            "start_sec": 21.589,
+            "end_sec": 21.755
+          },
+          {
+            "word": "switch",
+            "start_sec": 21.755,
+            "end_sec": 22.252
+          },
+          {
+            "word": "1.",
+            "start_sec": 22.252,
+            "end_sec": 22.708
+          },
+          {
+            "word": "The",
+            "start_sec": 22.708,
+            "end_sec": 22.956
+          },
+          {
+            "word": "bulb",
+            "start_sec": 22.956,
+            "end_sec": 23.288
+          },
+          {
+            "word": "that",
+            "start_sec": 23.288,
+            "end_sec": 23.619
+          },
+          {
+            "word": "is",
+            "start_sec": 23.619,
+            "end_sec": 23.785
+          },
+          {
+            "word": "OFF",
+            "start_sec": 23.785,
+            "end_sec": 24.033
+          },
+          {
+            "word": "and",
+            "start_sec": 24.033,
+            "end_sec": 24.282
+          },
+          {
+            "word": "COLD",
+            "start_sec": 24.282,
+            "end_sec": 24.613
+          },
+          {
+            "word": "is",
+            "start_sec": 24.613,
+            "end_sec": 24.779
+          },
+          {
+            "word": "controlled",
+            "start_sec": 24.779,
+            "end_sec": 25.607
+          },
+          {
+            "word": "by",
+            "start_sec": 25.607,
+            "end_sec": 25.773
+          },
+          {
+            "word": "switch",
+            "start_sec": 25.773,
+            "end_sec": 26.27
+          },
+          {
+            "word": "3..",
+            "start_sec": 26.27,
+            "end_sec": 26.726
+          },
+          {
+            "word": "If",
+            "start_sec": 26.726,
+            "end_sec": 26.891
+          },
+          {
+            "word": "any",
+            "start_sec": 26.891,
+            "end_sec": 27.14
+          },
+          {
+            "word": "step",
+            "start_sec": 27.14,
+            "end_sec": 27.471
+          },
+          {
+            "word": "felt",
+            "start_sec": 27.471,
+            "end_sec": 27.803
+          },
+          {
+            "word": "fast,",
+            "start_sec": 27.803,
+            "end_sec": 28.283
+          },
+          {
+            "word": "click",
+            "start_sec": 28.283,
+            "end_sec": 28.697
+          },
+          {
+            "word": "on",
+            "start_sec": 28.697,
+            "end_sec": 28.863
+          },
+          {
+            "word": "it",
+            "start_sec": 28.863,
+            "end_sec": 29.029
+          },
+          {
+            "word": "anytime",
+            "start_sec": 29.029,
+            "end_sec": 29.609
+          },
+          {
+            "word": "and",
+            "start_sec": 29.609,
+            "end_sec": 29.857
+          },
+          {
+            "word": "ask",
+            "start_sec": 29.857,
+            "end_sec": 30.106
+          },
+          {
+            "word": "why",
+            "start_sec": 30.106,
+            "end_sec": 30.354
+          },
+          {
+            "word": "we",
+            "start_sec": 30.354,
+            "end_sec": 30.52
+          },
+          {
+            "word": "did",
+            "start_sec": 30.52,
+            "end_sec": 30.768
+          },
+          {
+            "word": "it!",
+            "start_sec": 30.768,
+            "end_sec": 31.224
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 129.646,
+          "end_sec": 133.275,
+          "text": "To wrap up, we verified every step and confirmed our",
+          "rtl": false
+        },
+        {
+          "start_sec": 133.275,
+          "end_sec": 134.335,
+          "text": "final answer:",
+          "rtl": false
+        },
+        {
+          "start_sec": 134.335,
+          "end_sec": 137.235,
+          "text": "Turn on the first switch and leave it on for",
+          "rtl": false
+        },
+        {
+          "start_sec": 137.235,
+          "end_sec": 138.519,
+          "text": "a few minutes.",
+          "rtl": false
+        },
+        {
+          "start_sec": 138.519,
+          "end_sec": 141.874,
+          "text": "Then turn it off and turn on the second switch.",
+          "rtl": false
+        },
+        {
+          "start_sec": 141.874,
+          "end_sec": 145.063,
+          "text": "Immediately open the door to the bulb room.",
+          "rtl": false
+        },
+        {
+          "start_sec": 145.063,
+          "end_sec": 148.419,
+          "text": "The bulb that is ON is controlled by switch 2.",
+          "rtl": false
+        },
+        {
+          "start_sec": 148.419,
+          "end_sec": 151.401,
+          "text": "The bulb that is OFF but HOT is controlled by",
+          "rtl": false
+        },
+        {
+          "start_sec": 151.401,
+          "end_sec": 152.354,
+          "text": "switch 1.",
+          "rtl": false
+        },
+        {
+          "start_sec": 152.354,
+          "end_sec": 155.419,
+          "text": "The bulb that is OFF and COLD is controlled by",
+          "rtl": false
+        },
+        {
+          "start_sec": 155.419,
+          "end_sec": 156.372,
+          "text": "switch 3..",
+          "rtl": false
+        },
+        {
+          "start_sec": 156.372,
+          "end_sec": 159.503,
+          "text": "If any step felt fast, click on it anytime and",
+          "rtl": false
+        },
+        {
+          "start_sec": 159.503,
+          "end_sec": 160.87,
+          "text": "ask why we did it!",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "summary",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_6"
+      ],
+      "metadata": {
+        "beat_type": "conclusion",
+        "beat_id": "beat_conclusion"
+      }
+    }
+  ],
+  "background_music_volume": 0.12,
+  "metadata": {
+    "explanation_level": "intermediate",
+    "planner_source": "template_fallback",
+    "method_used": "Structured Logic Formalization & Constraint Check"
+  }
+}

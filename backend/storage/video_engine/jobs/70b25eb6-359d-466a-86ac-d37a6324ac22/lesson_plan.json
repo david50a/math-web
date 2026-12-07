@@ -1,0 +1,240 @@
+{
+  "lesson_id": "les_f25ae7e84e36",
+  "solution_id": "sol_1b31b017fbcdb6b1",
+  "title": "Deductive Logic Puzzles & Case Elimination",
+  "domain": "logic",
+  "topic": "puzzle",
+  "language": "en",
+  "explanation_level": "advanced",
+  "target_duration_sec": null,
+  "learning_objectives": [
+    "Apply the concept of logical derangements to solve constraint-based puzzles.",
+    "Demonstrate how a single data point can resolve ambiguity in a multi-state system."
+  ],
+  "prior_knowledge": [
+    "Basic set theory and permutations",
+    "Fundamental principles of logical deduction"
+  ],
+  "common_misconceptions": [
+    "Stopping at the first plausible case without verifying uniqueness or checking all constraints."
+  ],
+  "explanation_strategy": "case_elimination_tree",
+  "beats": [
+    {
+      "beat_id": "beat_intro",
+      "order": 1,
+      "beat_type": "intro",
+      "title": "Deductive Logic Puzzles & Case Elimination",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "Let's analyze this logical problem rigorously: Three boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\". Every single label is wrong—none of the boxes are labeled accurately. You are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit. Which box do you pick from, and how can you use that single fruit to correctly label all three boxes? Moving from formal premises through verified inference rules to a proven conclusion.",
+      "on_screen_summary": "Three boxes, all mislabeled. One apple, one orange, one mixed. How can one fruit reveal the truth?",
+      "key_formula_latex": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "title_card",
+          "preferred_renderer": "remotion",
+          "emphasis_targets": [
+            "Three boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\".\n\nEvery single label is wrong—none of the boxes are labeled accurately.\n\nYou are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit.\n\nWhich box do you pick from, and how can you use that single fruit to correctly label all three boxes?"
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        },
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 5.0,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": "If every label is wrong, what does that tell us about the box labeled 'Apples & Oranges'?"
+    },
+    {
+      "beat_id": "beat_step_1",
+      "order": 2,
+      "beat_type": "step_explanation",
+      "title": "Formalize Labels & Derangement Constraint",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "First, let's look closely at what we are given. There are 3 containers labeled 'Apples', 'Oranges', 'Apples & Oranges'. Since every label is wrong, no container holds its own label: for all i from 1 to 3, Actual(i) does not equal Label(i). This constraint of a derangement is our starting point.",
+      "on_screen_summary": "Constraint: Actual(i) ≠ Label(i) for all boxes i.",
+      "key_formula_latex": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Formalize Labels & Derangement Constraint"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Formalize Labels & Derangement Constraint",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "What is a derangement in the context of this puzzle?"
+    },
+    {
+      "beat_id": "beat_step_2",
+      "order": 3,
+      "beat_type": "step_explanation",
+      "title": "Exhaustive Derangement Enumeration",
+      "referenced_step_ids": [
+        "step_2"
+      ],
+      "teacher_narration": "Next, using exhaustive derangement enumeration: Out of 6 total permutations (3 factorial), exactly 2 valid derangements satisfy that every label is wrong. These are the only two possible ways the fruits could be actually distributed given the false labels.",
+      "on_screen_summary": "Two valid arrangements exist where no label matches the content.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Exhaustive Derangement Enumeration"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Exhaustive Derangement Enumeration",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "table",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "How many ways can you rearrange 3 items so that no item is in its original position?"
+    },
+    {
+      "beat_id": "beat_step_3",
+      "order": 4,
+      "beat_type": "step_explanation",
+      "title": "Single-Probe Distinguishability Analysis",
+      "referenced_step_ids": [
+        "step_3"
+      ],
+      "teacher_narration": "Next, using single-probe distinguishability analysis: Only probing the box labeled 'Apples & Oranges' partitions both derangements into singletons—meaning one unique layout exists for whatever fruit is drawn. Probing 'Apples' is ambiguous if you draw Oranges (two valid layouts remain). Probing 'Oranges' is ambiguous if you draw Apples (two valid layouts remain).",
+      "on_screen_summary": "Probing 'Apples & Oranges' uniquely solves the puzzle.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Single-Probe Distinguishability Analysis"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Single-Probe Distinguishability Analysis",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 3.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "Why can't we pick from the box labeled 'Apples' to solve the puzzle?"
+    },
+    {
+      "beat_id": "beat_step_4",
+      "order": 5,
+      "beat_type": "step_explanation",
+      "title": "Complete Labeling Deduction",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "Finally, we arrive at our result: If you draw Apples from 'Apples & Oranges': 'Apples' goes to Oranges, 'Oranges' goes to Apples & Oranges, 'Apples & Oranges' goes to Apples. If you draw Oranges from 'Apples & Oranges': 'Apples' goes to Apples & Oranges, 'Oranges' goes to Apples, 'Apples & Oranges' goes to Oranges.",
+      "on_screen_summary": "Draw Apples -> Apples=Oranges, Oranges=Mixed. Draw Oranges -> Apples=Mixed, Oranges=Apples.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Complete Labeling Deduction"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Complete Labeling Deduction",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 4.0,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": "If you pull an Orange from the 'Apples & Oranges' box, what must the box labeled 'Apples' actually contain?"
+    },
+    {
+      "beat_id": "beat_conclusion",
+      "order": 6,
+      "beat_type": "conclusion",
+      "title": "Final Verified Solution",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "To wrap up, we verified every step and confirmed our final answer: Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' equals Oranges, 'Oranges' equals Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' equals Apples & Oranges, 'Oranges' equals Apples. If any step felt fast, click on it anytime and ask why we did it!",
+      "on_screen_summary": "Final Solution: Pick from 'Apples & Oranges'.",
+      "key_formula_latex": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples.",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "summary_card",
+          "preferred_renderer": "hybrid",
+          "emphasis_targets": [
+            "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples."
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 5.0,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": "Summarize the logic: Why does picking from 'Apples & Oranges' guarantee a solution?"
+    }
+  ],
+  "planner_source": "llm:openai_compatible",
+  "metadata": {
+    "concept_id": "logic.puzzles.deductive"
+  }
+}

@@ -1,0 +1,68 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,41,&H00F8FAFC,&H0038BDF8,&H000B0F17,&HA00B0F17,0,0,0,0,100,100,0,0,3,2,0,2,115,115,59,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:03.20,Default,,0,0,0,,Let's analyze this logical problem rigorously:
+Dialogue: 0,0:00:03.20,0:00:06.00,Default,,0,0,0,,The Puzzle You are standing in a room with three
+Dialogue: 0,0:00:06.00,0:00:09.06,Default,,0,0,0,,light switches on the wall, all currently in the OFF
+Dialogue: 0,0:00:09.06,0:00:09.86,Default,,0,0,0,,position.
+Dialogue: 0,0:00:09.86,0:00:13.29,Default,,0,0,0,,In an adjacent room—completely sealed off so you cannot see
+Dialogue: 0,0:00:13.29,0:00:16.37,Default,,0,0,0,,any light from where you are—there are three standard
+Dialogue: 0,0:00:16.37,0:00:18.15,Default,,0,0,0,,incandescent light bulbs.
+Dialogue: 0,0:00:18.15,0:00:20.63,Default,,0,0,0,,Each switch controls exactly one bulb.
+Dialogue: 0,0:00:20.63,0:00:23.22,Default,,0,0,0,,You may flip the switches as many times as you
+Dialogue: 0,0:00:23.22,0:00:25.56,Default,,0,0,0,,like while you are in the switch room.
+Dialogue: 0,0:00:25.56,0:00:28.34,Default,,0,0,0,,However, once you open the door to walk into the
+Dialogue: 0,0:00:28.34,0:00:31.37,Default,,0,0,0,,bulb room, you cannot return to the switch room.
+Dialogue: 0,0:00:31.37,0:00:34.86,Default,,0,0,0,,How can you determine with certainty which switch controls
+Dialogue: 0,0:00:34.86,0:00:37.51,Default,,0,0,0,,which bulb in just one visit to the bulb room?,
+Dialogue: 0,0:00:37.51,0:00:41.35,Default,,0,0,0,,moving from formal premises through verified inference rules to
+Dialogue: 0,0:00:41.35,0:00:42.85,Default,,0,0,0,,a proven conclusion.
+Dialogue: 0,0:00:43.80,0:00:47.65,Default,,0,0,0,,First, let's look closely at what we are given.
+Dialogue: 0,0:00:47.65,0:00:50.87,Default,,0,0,0,,All three switches are initially OFF.
+Dialogue: 0,0:00:50.87,0:00:53.62,Default,,0,0,0,,All three bulbs are OFF and cold.
+Dialogue: 0,0:00:54.67,0:00:56.20,Default,,0,0,0,,Next, using Step 2:
+Dialogue: 0,0:00:56.20,0:00:59.87,Default,,0,0,0,,Activate First Switch, Flip switch 1 ON and leave it
+Dialogue: 0,0:00:59.87,0:01:01.72,Default,,0,0,0,,on for several minutes.
+Dialogue: 0,0:01:01.72,0:01:06.19,Default,,0,0,0,,This allows the corresponding bulb to heat up significantly.
+Dialogue: 0,0:01:07.24,0:01:09.04,Default,,0,0,0,,Next, using Step 3:
+Dialogue: 0,0:01:09.04,0:01:14.14,Default,,0,0,0,,Reset and Activate Second Switch, After the waiting period,
+Dialogue: 0,0:01:14.14,0:01:15.94,Default,,0,0,0,,flip switch 1 OFF.
+Dialogue: 0,0:01:15.94,0:01:18.70,Default,,0,0,0,,Immediately flip switch 2 ON.
+Dialogue: 0,0:01:18.70,0:01:22.05,Default,,0,0,0,,Now switch 2 is ON and switch 1 is OFF.
+Dialogue: 0,0:01:23.10,0:01:24.88,Default,,0,0,0,,Next, using Step 4:
+Dialogue: 0,0:01:24.88,0:01:29.37,Default,,0,0,0,,Enter Bulb Room (Single Visit), Open the door and observe
+Dialogue: 0,0:01:29.37,0:01:30.96,Default,,0,0,0,,the three bulbs.
+Dialogue: 0,0:01:30.96,0:01:34.78,Default,,0,0,0,,There are three possible states for each bulb:
+Dialogue: 0,0:01:34.78,0:01:36.90,Default,,0,0,0,,ON, OFF+HOT, OFF+COLD.
+Dialogue: 0,0:01:37.95,0:01:39.35,Default,,0,0,0,,Next, using Step 5:
+Dialogue: 0,0:01:39.35,0:01:43.34,Default,,0,0,0,,Deduce Mappings, Map the observed states to switches based on
+Dialogue: 0,0:01:43.34,0:01:47.41,Default,,0,0,0,,the physical properties of incandescent bulbs (they retain heat
+Dialogue: 0,0:01:47.41,0:01:49.11,Default,,0,0,0,,after being turned off).
+Dialogue: 0,0:01:50.16,0:01:52.71,Default,,0,0,0,,Finally, we arrive at our result.
+Dialogue: 0,0:01:52.71,0:01:56.63,Default,,0,0,0,,Exhaustive check of candidate cases against the problem
+Dialogue: 0,0:01:56.63,0:01:57.81,Default,,0,0,0,,constraints.
+Dialogue: 0,0:01:58.86,0:02:01.07,Default,,0,0,0,,Look at the complete deductive chain:
+Dialogue: 0,0:02:01.07,0:02:04.51,Default,,0,0,0,,our formal premises connect through a valid inference rule
+Dialogue: 0,0:02:04.51,0:02:08.30,Default,,0,0,0,,directly to the proven conclusion, leaving zero logical gaps.
+Dialogue: 0,0:02:09.65,0:02:13.28,Default,,0,0,0,,To wrap up, we verified every step and confirmed our
+Dialogue: 0,0:02:13.28,0:02:14.34,Default,,0,0,0,,final answer:
+Dialogue: 0,0:02:14.34,0:02:17.24,Default,,0,0,0,,Turn on the first switch and leave it on for
+Dialogue: 0,0:02:17.24,0:02:18.52,Default,,0,0,0,,a few minutes.
+Dialogue: 0,0:02:18.52,0:02:21.87,Default,,0,0,0,,Then turn it off and turn on the second switch.
+Dialogue: 0,0:02:21.87,0:02:25.06,Default,,0,0,0,,Immediately open the door to the bulb room.
+Dialogue: 0,0:02:25.06,0:02:28.42,Default,,0,0,0,,The bulb that is ON is controlled by switch 2.
+Dialogue: 0,0:02:28.42,0:02:31.40,Default,,0,0,0,,The bulb that is OFF but HOT is controlled by
+Dialogue: 0,0:02:31.40,0:02:32.35,Default,,0,0,0,,switch 1.
+Dialogue: 0,0:02:32.35,0:02:35.42,Default,,0,0,0,,The bulb that is OFF and COLD is controlled by
+Dialogue: 0,0:02:35.42,0:02:36.37,Default,,0,0,0,,switch 3..
+Dialogue: 0,0:02:36.37,0:02:39.50,Default,,0,0,0,,If any step felt fast, click on it anytime and
+Dialogue: 0,0:02:39.50,0:02:40.87,Default,,0,0,0,,ask why we did it!

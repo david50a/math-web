@@ -1,0 +1,226 @@
+{
+  "solution_id": "sol_9e39be35400f69da",
+  "problem_input": "The Puzzle\n\nThree boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\".\n\nEvery single label is wrong—none of the boxes are labeled accurately.\n\nYou are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit.",
+  "problem_latex": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+  "domain": "logic",
+  "topic": "puzzle",
+  "method_used": "Exhaustive Derangement Enumeration + Information-Gain Proof",
+  "final_answer": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples.",
+  "final_answer_latex": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples.",
+  "variables": [],
+  "steps": [
+    {
+      "step_id": "step_1",
+      "step_index": 1,
+      "title": "Formalize Labels & Derangement Constraint",
+      "description": "There are 3 containers labeled 'Apples', 'Oranges', 'Apples & Oranges'. Since every label is wrong, no container holds its own label: ∀i, Actual(i) ≠ Label(i).",
+      "expression": {
+        "raw": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+        "latex": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+        "spoken_en": null,
+        "spoken_he": null
+      },
+      "transformation": null,
+      "step_type": "equation",
+      "rule_used": "Formalize Labels & Derangement Constraint",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic"
+      }
+    },
+    {
+      "step_id": "step_2",
+      "step_index": 2,
+      "title": "Exhaustive Derangement Enumeration",
+      "description": "Out of 6 total permutations (3!), exactly 2 valid derangements satisfy that every label is wrong.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "table",
+      "rule_used": "Exhaustive Derangement Enumeration",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "raw_data": {
+          "headers": [
+            "Label 'Apples'",
+            "Label 'Oranges'",
+            "Label 'Apples & Oranges'",
+            "Valid? (All != Label)"
+          ],
+          "rows": [
+            [
+              "Oranges",
+              "Apples & Oranges",
+              "Apples",
+              "VALID"
+            ],
+            [
+              "Apples & Oranges",
+              "Apples",
+              "Oranges",
+              "VALID"
+            ],
+            [
+              "Apples",
+              "Oranges",
+              "Apples & Oranges",
+              "INVALID (matches labels)"
+            ]
+          ]
+        },
+        "table_text": "2 valid derangement(s)",
+        "diagram_nodes": [
+          {
+            "id": "n_1_a",
+            "label": "\\forall i \\in \\{1,\\dots,3\\",
+            "shape": "box"
+          },
+          {
+            "id": "n_1_b",
+            "label": "Exhaustive Derangement Enu",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_1_a",
+            "target_id": "n_1_b",
+            "label": "Exhaustive Derange",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_3",
+      "step_index": 3,
+      "title": "Single-Probe Distinguishability Analysis",
+      "description": "Only probing 'Apples & Oranges' partitions all 2 derangements into singletons (1 unique layout per drawn item). Picking from 'Apples' is ambiguous if you draw Oranges (2 valid layouts remain). Picking from 'Oranges' is ambiguous if you draw Apples (2 valid layouts remain).",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Single-Probe Distinguishability Analysis",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_2_a",
+            "label": "Exhaustive Derangement Enu",
+            "shape": "box"
+          },
+          {
+            "id": "n_2_b",
+            "label": "Single-Probe Distinguishab",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_2_a",
+            "target_id": "n_2_b",
+            "label": "Single-Probe Disti",
+            "directed": true
+          }
+        ]
+      }
+    },
+    {
+      "step_id": "step_4",
+      "step_index": 4,
+      "title": "Complete Labeling Deduction",
+      "description": "• If you draw **Apples** from 'Apples & Oranges': 'Apples' -> Oranges, 'Oranges' -> Apples & Oranges, 'Apples & Oranges' -> Apples.\n• If you draw **Oranges** from 'Apples & Oranges': 'Apples' -> Apples & Oranges, 'Oranges' -> Apples, 'Apples & Oranges' -> Oranges.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "Complete Labeling Deduction",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "logic",
+        "diagram_nodes": [
+          {
+            "id": "n_3_a",
+            "label": "Single-Probe Distinguishab",
+            "shape": "box"
+          },
+          {
+            "id": "n_3_b",
+            "label": "Complete Labeling Deductio",
+            "shape": "pill"
+          }
+        ],
+        "diagram_edges": [
+          {
+            "source_id": "n_3_a",
+            "target_id": "n_3_b",
+            "label": "Complete Labeling ",
+            "directed": true
+          }
+        ]
+      }
+    }
+  ],
+  "verification": {
+    "is_verified": true,
+    "method": "Exhaustive Derangement Enumeration + Information-Gain Proof",
+    "summary": "Enumerated all 6 permutations, isolated 2 valid derangements, and proved 'Apples & Oranges' uniquely resolves every case.",
+    "checked_values": {},
+    "residuals": [],
+    "warnings": []
+  },
+  "graph_spec": null,
+  "source_engine": "engine.core.orchestrator",
+  "metadata": {
+    "classification": "Valid Constraint Deduction",
+    "optimal_probe": "Apples & Oranges",
+    "tutor_session_id": "5b13fe6af415",
+    "explanation_style": "guided",
+    "execution_time_ms": 5.18,
+    "visual_diagram": {
+      "diagram_type": "logic_deduction",
+      "nodes": [
+        {
+          "id": "premise",
+          "label": "\\forall i \\in \\{1,\\dots,3\\},",
+          "shape": "box"
+        },
+        {
+          "id": "rule",
+          "label": "Exhaustive Derangement Enu",
+          "shape": "pill"
+        },
+        {
+          "id": "conclusion",
+          "label": "Pick from the box labeled \"A",
+          "shape": "box"
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "premise",
+          "target_id": "rule",
+          "label": "Apply",
+          "directed": true
+        },
+        {
+          "source_id": "rule",
+          "target_id": "conclusion",
+          "label": "Yields ∴",
+          "directed": true
+        }
+      ]
+    }
+  }
+}

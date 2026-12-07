@@ -11,3 +11,15 @@ psycopg2-binary>=2.9.9
 asyncpg>=0.29.0
 alembic>=1.13.0
 stripe>=7.0.0
+pydantic>=2.7.0
+sympy>=1.13.0
+PyJWT>=2.8.0
+edge-tts>=6.1.0
+pydub>=0.25.1
+scipy>=1.11.0
+numpy>=1.26.0
+# Optional production extras for ThetaWise Video Engine:
+# piper-tts>=1.2.0       # Local neural TTS (or install piper binary + ONNX models)
+# python-bidi>=0.6.0     # Enhanced Hebrew RTL BiDi shaping
+# celery>=5.4.0          # Distributed background video workers
+# redis>=5.0.0           # Broker / result backend for Celery

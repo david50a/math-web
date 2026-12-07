@@ -1,4 +1,5 @@
 import re
+import time
 from typing import Optional
 
 from .models import DomainResult, SolutionStep, VerificationReport
@@ -50,6 +51,9 @@ class AxiomOrchestrator:
     _MATH_STRONG_PATTERNS = re.compile(
         r"(\bderive\b|\bderivative\b|\bdifferentiate\b|\bintegrate\b|\bintegral\b|\bantiderivative\b|"
         r"\blimit\b|\blim\b|\beigen|\bdeterminant\b|\bdet\(|\brref\b|\bcramer\b|"
+        r"\btaylor\b|\bmaclaurin\b|\bseries\s+expansion\b|\bsummation\b|\bsum\s+of\b|"
+        r"\bdifferential\s+equation\b|\bode\b|dy\s*/\s*d[a-z]|d\^?2\s*y\s*/\s*d[a-z]\^?2|y''|y'|"
+        r"\bpartial\s+derivative\b|∂/∂|\bsecond\s+derivative\b|\bthird\s+derivative\b|"
         r"\bmean\b|\bmedian\b|\bvariance\b|\bstd_?dev\b|\bstandard deviation\b|\bregression\b|\banova\b|\bchi_?square\b|\bt_?test\b|"
         r"\bdot\(|\bcross\(|\bpolar\(|\broots\(|\bfactor\b|\bexpand\b|\bsimplify\b|"
         r"\bsolve\s+(?:for|the\s+equation|the\s+system|the\s+inequality)\b|\bquadratic\b|\bhypotenuse\b|\barea\s+of\b|\bperimeter\b)",
@@ -108,6 +112,32 @@ class AxiomOrchestrator:
             if ops >= 4 or "syllogism" in q or "de morgan" in q:
                 return "intermediate" if ops < 7 else "advanced"
             return "beginner"
+        # Math difficulty estimation based on mathematical structure & topic complexity
+        if any(
+            k in q
+            for k in (
+                "differential equation", "ode", "y''", "dy/dx",
+                "taylor", "maclaurin", "series", "partial", "∂",
+                "second derivative", "2nd derivative", "third derivative", "3rd derivative",
+                "d^2", "d^3", "eigen", "anova", "chi_square", "chi-square",
+                "summation", "oo", "infinity",
+            )
+        ):
+            return "advanced"
+        if "integrate" in q and "from" in q and "to" in q:
+            return "advanced"
+        if any(
+            k in q
+            for k in (
+                "derivative", "differentiate", "derive", "integral", "integrate",
+                "limit", "lim(", "quadratic", "x^2", "x**2", "sin(", "cos(", "tan(",
+                "ln(", "log(", "det(", "matrix", "inv(", "rref", "dot(", "cross(",
+                "variance", "standard deviation", "regression", "and ",
+            )
+        ):
+            return "intermediate"
+        if words <= 14 and not any(k in q for k in ("^3", "**3", "^4", "**4")):
+            return "beginner"
         return "intermediate"
 
     def solve(
@@ -117,6 +147,7 @@ class AxiomOrchestrator:
         explanation_style: str = "guided",
         interactive: bool = True,
     ) -> DomainResult:
+        t0 = time.perf_counter()
         chosen = (domain or "auto").lower().strip()
         if chosen in ("auto", ""):
             chosen = self.detect_domain(query)
@@ -143,6 +174,7 @@ class AxiomOrchestrator:
                 result.metadata["tutor_session_id"] = sess.session_id
 
         result.metadata["explanation_style"] = explanation_style
+        result.metadata.setdefault("execution_time_ms", round((time.perf_counter() - t0) * 1000.0, 2))
         return result
 
     @staticmethod

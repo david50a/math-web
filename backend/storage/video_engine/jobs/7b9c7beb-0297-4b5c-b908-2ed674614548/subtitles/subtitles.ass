@@ -1,0 +1,55 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,27,&H00F8FAFC,&H0038BDF8,&H000B0F17,&HA00B0F17,0,0,0,0,100,100,0,0,3,2,0,2,76,76,39,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:03.17,Default,,0,0,0,,Welcome to this in-depth walkthrough.
+Dialogue: 0,0:00:03.17,0:00:06.47,Default,,0,0,0,,Today we are solving cosine of x equals zero.
+Dialogue: 0,0:00:06.47,0:00:10.80,Default,,0,0,0,,We will justify each verified transformation and double-check
+Dialogue: 0,0:00:10.80,0:00:12.23,Default,,0,0,0,,our final answer.
+Dialogue: 0,0:00:15.58,0:00:19.31,Default,,0,0,0,,Before we dive in, let's quickly recall the key tool
+Dialogue: 0,0:00:19.31,0:00:20.08,Default,,0,0,0,,we'll use:
+Dialogue: 0,0:00:20.08,0:00:21.87,Default,,0,0,0,,Radians and degrees.
+Dialogue: 0,0:00:24.22,0:00:27.68,Default,,0,0,0,,First, let's look closely at what we are given.
+Dialogue: 0,0:00:27.68,0:00:31.77,Default,,0,0,0,,We have an isolated elementary trigonometric equation:
+Dialogue: 0,0:00:31.77,0:00:33.75,Default,,0,0,0,,cosine of x equals zero.
+Dialogue: 0,0:00:36.10,0:00:39.92,Default,,0,0,0,,Moving to the next step, we find the acute reference
+Dialogue: 0,0:00:39.92,0:00:40.66,Default,,0,0,0,,angle.
+Dialogue: 0,0:00:40.66,0:00:44.68,Default,,0,0,0,,Since the absolute value of cosine of alpha equals zero
+Dialogue: 0,0:00:44.68,0:00:48.23,Default,,0,0,0,,gives us alpha equals pi over 2, or 90 degrees,
+Dialogue: 0,0:00:48.23,0:00:49.58,Default,,0,0,0,,in Quadrant I.
+Dialogue: 0,0:00:51.93,0:00:55.26,Default,,0,0,0,,Moving to the next step, Quadrant Analysis:
+Dialogue: 0,0:00:55.26,0:00:58.70,Default,,0,0,0,,Since cosine of x equals zero, angle x lies on
+Dialogue: 0,0:00:58.70,0:01:01.46,Default,,0,0,0,,the vertical axis at pi over 2 and 3 pi
+Dialogue: 0,0:01:01.46,0:01:02.28,Default,,0,0,0,,over 2.
+Dialogue: 0,0:01:02.28,0:01:05.69,Default,,0,0,0,,This gives us the roots on the vertical axis.
+Dialogue: 0,0:01:08.04,0:01:12.53,Default,,0,0,0,,Moving to the next step, we determine all distinct principal
+Dialogue: 0,0:01:12.53,0:01:15.52,Default,,0,0,0,,roots in the domain from zero to two pi.
+Dialogue: 0,0:01:15.52,0:01:18.29,Default,,0,0,0,,This gives us x equals pi over 2 and x
+Dialogue: 0,0:01:18.29,0:01:22.09,Default,,0,0,0,,equals 3 pi over 2, which correspond to 90 degrees
+Dialogue: 0,0:01:22.09,0:01:23.52,Default,,0,0,0,,and 270 degrees.
+Dialogue: 0,0:01:25.87,0:01:30.62,Default,,0,0,0,,Moving to the next step, we verify principal solutions by
+Dialogue: 0,0:01:30.62,0:01:32.52,Default,,0,0,0,,direct evaluation.
+Dialogue: 0,0:01:32.52,0:01:36.05,Default,,0,0,0,,Cosine of pi over 2 equals zero, check.
+Dialogue: 0,0:01:36.05,0:01:39.78,Default,,0,0,0,,Cosine of 3 pi over 2 equals zero, check.
+Dialogue: 0,0:01:39.78,0:01:42.16,Default,,0,0,0,,Both solutions are valid.
+Dialogue: 0,0:01:44.51,0:01:47.48,Default,,0,0,0,,Finally, we arrive at our result.
+Dialogue: 0,0:01:47.48,0:01:52.95,Default,,0,0,0,,We formulate the complete family of general periodic solutions.
+Dialogue: 0,0:01:52.95,0:01:56.08,Default,,0,0,0,,This gives us x equals 3 pi over 2 plus
+Dialogue: 0,0:01:56.08,0:01:58.91,Default,,0,0,0,,2k pi, or x equals pi over 2 plus 2k
+Dialogue: 0,0:01:58.91,0:02:01.41,Default,,0,0,0,,pi, where k is any integer.
+Dialogue: 0,0:02:04.76,0:02:08.24,Default,,0,0,0,,Visualizing the function on the coordinate plane connects our
+Dialogue: 0,0:02:08.24,0:02:11.17,Default,,0,0,0,,symbolic steps directly to the shape of the curve.
+Dialogue: 0,0:02:14.52,0:02:18.43,Default,,0,0,0,,To wrap up, we verified every step and confirmed our
+Dialogue: 0,0:02:18.43,0:02:19.57,Default,,0,0,0,,final answer:
+Dialogue: 0,0:02:19.57,0:02:22.33,Default,,0,0,0,,x equals pi over 2 and x equals 3 pi
+Dialogue: 0,0:02:22.33,0:02:23.18,Default,,0,0,0,,over 2.
+Dialogue: 0,0:02:23.18,0:02:26.56,Default,,0,0,0,,If any step felt fast, click on it anytime and
+Dialogue: 0,0:02:26.56,0:02:28.03,Default,,0,0,0,,ask why we did it!

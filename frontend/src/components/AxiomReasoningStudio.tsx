@@ -58,6 +58,7 @@ interface DomainResult {
 
 interface AxiomReasoningStudioProps {
   theme: ThemeType;
+  onOpenInVideoStudio?: (problem: string, domain: string, domainResult: DomainResult) => void;
 }
 
 const PRESETS: Record<string, { label: string; domain: string; query: string }[]> = {
@@ -149,7 +150,7 @@ const PRESETS: Record<string, { label: string; domain: string; query: string }[]
   ],
 };
 
-export default function AxiomReasoningStudio({ theme }: AxiomReasoningStudioProps) {
+export default function AxiomReasoningStudio({ theme, onOpenInVideoStudio }: AxiomReasoningStudioProps) {
   const isLight = theme === "lightAcademic" || theme === "notebook";
 
   const [domain, setDomain] = useState<"auto" | "programming" | "physics" | "logic">("auto");
@@ -326,11 +327,10 @@ export default function AxiomReasoningStudio({ theme }: AxiomReasoningStudioProp
           {/* Interactive Tutor Toggle */}
           <button
             onClick={() => setInteractive(!interactive)}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-mono flex items-center gap-1.5 cursor-pointer transition-all ${
-              interactive
+            className={`px-3 py-1.5 rounded-xl border text-xs font-mono flex items-center gap-1.5 cursor-pointer transition-all ${interactive
                 ? "bg-indigo-600/25 border-indigo-400/50 text-indigo-200"
                 : "bg-white/5 border-white/15 opacity-70"
-            }`}
+              }`}
           >
             <Bot className="w-3.5 h-3.5" />
             <span>Interactive Tutor: {interactive ? "ON" : "OFF"}</span>
@@ -354,11 +354,10 @@ export default function AxiomReasoningStudio({ theme }: AxiomReasoningStudioProp
                 <button
                   key={item.id}
                   onClick={() => setDomain(item.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono flex items-center gap-1.5 border cursor-pointer transition-all ${
-                    active
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono flex items-center gap-1.5 border cursor-pointer transition-all ${active
                       ? "bg-cyan-500/20 border-cyan-400/50 text-cyan-200 font-bold"
                       : "bg-white/5 border-white/10 opacity-75 hover:opacity-100"
-                  }`}
+                    }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   <span>{item.label}</span>
@@ -373,11 +372,10 @@ export default function AxiomReasoningStudio({ theme }: AxiomReasoningStudioProp
               <button
                 key={s}
                 onClick={() => setStyle(s)}
-                className={`px-2.5 py-1 rounded-lg border cursor-pointer capitalize ${
-                  style === s
+                className={`px-2.5 py-1 rounded-lg border cursor-pointer capitalize ${style === s
                     ? "bg-purple-500/20 border-purple-400/50 text-purple-200 font-bold"
                     : "bg-white/5 border-white/10 opacity-70"
-                }`}
+                  }`}
               >
                 {s}
               </button>
@@ -392,11 +390,10 @@ export default function AxiomReasoningStudio({ theme }: AxiomReasoningStudioProp
             onChange={(e) => setQuery(e.target.value)}
             rows={2}
             placeholder="Ask a programming problem, physics kinematics/force question, or propositional logic proof (e.g. P -> Q, P |- Q)..."
-            className={`flex-1 rounded-xl border p-3 text-sm font-mono outline-none resize-y ${
-              isLight
+            className={`flex-1 rounded-xl border p-3 text-sm font-mono outline-none resize-y ${isLight
                 ? "bg-slate-50 border-slate-300 text-slate-900"
                 : "bg-black/40 border-white/15 text-white placeholder:text-slate-500"
-            }`}
+              }`}
           />
           <button
             onClick={() => handleSolve()}
@@ -558,8 +555,18 @@ export default function AxiomReasoningStudio({ theme }: AxiomReasoningStudioProp
                   className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white text-xs font-mono font-bold flex items-center gap-1.5 shadow cursor-pointer disabled:opacity-50"
                 >
                   {renderingVideo ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Film className="w-3.5 h-3.5" />}
-                  <span>{renderingVideo ? "Rendering Video..." : "Create Video"}</span>
+                  <span>{renderingVideo ? "Rendering Video..." : "Quick Video"}</span>
                 </button>
+                {onOpenInVideoStudio && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenInVideoStudio(result.problem_text, result.domain, result)}
+                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-white text-xs font-semibold flex items-center gap-1.5 shadow cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Studio Video Lesson</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>

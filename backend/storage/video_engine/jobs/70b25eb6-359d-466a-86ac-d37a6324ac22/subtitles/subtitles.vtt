@@ -1,0 +1,213 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.621
+Let's analyze this logical problem rigorously:
+
+2
+00:00:03.621 --> 00:00:05.665
+Three boxes sit on a table.
+
+3
+00:00:05.665 --> 00:00:09.882
+One contains only apples, one contains only oranges, and one
+
+4
+00:00:09.882 --> 00:00:12.968
+contains a mix of both apples and oranges.
+
+5
+00:00:12.968 --> 00:00:14.475
+Each box has a label:
+
+6
+00:00:14.475 --> 00:00:17.530
+"Apples", "Oranges", and "Apples & Oranges".
+
+7
+00:00:17.530 --> 00:00:21.297
+Every single label is wrong—none of the boxes are labeled
+
+8
+00:00:21.297 --> 00:00:22.380
+accurately.
+
+9
+00:00:22.380 --> 00:00:25.811
+You are allowed to reach into only one box, without
+
+10
+00:00:25.811 --> 00:00:29.763
+looking inside, and pull out one single piece of fruit.
+
+11
+00:00:29.763 --> 00:00:32.553
+Which box do you pick from, and how can you
+
+12
+00:00:32.553 --> 00:00:36.601
+use that single fruit to correctly label all three boxes?
+
+13
+00:00:36.601 --> 00:00:41.010
+Moving from formal premises through verified inference rules to
+
+14
+00:00:41.010 --> 00:00:42.734
+a proven conclusion.
+
+15
+00:00:48.084 --> 00:00:51.647
+First, let's look closely at what we are given.
+
+16
+00:00:51.647 --> 00:00:56.099
+There are 3 containers labeled 'Apples', 'Oranges', 'Apples &
+
+17
+00:00:56.099 --> 00:00:57.005
+Oranges'.
+
+18
+00:00:57.005 --> 00:01:00.957
+Since every label is wrong, no container holds its own
+
+19
+00:01:00.957 --> 00:01:01.544
+label:
+
+20
+00:01:01.544 --> 00:01:04.460
+for all i from 1 to 3, Actual(i) does not
+
+21
+00:01:04.460 --> 00:01:05.711
+equal Label(i).
+
+22
+00:01:05.711 --> 00:01:10.068
+This constraint of a derangement is our starting point.
+
+23
+00:01:13.418 --> 00:01:16.794
+Next, using exhaustive derangement enumeration:
+
+24
+00:01:16.794 --> 00:01:20.639
+Out of 6 total permutations (3 factorial), exactly 2 valid
+
+25
+00:01:20.639 --> 00:01:23.931
+derangements satisfy that every label is wrong.
+
+26
+00:01:23.931 --> 00:01:27.262
+These are the only two possible ways the fruits could
+
+27
+00:01:27.262 --> 00:01:30.554
+be actually distributed given the false labels.
+
+28
+00:01:33.904 --> 00:01:37.817
+Next, using single-probe distinguishability analysis:
+
+29
+00:01:37.817 --> 00:01:41.999
+Only probing the box labeled 'Apples & Oranges' partitions both
+
+30
+00:01:41.999 --> 00:01:46.259
+derangements into singletons—meaning one unique layout exists
+
+31
+00:01:46.259 --> 00:01:48.350
+for whatever fruit is drawn.
+
+32
+00:01:48.350 --> 00:01:52.137
+Probing 'Apples' is ambiguous if you draw Oranges (two valid
+
+33
+00:01:52.137 --> 00:01:53.439
+layouts remain).
+
+34
+00:01:53.439 --> 00:01:57.226
+Probing 'Oranges' is ambiguous if you draw Apples (two valid
+
+35
+00:01:57.226 --> 00:01:58.528
+layouts remain).
+
+36
+00:02:01.878 --> 00:02:04.393
+Finally, we arrive at our result:
+
+37
+00:02:04.393 --> 00:02:07.435
+If you draw Apples from 'Apples & Oranges':
+
+38
+00:02:07.435 --> 00:02:11.734
+'Apples' goes to Oranges, 'Oranges' goes to Apples & Oranges,
+
+39
+00:02:11.734 --> 00:02:14.325
+'Apples & Oranges' goes to Apples.
+
+40
+00:02:14.325 --> 00:02:17.452
+If you draw Oranges from 'Apples & Oranges':
+
+41
+00:02:17.452 --> 00:02:21.666
+'Apples' goes to Apples & Oranges, 'Oranges' goes to Apples,
+
+42
+00:02:21.666 --> 00:02:24.342
+'Apples & Oranges' goes to Oranges.
+
+43
+00:02:28.692 --> 00:02:32.305
+To wrap up, we verified every step and confirmed our
+
+44
+00:02:32.305 --> 00:02:33.360
+final answer:
+
+45
+00:02:33.360 --> 00:02:36.618
+Pick from the box labeled "Apples & Oranges".
+
+46
+00:02:36.618 --> 00:02:40.396
+If you pull Apples, that box must contain Apples (since
+
+47
+00:02:40.396 --> 00:02:44.817
+it cannot be 'Apples & Oranges'), forcing the remaining labels:
+
+48
+00:02:44.817 --> 00:02:49.131
+'Apples' equals Oranges, 'Oranges' equals Apples & Oranges.
+
+49
+00:02:49.131 --> 00:02:53.073
+If you pull Oranges, that box must contain Oranges (since
+
+50
+00:02:53.073 --> 00:02:57.494
+it cannot be 'Apples & Oranges'), forcing the remaining labels:
+
+51
+00:02:57.494 --> 00:03:01.725
+'Apples' equals Apples & Oranges, 'Oranges' equals Apples.
+
+52
+00:03:01.725 --> 00:03:04.843
+If any step felt fast, click on it anytime and
+
+53
+00:03:04.843 --> 00:03:06.204
+ask why we did it!

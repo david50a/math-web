@@ -1,0 +1,225 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.202
+Let's analyze this logical problem rigorously:
+
+2
+00:00:03.202 --> 00:00:05.999
+The Puzzle You are standing in a room with three
+
+3
+00:00:05.999 --> 00:00:09.061
+light switches on the wall, all currently in the OFF
+
+4
+00:00:09.061 --> 00:00:09.864
+position.
+
+5
+00:00:09.864 --> 00:00:13.290
+In an adjacent room—completely sealed off so you cannot see
+
+6
+00:00:13.290 --> 00:00:16.366
+any light from where you are—there are three standard
+
+7
+00:00:16.366 --> 00:00:18.149
+incandescent light bulbs.
+
+8
+00:00:18.149 --> 00:00:20.630
+Each switch controls exactly one bulb.
+
+9
+00:00:20.630 --> 00:00:23.217
+You may flip the switches as many times as you
+
+10
+00:00:23.217 --> 00:00:25.559
+like while you are in the switch room.
+
+11
+00:00:25.559 --> 00:00:28.341
+However, once you open the door to walk into the
+
+12
+00:00:28.341 --> 00:00:31.368
+bulb room, you cannot return to the switch room.
+
+13
+00:00:31.368 --> 00:00:34.864
+How can you determine with certainty which switch controls
+
+14
+00:00:34.864 --> 00:00:37.506
+which bulb in just one visit to the bulb room?,
+
+15
+00:00:37.506 --> 00:00:41.351
+moving from formal premises through verified inference rules to
+
+16
+00:00:41.351 --> 00:00:42.854
+a proven conclusion.
+
+17
+00:00:43.804 --> 00:00:47.654
+First, let's look closely at what we are given.
+
+18
+00:00:47.654 --> 00:00:50.870
+All three switches are initially OFF.
+
+19
+00:00:50.870 --> 00:00:53.620
+All three bulbs are OFF and cold.
+
+20
+00:00:54.670 --> 00:00:56.196
+Next, using Step 2:
+
+21
+00:00:56.196 --> 00:00:59.872
+Activate First Switch, Flip switch 1 ON and leave it
+
+22
+00:00:59.872 --> 00:01:01.718
+on for several minutes.
+
+23
+00:01:01.718 --> 00:01:06.190
+This allows the corresponding bulb to heat up significantly.
+
+24
+00:01:07.240 --> 00:01:09.044
+Next, using Step 3:
+
+25
+00:01:09.044 --> 00:01:14.145
+Reset and Activate Second Switch, After the waiting period,
+
+26
+00:01:14.145 --> 00:01:15.939
+flip switch 1 OFF.
+
+27
+00:01:15.939 --> 00:01:18.702
+Immediately flip switch 2 ON.
+
+28
+00:01:18.702 --> 00:01:22.048
+Now switch 2 is ON and switch 1 is OFF.
+
+29
+00:01:23.098 --> 00:01:24.883
+Next, using Step 4:
+
+30
+00:01:24.883 --> 00:01:29.374
+Enter Bulb Room (Single Visit), Open the door and observe
+
+31
+00:01:29.374 --> 00:01:30.958
+the three bulbs.
+
+32
+00:01:30.958 --> 00:01:34.777
+There are three possible states for each bulb:
+
+33
+00:01:34.777 --> 00:01:36.898
+ON, OFF+HOT, OFF+COLD.
+
+34
+00:01:37.948 --> 00:01:39.351
+Next, using Step 5:
+
+35
+00:01:39.351 --> 00:01:43.336
+Deduce Mappings, Map the observed states to switches based on
+
+36
+00:01:43.336 --> 00:01:47.410
+the physical properties of incandescent bulbs (they retain heat
+
+37
+00:01:47.410 --> 00:01:49.108
+after being turned off).
+
+38
+00:01:50.158 --> 00:01:52.713
+Finally, we arrive at our result.
+
+39
+00:01:52.713 --> 00:01:56.631
+Exhaustive check of candidate cases against the problem
+
+40
+00:01:56.631 --> 00:01:57.814
+constraints.
+
+41
+00:01:58.864 --> 00:02:01.072
+Look at the complete deductive chain:
+
+42
+00:02:01.072 --> 00:02:04.506
+our formal premises connect through a valid inference rule
+
+43
+00:02:04.506 --> 00:02:08.296
+directly to the proven conclusion, leaving zero logical gaps.
+
+44
+00:02:09.646 --> 00:02:13.275
+To wrap up, we verified every step and confirmed our
+
+45
+00:02:13.275 --> 00:02:14.335
+final answer:
+
+46
+00:02:14.335 --> 00:02:17.235
+Turn on the first switch and leave it on for
+
+47
+00:02:17.235 --> 00:02:18.519
+a few minutes.
+
+48
+00:02:18.519 --> 00:02:21.874
+Then turn it off and turn on the second switch.
+
+49
+00:02:21.874 --> 00:02:25.063
+Immediately open the door to the bulb room.
+
+50
+00:02:25.063 --> 00:02:28.419
+The bulb that is ON is controlled by switch 2.
+
+51
+00:02:28.419 --> 00:02:31.401
+The bulb that is OFF but HOT is controlled by
+
+52
+00:02:31.401 --> 00:02:32.354
+switch 1.
+
+53
+00:02:32.354 --> 00:02:35.419
+The bulb that is OFF and COLD is controlled by
+
+54
+00:02:35.419 --> 00:02:36.372
+switch 3..
+
+55
+00:02:36.372 --> 00:02:39.503
+If any step felt fast, click on it anytime and
+
+56
+00:02:39.503 --> 00:02:40.870
+ask why we did it!

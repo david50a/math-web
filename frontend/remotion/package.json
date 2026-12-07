@@ -1,0 +1,21 @@
+{
+  "name": "thetawise-remotion-renderer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ThetaWise Video Engine motion-graphics renderer powered by Remotion & Scene DSL",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts ThetaWiseScene out/scene.mp4",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.280",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "^4.0.280"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "~5.8.2"
+  }
+}

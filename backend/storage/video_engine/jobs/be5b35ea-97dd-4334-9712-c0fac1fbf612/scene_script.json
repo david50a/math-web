@@ -1,0 +1,2552 @@
+{
+  "dsl_version": "1.0",
+  "script_id": "scr_9b25f6e4476e",
+  "lesson_id": "les_778e503830da",
+  "solution_id": "sol_9e39be35400f69da",
+  "title": "Solving The Puzzle\n\nThree boxes sit on a table",
+  "domain": "logic",
+  "language": "en",
+  "video_format": "landscape",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "style": {
+    "theme_name": "thetawise_dark",
+    "background": "#0B0F17",
+    "surface": "#131A26",
+    "surface_border": "#243044",
+    "primary": "#38BDF8",
+    "secondary": "#A78BFA",
+    "accent": "#FDE047",
+    "success": "#4ADE80",
+    "warning": "#FB923C",
+    "danger": "#FB7185",
+    "text_primary": "#F8FAFC",
+    "text_muted": "#94A3B8",
+    "font_family": "Inter",
+    "mono_font_family": "JetBrains Mono"
+  },
+  "scenes": [
+    {
+      "scene_id": "scene_01_beat_intro",
+      "order": 1,
+      "title": "Deductive Logic Puzzles & Case Elimination",
+      "phase_label": "1 / 7",
+      "duration_sec": 10.502,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 0.0,
+      "elements": [
+        {
+          "id": "beat_intro_kicker",
+          "position": {
+            "x": 0.0,
+            "y": 0.68
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#38BDF8",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "QED Solve • Formal Logic Studio",
+          "font_size": 22,
+          "weight": "semibold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": false
+        },
+        {
+          "id": "beat_intro_apple_icon",
+          "position": {
+            "x": -0.22,
+            "y": 0.46
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.45,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "VisualProp",
+          "prop_type": "apple",
+          "label": null,
+          "crossed_out": false,
+          "badge": null,
+          "badge_color": null,
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.72
+        },
+        {
+          "id": "beat_intro_orange_icon",
+          "position": {
+            "x": 0.22,
+            "y": 0.46
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.45,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "VisualProp",
+          "prop_type": "orange",
+          "label": null,
+          "crossed_out": false,
+          "badge": null,
+          "badge_color": null,
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.72
+        },
+        {
+          "id": "beat_intro_box_a",
+          "position": {
+            "x": -0.56,
+            "y": -0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Apples",
+          "crossed_out": true,
+          "badge": "WRONG",
+          "badge_color": "#FB7185",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.88
+        },
+        {
+          "id": "beat_intro_box_o",
+          "position": {
+            "x": 0.0,
+            "y": -0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Oranges",
+          "crossed_out": true,
+          "badge": "WRONG",
+          "badge_color": "#FB7185",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.88
+        },
+        {
+          "id": "beat_intro_box_both",
+          "position": {
+            "x": 0.56,
+            "y": -0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Both",
+          "crossed_out": true,
+          "badge": "WRONG",
+          "badge_color": "#FB7185",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.88
+        },
+        {
+          "id": "beat_intro_method",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#FDE047",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Exhaustive Derangement Enumeration + Information-Gain Proof",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Three crates sit on the table, and every single label is wrong. You can pull just one fruit from one crate — which one solves the whole puzzle?",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.6,
+        "actual_audio_duration_sec": 9.552,
+        "word_timestamps": [
+          {
+            "word": "Three",
+            "start_sec": 0.0,
+            "end_sec": 0.389
+          },
+          {
+            "word": "crates",
+            "start_sec": 0.389,
+            "end_sec": 0.856
+          },
+          {
+            "word": "sit",
+            "start_sec": 0.856,
+            "end_sec": 1.089
+          },
+          {
+            "word": "on",
+            "start_sec": 1.089,
+            "end_sec": 1.245
+          },
+          {
+            "word": "the",
+            "start_sec": 1.245,
+            "end_sec": 1.478
+          },
+          {
+            "word": "table,",
+            "start_sec": 1.478,
+            "end_sec": 2.007
+          },
+          {
+            "word": "and",
+            "start_sec": 2.007,
+            "end_sec": 2.24
+          },
+          {
+            "word": "every",
+            "start_sec": 2.24,
+            "end_sec": 2.629
+          },
+          {
+            "word": "single",
+            "start_sec": 2.629,
+            "end_sec": 3.096
+          },
+          {
+            "word": "label",
+            "start_sec": 3.096,
+            "end_sec": 3.485
+          },
+          {
+            "word": "is",
+            "start_sec": 3.485,
+            "end_sec": 3.64
+          },
+          {
+            "word": "wrong.",
+            "start_sec": 3.64,
+            "end_sec": 4.302
+          },
+          {
+            "word": "You",
+            "start_sec": 4.302,
+            "end_sec": 4.535
+          },
+          {
+            "word": "can",
+            "start_sec": 4.535,
+            "end_sec": 4.768
+          },
+          {
+            "word": "pull",
+            "start_sec": 4.768,
+            "end_sec": 5.079
+          },
+          {
+            "word": "just",
+            "start_sec": 5.079,
+            "end_sec": 5.391
+          },
+          {
+            "word": "one",
+            "start_sec": 5.391,
+            "end_sec": 5.624
+          },
+          {
+            "word": "fruit",
+            "start_sec": 5.624,
+            "end_sec": 6.013
+          },
+          {
+            "word": "from",
+            "start_sec": 6.013,
+            "end_sec": 6.324
+          },
+          {
+            "word": "one",
+            "start_sec": 6.324,
+            "end_sec": 6.557
+          },
+          {
+            "word": "crate",
+            "start_sec": 6.557,
+            "end_sec": 6.946
+          },
+          {
+            "word": "—",
+            "start_sec": 6.946,
+            "end_sec": 7.102
+          },
+          {
+            "word": "which",
+            "start_sec": 7.102,
+            "end_sec": 7.491
+          },
+          {
+            "word": "one",
+            "start_sec": 7.491,
+            "end_sec": 7.724
+          },
+          {
+            "word": "solves",
+            "start_sec": 7.724,
+            "end_sec": 8.191
+          },
+          {
+            "word": "the",
+            "start_sec": 8.191,
+            "end_sec": 8.424
+          },
+          {
+            "word": "whole",
+            "start_sec": 8.424,
+            "end_sec": 8.813
+          },
+          {
+            "word": "puzzle?",
+            "start_sec": 8.813,
+            "end_sec": 9.552
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 0.35,
+          "end_sec": 3.835,
+          "text": "Three crates sit on the table, and every single label",
+          "rtl": false
+        },
+        {
+          "start_sec": 3.835,
+          "end_sec": 4.652,
+          "text": "is wrong.",
+          "rtl": false
+        },
+        {
+          "start_sec": 4.652,
+          "end_sec": 7.452,
+          "text": "You can pull just one fruit from one crate —",
+          "rtl": false
+        },
+        {
+          "start_sec": 7.452,
+          "end_sec": 9.902,
+          "text": "which one solves the whole puzzle?",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "title_card",
+        "padding": 0.06,
+        "show_header": false,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "intro",
+        "beat_id": "beat_intro"
+      }
+    },
+    {
+      "scene_id": "scene_02_beat_step_1",
+      "order": 2,
+      "title": "Formalize Labels & Derangement Constraint",
+      "phase_label": "2 / 7",
+      "duration_sec": 11.754,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 10.502,
+      "elements": [
+        {
+          "id": "beat_step_1_box_both_focus",
+          "position": {
+            "x": -0.26,
+            "y": -0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#FDE047"
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Both",
+          "crossed_out": true,
+          "badge": "PICK HERE!",
+          "badge_color": "#FDE047",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 1.05
+        },
+        {
+          "id": "beat_step_1_pulled_apple",
+          "position": {
+            "x": -0.26,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.35,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "move",
+              "start_time": 0.0,
+              "duration": 0.95,
+              "easing": "ease_in_out",
+              "target_position": {
+                "x": 0.36,
+                "y": 0.14
+              },
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.65,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#4ADE80"
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "apple",
+          "label": "Pulled Fruit",
+          "crossed_out": false,
+          "badge": "NOT A MIX!",
+          "badge_color": "#4ADE80",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_1_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "There are 3 containers labeled 'Apples', 'Oranges', 'Apples & Oranges'. Since every label is wrong, no container holds its own label: ∀i, Ac",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Always reach into the crate labeled Both. Since its label is wrong, it cannot be mixed — so pulling out this apple proves the whole crate holds only apples!",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 10.704,
+        "word_timestamps": [
+          {
+            "word": "Always",
+            "start_sec": 0.0,
+            "end_sec": 0.476
+          },
+          {
+            "word": "reach",
+            "start_sec": 0.476,
+            "end_sec": 0.873
+          },
+          {
+            "word": "into",
+            "start_sec": 0.873,
+            "end_sec": 1.191
+          },
+          {
+            "word": "the",
+            "start_sec": 1.191,
+            "end_sec": 1.429
+          },
+          {
+            "word": "crate",
+            "start_sec": 1.429,
+            "end_sec": 1.826
+          },
+          {
+            "word": "labeled",
+            "start_sec": 1.826,
+            "end_sec": 2.382
+          },
+          {
+            "word": "Both.",
+            "start_sec": 2.382,
+            "end_sec": 2.978
+          },
+          {
+            "word": "Since",
+            "start_sec": 2.978,
+            "end_sec": 3.375
+          },
+          {
+            "word": "its",
+            "start_sec": 3.375,
+            "end_sec": 3.613
+          },
+          {
+            "word": "label",
+            "start_sec": 3.613,
+            "end_sec": 4.01
+          },
+          {
+            "word": "is",
+            "start_sec": 4.01,
+            "end_sec": 4.169
+          },
+          {
+            "word": "wrong,",
+            "start_sec": 4.169,
+            "end_sec": 4.709
+          },
+          {
+            "word": "it",
+            "start_sec": 4.709,
+            "end_sec": 4.868
+          },
+          {
+            "word": "cannot",
+            "start_sec": 4.868,
+            "end_sec": 5.344
+          },
+          {
+            "word": "be",
+            "start_sec": 5.344,
+            "end_sec": 5.503
+          },
+          {
+            "word": "mixed",
+            "start_sec": 5.503,
+            "end_sec": 5.9
+          },
+          {
+            "word": "—",
+            "start_sec": 5.9,
+            "end_sec": 6.059
+          },
+          {
+            "word": "so",
+            "start_sec": 6.059,
+            "end_sec": 6.218
+          },
+          {
+            "word": "pulling",
+            "start_sec": 6.218,
+            "end_sec": 6.773
+          },
+          {
+            "word": "out",
+            "start_sec": 6.773,
+            "end_sec": 7.012
+          },
+          {
+            "word": "this",
+            "start_sec": 7.012,
+            "end_sec": 7.329
+          },
+          {
+            "word": "apple",
+            "start_sec": 7.329,
+            "end_sec": 7.726
+          },
+          {
+            "word": "proves",
+            "start_sec": 7.726,
+            "end_sec": 8.203
+          },
+          {
+            "word": "the",
+            "start_sec": 8.203,
+            "end_sec": 8.441
+          },
+          {
+            "word": "whole",
+            "start_sec": 8.441,
+            "end_sec": 8.838
+          },
+          {
+            "word": "crate",
+            "start_sec": 8.838,
+            "end_sec": 9.235
+          },
+          {
+            "word": "holds",
+            "start_sec": 9.235,
+            "end_sec": 9.632
+          },
+          {
+            "word": "only",
+            "start_sec": 9.632,
+            "end_sec": 9.95
+          },
+          {
+            "word": "apples!",
+            "start_sec": 9.95,
+            "end_sec": 10.704
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 10.852,
+          "end_sec": 13.83,
+          "text": "Always reach into the crate labeled Both.",
+          "rtl": false
+        },
+        {
+          "start_sec": 13.83,
+          "end_sec": 16.911,
+          "text": "Since its label is wrong, it cannot be mixed —",
+          "rtl": false
+        },
+        {
+          "start_sec": 16.911,
+          "end_sec": 20.484,
+          "text": "so pulling out this apple proves the whole crate holds",
+          "rtl": false
+        },
+        {
+          "start_sec": 20.484,
+          "end_sec": 21.556,
+          "text": "only apples!",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_1"
+      }
+    },
+    {
+      "scene_id": "scene_03_beat_step_2",
+      "order": 3,
+      "title": "Exhaustive Derangement Enumeration",
+      "phase_label": "3 / 7",
+      "duration_sec": 11.442,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 22.256,
+      "elements": [
+        {
+          "id": "beat_step_2_crate_oranges",
+          "position": {
+            "x": -0.34,
+            "y": 0.04
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.65,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#FDE047"
+            }
+          ],
+          "step_ref": "step_2",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Oranges",
+          "crossed_out": true,
+          "badge": "MUST BE MIXED ✓",
+          "badge_color": "#FDE047",
+          "items": [
+            "both"
+          ],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_2_deduce_arrow",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [],
+          "step_ref": "step_2",
+          "kind": "Arrow",
+          "start": {
+            "x": -0.04,
+            "y": 0.04
+          },
+          "end": {
+            "x": 0.14,
+            "y": 0.04
+          },
+          "curved": false,
+          "dashed": false,
+          "stroke_width": 3.0,
+          "label": "Leaves"
+        },
+        {
+          "id": "beat_step_2_crate_apples",
+          "position": {
+            "x": 0.4,
+            "y": 0.04
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.55,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_2",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Apples",
+          "crossed_out": true,
+          "badge": "ONLY ORANGES ✓",
+          "badge_color": "#4ADE80",
+          "items": [
+            "orange"
+          ],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_2_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Out of 6 total permutations (3!), exactly 2 valid derangements satisfy that every label is wrong.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Now look at the crate labeled Oranges: it can't hold oranges, and pure apples are already taken — so it must be the mix, leaving pure oranges for the last crate.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 10.392,
+        "word_timestamps": [
+          {
+            "word": "Now",
+            "start_sec": 0.0,
+            "end_sec": 0.229
+          },
+          {
+            "word": "look",
+            "start_sec": 0.229,
+            "end_sec": 0.535
+          },
+          {
+            "word": "at",
+            "start_sec": 0.535,
+            "end_sec": 0.688
+          },
+          {
+            "word": "the",
+            "start_sec": 0.688,
+            "end_sec": 0.918
+          },
+          {
+            "word": "crate",
+            "start_sec": 0.918,
+            "end_sec": 1.3
+          },
+          {
+            "word": "labeled",
+            "start_sec": 1.3,
+            "end_sec": 1.835
+          },
+          {
+            "word": "Oranges:",
+            "start_sec": 1.835,
+            "end_sec": 2.508
+          },
+          {
+            "word": "it",
+            "start_sec": 2.508,
+            "end_sec": 2.661
+          },
+          {
+            "word": "can't",
+            "start_sec": 2.661,
+            "end_sec": 2.967
+          },
+          {
+            "word": "hold",
+            "start_sec": 2.967,
+            "end_sec": 3.273
+          },
+          {
+            "word": "oranges,",
+            "start_sec": 3.273,
+            "end_sec": 3.946
+          },
+          {
+            "word": "and",
+            "start_sec": 3.946,
+            "end_sec": 4.175
+          },
+          {
+            "word": "pure",
+            "start_sec": 4.175,
+            "end_sec": 4.481
+          },
+          {
+            "word": "apples",
+            "start_sec": 4.481,
+            "end_sec": 4.94
+          },
+          {
+            "word": "are",
+            "start_sec": 4.94,
+            "end_sec": 5.169
+          },
+          {
+            "word": "already",
+            "start_sec": 5.169,
+            "end_sec": 5.705
+          },
+          {
+            "word": "taken",
+            "start_sec": 5.705,
+            "end_sec": 6.087
+          },
+          {
+            "word": "—",
+            "start_sec": 6.087,
+            "end_sec": 6.24
+          },
+          {
+            "word": "so",
+            "start_sec": 6.24,
+            "end_sec": 6.393
+          },
+          {
+            "word": "it",
+            "start_sec": 6.393,
+            "end_sec": 6.546
+          },
+          {
+            "word": "must",
+            "start_sec": 6.546,
+            "end_sec": 6.852
+          },
+          {
+            "word": "be",
+            "start_sec": 6.852,
+            "end_sec": 7.004
+          },
+          {
+            "word": "the",
+            "start_sec": 7.004,
+            "end_sec": 7.234
+          },
+          {
+            "word": "mix,",
+            "start_sec": 7.234,
+            "end_sec": 7.601
+          },
+          {
+            "word": "leaving",
+            "start_sec": 7.601,
+            "end_sec": 8.136
+          },
+          {
+            "word": "pure",
+            "start_sec": 8.136,
+            "end_sec": 8.442
+          },
+          {
+            "word": "oranges",
+            "start_sec": 8.442,
+            "end_sec": 8.977
+          },
+          {
+            "word": "for",
+            "start_sec": 8.977,
+            "end_sec": 9.207
+          },
+          {
+            "word": "the",
+            "start_sec": 9.207,
+            "end_sec": 9.436
+          },
+          {
+            "word": "last",
+            "start_sec": 9.436,
+            "end_sec": 9.742
+          },
+          {
+            "word": "crate.",
+            "start_sec": 9.742,
+            "end_sec": 10.392
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 22.606,
+          "end_sec": 25.114,
+          "text": "Now look at the crate labeled Oranges:",
+          "rtl": false
+        },
+        {
+          "start_sec": 25.114,
+          "end_sec": 28.693,
+          "text": "it can't hold oranges, and pure apples are already taken",
+          "rtl": false
+        },
+        {
+          "start_sec": 28.693,
+          "end_sec": 31.583,
+          "text": "— so it must be the mix, leaving pure oranges",
+          "rtl": false
+        },
+        {
+          "start_sec": 31.583,
+          "end_sec": 32.998,
+          "text": "for the last crate.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_2"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_2"
+      }
+    },
+    {
+      "scene_id": "scene_04_beat_step_3",
+      "order": 4,
+      "title": "Single-Probe Distinguishability Analysis",
+      "phase_label": "4 / 7",
+      "duration_sec": 8.442,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 33.698,
+      "elements": [
+        {
+          "id": "beat_step_3_sym_orange",
+          "position": {
+            "x": -0.34,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.45,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "move",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": {
+                "x": -0.12,
+                "y": 0.12
+              },
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "VisualProp",
+          "prop_type": "orange",
+          "label": "If Orange Pulled",
+          "crossed_out": false,
+          "badge": "EXACT SYMMETRY",
+          "badge_color": "#FDE047",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_3_sym_mix",
+          "position": {
+            "x": 0.34,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.55,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "VisualProp",
+          "prop_type": "fruit_mix",
+          "label": "Every Case Solved",
+          "crossed_out": false,
+          "badge": "100% GUARANTEED ✓",
+          "badge_color": "#4ADE80",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_3_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Only probing 'Apples & Oranges' partitions all 2 derangements into singletons (1 unique layout per drawn item). Picking from 'Apples' is amb",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "By exact symmetry, pulling an orange works the exact same way — guaranteeing a solution in just one pick.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 7.392,
+        "word_timestamps": [
+          {
+            "word": "By",
+            "start_sec": 0.0,
+            "end_sec": 0.16
+          },
+          {
+            "word": "exact",
+            "start_sec": 0.16,
+            "end_sec": 0.561
+          },
+          {
+            "word": "symmetry,",
+            "start_sec": 0.561,
+            "end_sec": 1.345
+          },
+          {
+            "word": "pulling",
+            "start_sec": 1.345,
+            "end_sec": 1.906
+          },
+          {
+            "word": "an",
+            "start_sec": 1.906,
+            "end_sec": 2.066
+          },
+          {
+            "word": "orange",
+            "start_sec": 2.066,
+            "end_sec": 2.547
+          },
+          {
+            "word": "works",
+            "start_sec": 2.547,
+            "end_sec": 2.947
+          },
+          {
+            "word": "the",
+            "start_sec": 2.947,
+            "end_sec": 3.187
+          },
+          {
+            "word": "exact",
+            "start_sec": 3.187,
+            "end_sec": 3.588
+          },
+          {
+            "word": "same",
+            "start_sec": 3.588,
+            "end_sec": 3.908
+          },
+          {
+            "word": "way",
+            "start_sec": 3.908,
+            "end_sec": 4.148
+          },
+          {
+            "word": "—",
+            "start_sec": 4.148,
+            "end_sec": 4.309
+          },
+          {
+            "word": "guaranteeing",
+            "start_sec": 4.309,
+            "end_sec": 5.27
+          },
+          {
+            "word": "a",
+            "start_sec": 5.27,
+            "end_sec": 5.43
+          },
+          {
+            "word": "solution",
+            "start_sec": 5.43,
+            "end_sec": 6.071
+          },
+          {
+            "word": "in",
+            "start_sec": 6.071,
+            "end_sec": 6.231
+          },
+          {
+            "word": "just",
+            "start_sec": 6.231,
+            "end_sec": 6.551
+          },
+          {
+            "word": "one",
+            "start_sec": 6.551,
+            "end_sec": 6.791
+          },
+          {
+            "word": "pick.",
+            "start_sec": 6.791,
+            "end_sec": 7.392
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 34.048,
+          "end_sec": 37.956,
+          "text": "By exact symmetry, pulling an orange works the exact same",
+          "rtl": false
+        },
+        {
+          "start_sec": 37.956,
+          "end_sec": 41.44,
+          "text": "way — guaranteeing a solution in just one pick.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_3"
+      }
+    },
+    {
+      "scene_id": "scene_05_beat_step_4",
+      "order": 5,
+      "title": "Complete Labeling Deduction",
+      "phase_label": "5 / 7",
+      "duration_sec": 8.442,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 42.14,
+      "elements": [
+        {
+          "id": "beat_step_4_sym_orange",
+          "position": {
+            "x": -0.34,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.45,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "move",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": {
+                "x": -0.12,
+                "y": 0.12
+              },
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "orange",
+          "label": "If Orange Pulled",
+          "crossed_out": false,
+          "badge": "EXACT SYMMETRY",
+          "badge_color": "#FDE047",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_4_sym_mix",
+          "position": {
+            "x": 0.34,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.55,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "fruit_mix",
+          "label": "Every Case Solved",
+          "crossed_out": false,
+          "badge": "100% GUARANTEED ✓",
+          "badge_color": "#4ADE80",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_step_4_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "• If you draw **Apples** from 'Apples & Oranges': 'Apples' -> Oranges, 'Oranges' -> Apples & Oranges, 'Apples & Oranges' -> Apples.\n• If you",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "By exact symmetry, pulling an orange works the exact same way — guaranteeing a solution in just one pick.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 0.7,
+        "actual_audio_duration_sec": 7.392,
+        "word_timestamps": [
+          {
+            "word": "By",
+            "start_sec": 0.0,
+            "end_sec": 0.16
+          },
+          {
+            "word": "exact",
+            "start_sec": 0.16,
+            "end_sec": 0.561
+          },
+          {
+            "word": "symmetry,",
+            "start_sec": 0.561,
+            "end_sec": 1.345
+          },
+          {
+            "word": "pulling",
+            "start_sec": 1.345,
+            "end_sec": 1.906
+          },
+          {
+            "word": "an",
+            "start_sec": 1.906,
+            "end_sec": 2.066
+          },
+          {
+            "word": "orange",
+            "start_sec": 2.066,
+            "end_sec": 2.547
+          },
+          {
+            "word": "works",
+            "start_sec": 2.547,
+            "end_sec": 2.947
+          },
+          {
+            "word": "the",
+            "start_sec": 2.947,
+            "end_sec": 3.187
+          },
+          {
+            "word": "exact",
+            "start_sec": 3.187,
+            "end_sec": 3.588
+          },
+          {
+            "word": "same",
+            "start_sec": 3.588,
+            "end_sec": 3.908
+          },
+          {
+            "word": "way",
+            "start_sec": 3.908,
+            "end_sec": 4.148
+          },
+          {
+            "word": "—",
+            "start_sec": 4.148,
+            "end_sec": 4.309
+          },
+          {
+            "word": "guaranteeing",
+            "start_sec": 4.309,
+            "end_sec": 5.27
+          },
+          {
+            "word": "a",
+            "start_sec": 5.27,
+            "end_sec": 5.43
+          },
+          {
+            "word": "solution",
+            "start_sec": 5.43,
+            "end_sec": 6.071
+          },
+          {
+            "word": "in",
+            "start_sec": 6.071,
+            "end_sec": 6.231
+          },
+          {
+            "word": "just",
+            "start_sec": 6.231,
+            "end_sec": 6.551
+          },
+          {
+            "word": "one",
+            "start_sec": 6.551,
+            "end_sec": 6.791
+          },
+          {
+            "word": "pick.",
+            "start_sec": 6.791,
+            "end_sec": 7.392
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 42.49,
+          "end_sec": 46.398,
+          "text": "By exact symmetry, pulling an orange works the exact same",
+          "rtl": false
+        },
+        {
+          "start_sec": 46.398,
+          "end_sec": 49.882,
+          "text": "way — guaranteeing a solution in just one pick.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_4"
+      }
+    },
+    {
+      "scene_id": "scene_06_beat_graph",
+      "order": 6,
+      "title": "Visual Intuition: Logical Deduction Chain",
+      "phase_label": "6 / 7",
+      "duration_sec": 12.054,
+      "min_duration_sec": 4.2,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 50.582,
+      "elements": [
+        {
+          "id": "beat_graph_box_both_focus",
+          "position": {
+            "x": -0.26,
+            "y": -0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#FDE047"
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "box_mislabeled",
+          "label": "Both",
+          "crossed_out": true,
+          "badge": "PICK HERE!",
+          "badge_color": "#FDE047",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 1.05
+        },
+        {
+          "id": "beat_graph_pulled_apple",
+          "position": {
+            "x": -0.26,
+            "y": 0.06
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.35,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "move",
+              "start_time": 0.0,
+              "duration": 0.95,
+              "easing": "ease_in_out",
+              "target_position": {
+                "x": 0.36,
+                "y": 0.14
+              },
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.65,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#4ADE80"
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "apple",
+          "label": "Pulled Fruit",
+          "crossed_out": false,
+          "badge": "NOT A MIX!",
+          "badge_color": "#4ADE80",
+          "items": [],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.95
+        },
+        {
+          "id": "beat_graph_vis_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.64
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it canno",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Always reach into the crate labeled Both. Since its label is wrong, it cannot be mixed — so pulling out this apple proves the whole crate holds only apples!",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 1.0,
+        "actual_audio_duration_sec": 10.704,
+        "word_timestamps": [
+          {
+            "word": "Always",
+            "start_sec": 0.0,
+            "end_sec": 0.476
+          },
+          {
+            "word": "reach",
+            "start_sec": 0.476,
+            "end_sec": 0.873
+          },
+          {
+            "word": "into",
+            "start_sec": 0.873,
+            "end_sec": 1.191
+          },
+          {
+            "word": "the",
+            "start_sec": 1.191,
+            "end_sec": 1.429
+          },
+          {
+            "word": "crate",
+            "start_sec": 1.429,
+            "end_sec": 1.826
+          },
+          {
+            "word": "labeled",
+            "start_sec": 1.826,
+            "end_sec": 2.382
+          },
+          {
+            "word": "Both.",
+            "start_sec": 2.382,
+            "end_sec": 2.978
+          },
+          {
+            "word": "Since",
+            "start_sec": 2.978,
+            "end_sec": 3.375
+          },
+          {
+            "word": "its",
+            "start_sec": 3.375,
+            "end_sec": 3.613
+          },
+          {
+            "word": "label",
+            "start_sec": 3.613,
+            "end_sec": 4.01
+          },
+          {
+            "word": "is",
+            "start_sec": 4.01,
+            "end_sec": 4.169
+          },
+          {
+            "word": "wrong,",
+            "start_sec": 4.169,
+            "end_sec": 4.709
+          },
+          {
+            "word": "it",
+            "start_sec": 4.709,
+            "end_sec": 4.868
+          },
+          {
+            "word": "cannot",
+            "start_sec": 4.868,
+            "end_sec": 5.344
+          },
+          {
+            "word": "be",
+            "start_sec": 5.344,
+            "end_sec": 5.503
+          },
+          {
+            "word": "mixed",
+            "start_sec": 5.503,
+            "end_sec": 5.9
+          },
+          {
+            "word": "—",
+            "start_sec": 5.9,
+            "end_sec": 6.059
+          },
+          {
+            "word": "so",
+            "start_sec": 6.059,
+            "end_sec": 6.218
+          },
+          {
+            "word": "pulling",
+            "start_sec": 6.218,
+            "end_sec": 6.773
+          },
+          {
+            "word": "out",
+            "start_sec": 6.773,
+            "end_sec": 7.012
+          },
+          {
+            "word": "this",
+            "start_sec": 7.012,
+            "end_sec": 7.329
+          },
+          {
+            "word": "apple",
+            "start_sec": 7.329,
+            "end_sec": 7.726
+          },
+          {
+            "word": "proves",
+            "start_sec": 7.726,
+            "end_sec": 8.203
+          },
+          {
+            "word": "the",
+            "start_sec": 8.203,
+            "end_sec": 8.441
+          },
+          {
+            "word": "whole",
+            "start_sec": 8.441,
+            "end_sec": 8.838
+          },
+          {
+            "word": "crate",
+            "start_sec": 8.838,
+            "end_sec": 9.235
+          },
+          {
+            "word": "holds",
+            "start_sec": 9.235,
+            "end_sec": 9.632
+          },
+          {
+            "word": "only",
+            "start_sec": 9.632,
+            "end_sec": 9.95
+          },
+          {
+            "word": "apples!",
+            "start_sec": 9.95,
+            "end_sec": 10.704
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 50.932,
+          "end_sec": 53.91,
+          "text": "Always reach into the crate labeled Both.",
+          "rtl": false
+        },
+        {
+          "start_sec": 53.91,
+          "end_sec": 56.991,
+          "text": "Since its label is wrong, it cannot be mixed —",
+          "rtl": false
+        },
+        {
+          "start_sec": 56.991,
+          "end_sec": 60.564,
+          "text": "so pulling out this apple proves the whole crate holds",
+          "rtl": false
+        },
+        {
+          "start_sec": 60.564,
+          "end_sec": 61.636,
+          "text": "only apples!",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "visual_intuition",
+        "beat_id": "beat_graph"
+      }
+    },
+    {
+      "scene_id": "scene_07_beat_conclusion",
+      "order": 7,
+      "title": "Final Verified Solution",
+      "phase_label": "7 / 7",
+      "duration_sec": 10.238,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 62.636,
+      "elements": [
+        {
+          "id": "beat_conclusion_true_1",
+          "position": {
+            "x": -0.56,
+            "y": 0.05
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.55,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#4ADE80"
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "box",
+          "label": "Labeled: Both",
+          "crossed_out": false,
+          "badge": "ONLY APPLES ✓",
+          "badge_color": "#4ADE80",
+          "items": [
+            "apple",
+            "apple"
+          ],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.88
+        },
+        {
+          "id": "beat_conclusion_true_2",
+          "position": {
+            "x": 0.0,
+            "y": 0.05
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.55,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "box",
+          "label": "Labeled: Oranges",
+          "crossed_out": false,
+          "badge": "MIXED ✓",
+          "badge_color": "#FDE047",
+          "items": [
+            "both"
+          ],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.88
+        },
+        {
+          "id": "beat_conclusion_true_3",
+          "position": {
+            "x": 0.56,
+            "y": 0.05
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.55,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_4",
+          "kind": "VisualProp",
+          "prop_type": "box",
+          "label": "Labeled: Apples",
+          "crossed_out": false,
+          "badge": "ONLY ORANGES ✓",
+          "badge_color": "#4ADE80",
+          "items": [
+            "orange",
+            "orange"
+          ],
+          "highlight_indices": [],
+          "pointer_labels": {},
+          "vector_arrows": [],
+          "size": 0.88
+        },
+        {
+          "id": "beat_conclusion_verified",
+          "position": {
+            "x": 0.0,
+            "y": -0.64
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verified ✓  Enumerated all 6 permutations, isolated 2 valid derangements, and proved 'Apples & Oranges",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "One single draw from the mixed crate unlocks all three! Look at the screen — every crate is now uniquely identified.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 1.2,
+        "actual_audio_duration_sec": 8.688,
+        "word_timestamps": [
+          {
+            "word": "One",
+            "start_sec": 0.0,
+            "end_sec": 0.256
+          },
+          {
+            "word": "single",
+            "start_sec": 0.256,
+            "end_sec": 0.767
+          },
+          {
+            "word": "draw",
+            "start_sec": 0.767,
+            "end_sec": 1.107
+          },
+          {
+            "word": "from",
+            "start_sec": 1.107,
+            "end_sec": 1.448
+          },
+          {
+            "word": "the",
+            "start_sec": 1.448,
+            "end_sec": 1.704
+          },
+          {
+            "word": "mixed",
+            "start_sec": 1.704,
+            "end_sec": 2.129
+          },
+          {
+            "word": "crate",
+            "start_sec": 2.129,
+            "end_sec": 2.555
+          },
+          {
+            "word": "unlocks",
+            "start_sec": 2.555,
+            "end_sec": 3.152
+          },
+          {
+            "word": "all",
+            "start_sec": 3.152,
+            "end_sec": 3.407
+          },
+          {
+            "word": "three!",
+            "start_sec": 3.407,
+            "end_sec": 4.131
+          },
+          {
+            "word": "Look",
+            "start_sec": 4.131,
+            "end_sec": 4.472
+          },
+          {
+            "word": "at",
+            "start_sec": 4.472,
+            "end_sec": 4.642
+          },
+          {
+            "word": "the",
+            "start_sec": 4.642,
+            "end_sec": 4.898
+          },
+          {
+            "word": "screen",
+            "start_sec": 4.898,
+            "end_sec": 5.409
+          },
+          {
+            "word": "—",
+            "start_sec": 5.409,
+            "end_sec": 5.579
+          },
+          {
+            "word": "every",
+            "start_sec": 5.579,
+            "end_sec": 6.005
+          },
+          {
+            "word": "crate",
+            "start_sec": 6.005,
+            "end_sec": 6.431
+          },
+          {
+            "word": "is",
+            "start_sec": 6.431,
+            "end_sec": 6.601
+          },
+          {
+            "word": "now",
+            "start_sec": 6.601,
+            "end_sec": 6.857
+          },
+          {
+            "word": "uniquely",
+            "start_sec": 6.857,
+            "end_sec": 7.538
+          },
+          {
+            "word": "identified.",
+            "start_sec": 7.538,
+            "end_sec": 8.688
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 62.986,
+          "end_sec": 67.117,
+          "text": "One single draw from the mixed crate unlocks all three!",
+          "rtl": false
+        },
+        {
+          "start_sec": 67.117,
+          "end_sec": 70.524,
+          "text": "Look at the screen — every crate is now uniquely",
+          "rtl": false
+        },
+        {
+          "start_sec": 70.524,
+          "end_sec": 71.674,
+          "text": "identified.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "summary",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "conclusion",
+        "beat_id": "beat_conclusion"
+      }
+    }
+  ],
+  "background_music_volume": 0.12,
+  "metadata": {
+    "explanation_level": "intermediate",
+    "planner_source": "template_fallback",
+    "method_used": "Exhaustive Derangement Enumeration + Information-Gain Proof"
+  }
+}

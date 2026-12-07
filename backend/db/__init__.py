@@ -1,5 +1,16 @@
 from .session import get_db, get_db_context, init_db, engine, SessionLocal, Base
-from .models import User, ProblemHistory, VideoGeneration, Notebook, CustomFormula, ChatSession, ChatMessage
+from .models import (
+    User,
+    ProblemHistory,
+    VideoGeneration,
+    VideoJob,
+    VideoLesson,
+    VideoAsset,
+    Notebook,
+    CustomFormula,
+    ChatSession,
+    ChatMessage,
+)
 from . import repository
 
 __all__ = [
@@ -12,6 +23,9 @@ __all__ = [
     "User",
     "ProblemHistory",
     "VideoGeneration",
+    "VideoJob",
+    "VideoLesson",
+    "VideoAsset",
     "Notebook",
     "CustomFormula",
     "ChatSession",

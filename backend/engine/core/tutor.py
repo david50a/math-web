@@ -163,6 +163,28 @@ class InteractiveTutorManager:
         return re.sub(r"\s+", " ", t).strip()
 
     @staticmethod
+    def _normalize_math_token(text: str) -> str:
+        t = (text or "").lower().strip()
+        t = t.replace("**", "^").replace(" ", "")
+        t = re.sub(r"(\d)\*([a-z])", r"\1\2", t)
+        return t
+
+    @staticmethod
+    def _try_numeric(text: str) -> Optional[float]:
+        s = (text or "").strip().replace(" ", "")
+        if re.fullmatch(r"[+-]?\d+(?:\.\d+)?", s):
+            try:
+                return float(s)
+            except ValueError:
+                return None
+        m_frac = re.fullmatch(r"([+-]?\d+)/([+-]?\d+)", s)
+        if m_frac:
+            denom = int(m_frac.group(2))
+            if denom != 0:
+                return int(m_frac.group(1)) / denom
+        return None
+
+    @staticmethod
     def _check_answer(ans_norm: str, cp: TutorCheckpoint) -> tuple[bool, str]:
         if not ans_norm:
             return False, "Please enter a brief answer or choose an option."
@@ -172,6 +194,9 @@ class InteractiveTutorManager:
                 return False, "Think about avoiding unnecessary extra work here."
 
         tokens = set(ans_norm.split())
+        ans_math = InteractiveTutorManager._normalize_math_token(ans_norm)
+        ans_num = InteractiveTutorManager._try_numeric(ans_norm)
+
         for concept in cp.expected_concepts:
             c = concept.lower().strip()
             if " " in c:
@@ -180,6 +205,15 @@ class InteractiveTutorManager:
             else:
                 if c in tokens or (len(c) >= 4 and c in ans_norm):
                     return True, "Good reasoning."
+            # Mathematical/algebraic normalized match (e.g. "2x" == "2*x", "x^2" == "x**2")
+            c_math = InteractiveTutorManager._normalize_math_token(c)
+            if c_math and c_math == ans_math:
+                return True, "Good mathematical reasoning."
+            # Numeric/fractional equivalence (e.g. "0.5" == "1/2")
+            if ans_num is not None:
+                c_num = InteractiveTutorManager._try_numeric(c)
+                if c_num is not None and abs(ans_num - c_num) < 1e-6:
+                    return True, "Good numerical reasoning."
 
         return False, "Not quite what we need for this step."
 

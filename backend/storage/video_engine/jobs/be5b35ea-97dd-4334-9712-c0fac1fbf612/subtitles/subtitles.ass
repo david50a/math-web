@@ -1,0 +1,35 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,41,&H00F8FAFC,&H0038BDF8,&H000B0F17,&HA00B0F17,0,0,0,0,100,100,0,0,3,2,0,2,115,115,59,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:03.84,Default,,0,0,0,,Three crates sit on the table, and every single label
+Dialogue: 0,0:00:03.84,0:00:04.65,Default,,0,0,0,,is wrong.
+Dialogue: 0,0:00:04.65,0:00:07.45,Default,,0,0,0,,You can pull just one fruit from one crate —
+Dialogue: 0,0:00:07.45,0:00:09.90,Default,,0,0,0,,which one solves the whole puzzle?
+Dialogue: 0,0:00:10.85,0:00:13.83,Default,,0,0,0,,Always reach into the crate labeled Both.
+Dialogue: 0,0:00:13.83,0:00:16.91,Default,,0,0,0,,Since its label is wrong, it cannot be mixed —
+Dialogue: 0,0:00:16.91,0:00:20.48,Default,,0,0,0,,so pulling out this apple proves the whole crate holds
+Dialogue: 0,0:00:20.48,0:00:21.56,Default,,0,0,0,,only apples!
+Dialogue: 0,0:00:22.61,0:00:25.11,Default,,0,0,0,,Now look at the crate labeled Oranges:
+Dialogue: 0,0:00:25.11,0:00:28.69,Default,,0,0,0,,it can't hold oranges, and pure apples are already taken
+Dialogue: 0,0:00:28.69,0:00:31.58,Default,,0,0,0,,— so it must be the mix, leaving pure oranges
+Dialogue: 0,0:00:31.58,0:00:33.00,Default,,0,0,0,,for the last crate.
+Dialogue: 0,0:00:34.05,0:00:37.96,Default,,0,0,0,,By exact symmetry, pulling an orange works the exact same
+Dialogue: 0,0:00:37.96,0:00:41.44,Default,,0,0,0,,way — guaranteeing a solution in just one pick.
+Dialogue: 0,0:00:42.49,0:00:46.40,Default,,0,0,0,,By exact symmetry, pulling an orange works the exact same
+Dialogue: 0,0:00:46.40,0:00:49.88,Default,,0,0,0,,way — guaranteeing a solution in just one pick.
+Dialogue: 0,0:00:50.93,0:00:53.91,Default,,0,0,0,,Always reach into the crate labeled Both.
+Dialogue: 0,0:00:53.91,0:00:56.99,Default,,0,0,0,,Since its label is wrong, it cannot be mixed —
+Dialogue: 0,0:00:56.99,0:01:00.56,Default,,0,0,0,,so pulling out this apple proves the whole crate holds
+Dialogue: 0,0:01:00.56,0:01:01.64,Default,,0,0,0,,only apples!
+Dialogue: 0,0:01:02.99,0:01:07.12,Default,,0,0,0,,One single draw from the mixed crate unlocks all three!
+Dialogue: 0,0:01:07.12,0:01:10.52,Default,,0,0,0,,Look at the screen — every crate is now uniquely
+Dialogue: 0,0:01:10.52,0:01:11.67,Default,,0,0,0,,identified.

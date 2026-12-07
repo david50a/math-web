@@ -1,0 +1,303 @@
+{
+  "lesson_id": "les_778e503830da",
+  "solution_id": "sol_9e39be35400f69da",
+  "title": "Solving The Puzzle\n\nThree boxes sit on a table",
+  "domain": "logic",
+  "topic": "puzzle",
+  "language": "en",
+  "explanation_level": "intermediate",
+  "target_duration_sec": null,
+  "learning_objectives": [
+    "Formalize all puzzle constraints and label/truth-teller rules cleanly.",
+    "Systematically eliminate contradictory cases until a unique consistent assignment remains.",
+    "Double-check that the final deduction satisfies every single constraint."
+  ],
+  "prior_knowledge": [
+    "Proof by contradiction",
+    "Logical negation"
+  ],
+  "common_misconceptions": [
+    "Stopping at the first plausible case without verifying uniqueness or checking all constraints."
+  ],
+  "explanation_strategy": "case_elimination_tree",
+  "beats": [
+    {
+      "beat_id": "beat_intro",
+      "order": 1,
+      "beat_type": "intro",
+      "title": "Deductive Logic Puzzles & Case Elimination",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "Let's analyze this logical problem rigorously: The Puzzle Three boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\". Every single label is wrong—none of the boxes are labeled accurately. You are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit., moving from formal premises through verified inference rules to a proven conclusion.",
+      "on_screen_summary": "The Puzzle\n\nThree boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\".\n\nEvery single label is wrong—none of the boxes are labeled accurately.\n\nYou are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit.",
+      "key_formula_latex": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "title_card",
+          "preferred_renderer": "remotion",
+          "emphasis_targets": [
+            "The Puzzle\n\nThree boxes sit on a table. One contains only apples, one contains only oranges, and one contains a mix of both apples and oranges. Each box has a label: \"Apples\", \"Oranges\", and \"Apples & Oranges\".\n\nEvery single label is wrong—none of the boxes are labeled accurately.\n\nYou are allowed to reach into only one box, without looking inside, and pull out one single piece of fruit."
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        },
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 0.6,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_1",
+      "order": 2,
+      "beat_type": "step_explanation",
+      "title": "Formalize Labels & Derangement Constraint",
+      "referenced_step_ids": [
+        "step_1"
+      ],
+      "teacher_narration": "First, let's look closely at what we are given. There are 3 containers labeled 'Apples', 'Oranges', 'Apples & Oranges'. Since every label is wrong, no container holds its own label: ∀i, Actual(i) ≠ Label(i). That gives us for all i 1, ,3 , ; Actual(i) Label(i).",
+      "on_screen_summary": "There are 3 containers labeled 'Apples', 'Oranges', 'Apples & Oranges'. Since every label is wrong, no container holds its own label: ∀i, Ac",
+      "key_formula_latex": "\\forall i \\in \\{1,\\dots,3\\},\\; \\text{Actual}(i) \\neq \\text{Label}(i)",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "equation_display",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Formalize Labels & Derangement Constraint"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Formalize Labels & Derangement Constraint",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "equation",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_2",
+      "order": 3,
+      "beat_type": "step_explanation",
+      "title": "Exhaustive Derangement Enumeration",
+      "referenced_step_ids": [
+        "step_2"
+      ],
+      "teacher_narration": "Next, using Exhaustive Derangement Enumeration, Out of 6 total permutations (3!), exactly 2 valid derangements satisfy that every label is wrong.",
+      "on_screen_summary": "Out of 6 total permutations (3!), exactly 2 valid derangements satisfy that every label is wrong.",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Exhaustive Derangement Enumeration"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Exhaustive Derangement Enumeration",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "table",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_3",
+      "order": 4,
+      "beat_type": "step_explanation",
+      "title": "Single-Probe Distinguishability Analysis",
+      "referenced_step_ids": [
+        "step_3"
+      ],
+      "teacher_narration": "Next, using Single-Probe Distinguishability Analysis, Only probing 'Apples & Oranges' partitions all 2 derangements into singletons (1 unique layout per drawn item). Picking from 'Apples' is ambiguous if you draw Oranges (2 valid layouts remain). Picking from 'Oranges' is ambiguous if you draw Apples (2 valid layouts remain).",
+      "on_screen_summary": "Only probing 'Apples & Oranges' partitions all 2 derangements into singletons (1 unique layout per drawn item). Picking from 'Apples' is amb",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Single-Probe Distinguishability Analysis"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Single-Probe Distinguishability Analysis",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_step_4",
+      "order": 5,
+      "beat_type": "step_explanation",
+      "title": "Complete Labeling Deduction",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "Finally, we arrive at our result. • If you draw **Apples** from 'Apples & Oranges': 'Apples' -> Oranges, 'Oranges' -> Apples & Oranges, 'Apples & Oranges' -> Apples. • If you draw **Oranges** from 'Apples & Oranges': 'Apples' -> Apples & Oranges, 'Oranges' -> Apples, 'Apples & Oranges' -> Oranges.",
+      "on_screen_summary": "• If you draw **Apples** from 'Apples & Oranges': 'Apples' -> Oranges, 'Oranges' -> Apples & Oranges, 'Apples & Oranges' -> Apples.\n• If you",
+      "key_formula_latex": null,
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [
+            "Complete Labeling Deduction"
+          ],
+          "show_graph": false,
+          "show_rule_callout": true,
+          "rule_name": "Complete Labeling Deduction",
+          "rule_formula_latex": null,
+          "extra_params": {
+            "step_type": "text",
+            "matrix_rows": null,
+            "code_snippet": null
+          }
+        }
+      ],
+      "pause_after_sec": 0.7,
+      "min_duration_sec": 3.8,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_graph",
+      "order": 6,
+      "beat_type": "visual_intuition",
+      "title": "Visual Intuition: Logical Deduction Chain",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "Look at the complete deductive chain: our formal premises connect through a valid inference rule directly to the proven conclusion, leaving zero logical gaps.",
+      "on_screen_summary": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Appl",
+      "key_formula_latex": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples.",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "diagram",
+          "preferred_renderer": "manim",
+          "emphasis_targets": [],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {
+            "diagram_type": "logic_deduction",
+            "nodes": [
+              {
+                "id": "premise",
+                "label": "\\forall i \\in \\{1,\\dots,3\\},",
+                "shape": "box"
+              },
+              {
+                "id": "rule",
+                "label": "Exhaustive Derangement Enu",
+                "shape": "pill"
+              },
+              {
+                "id": "conclusion",
+                "label": "Pick from the box labeled \"A",
+                "shape": "box"
+              }
+            ],
+            "edges": [
+              {
+                "source_id": "premise",
+                "target_id": "rule",
+                "label": "Apply",
+                "directed": true
+              },
+              {
+                "source_id": "rule",
+                "target_id": "conclusion",
+                "label": "Yields ∴",
+                "directed": true
+              }
+            ]
+          }
+        }
+      ],
+      "pause_after_sec": 1.0,
+      "min_duration_sec": 4.2,
+      "requires_animation": true,
+      "check_understanding_question": null
+    },
+    {
+      "beat_id": "beat_conclusion",
+      "order": 7,
+      "beat_type": "conclusion",
+      "title": "Final Verified Solution",
+      "referenced_step_ids": [
+        "step_4"
+      ],
+      "teacher_narration": "To wrap up, we verified every step and confirmed our final answer: Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' equals Oranges, 'Oranges' equals Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' equals Apples & Oranges, 'Oranges' equals Apples.. If any step felt fast, click on it anytime and ask why we did it!",
+      "on_screen_summary": "Enumerated all 6 permutations, isolated 2 valid derangements, and proved 'Apples & Oranges' uniquely resolves every case.",
+      "key_formula_latex": "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples.",
+      "previous_formula_latex": null,
+      "visual_directives": [
+        {
+          "visual_kind": "summary_card",
+          "preferred_renderer": "hybrid",
+          "emphasis_targets": [
+            "Pick from the box labeled \"Apples & Oranges\". If you pull Apples, that box must contain Apples (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Oranges, 'Oranges' = Apples & Oranges. If you pull Oranges, that box must contain Oranges (since it cannot be 'Apples & Oranges'), forcing the remaining labels: 'Apples' = Apples & Oranges, 'Oranges' = Apples."
+          ],
+          "show_graph": false,
+          "show_rule_callout": false,
+          "rule_name": null,
+          "rule_formula_latex": null,
+          "extra_params": {}
+        }
+      ],
+      "pause_after_sec": 1.2,
+      "min_duration_sec": 3.5,
+      "requires_animation": true,
+      "check_understanding_question": null
+    }
+  ],
+  "planner_source": "template_fallback",
+  "metadata": {
+    "concept_id": "logic.puzzles.deductive"
+  }
+}

@@ -1,0 +1,93 @@
+WEBVTT
+
+1
+00:00:00.350 --> 00:00:03.835
+Three crates sit on the table, and every single label
+
+2
+00:00:03.835 --> 00:00:04.652
+is wrong.
+
+3
+00:00:04.652 --> 00:00:07.452
+You can pull just one fruit from one crate —
+
+4
+00:00:07.452 --> 00:00:09.902
+which one solves the whole puzzle?
+
+5
+00:00:10.852 --> 00:00:13.830
+Always reach into the crate labeled Both.
+
+6
+00:00:13.830 --> 00:00:16.911
+Since its label is wrong, it cannot be mixed —
+
+7
+00:00:16.911 --> 00:00:20.484
+so pulling out this apple proves the whole crate holds
+
+8
+00:00:20.484 --> 00:00:21.556
+only apples!
+
+9
+00:00:22.606 --> 00:00:25.114
+Now look at the crate labeled Oranges:
+
+10
+00:00:25.114 --> 00:00:28.693
+it can't hold oranges, and pure apples are already taken
+
+11
+00:00:28.693 --> 00:00:31.583
+— so it must be the mix, leaving pure oranges
+
+12
+00:00:31.583 --> 00:00:32.998
+for the last crate.
+
+13
+00:00:34.048 --> 00:00:37.956
+By exact symmetry, pulling an orange works the exact same
+
+14
+00:00:37.956 --> 00:00:41.440
+way — guaranteeing a solution in just one pick.
+
+15
+00:00:42.490 --> 00:00:46.398
+By exact symmetry, pulling an orange works the exact same
+
+16
+00:00:46.398 --> 00:00:49.882
+way — guaranteeing a solution in just one pick.
+
+17
+00:00:50.932 --> 00:00:53.910
+Always reach into the crate labeled Both.
+
+18
+00:00:53.910 --> 00:00:56.991
+Since its label is wrong, it cannot be mixed —
+
+19
+00:00:56.991 --> 00:01:00.564
+so pulling out this apple proves the whole crate holds
+
+20
+00:01:00.564 --> 00:01:01.636
+only apples!
+
+21
+00:01:02.986 --> 00:01:07.117
+One single draw from the mixed crate unlocks all three!
+
+22
+00:01:07.117 --> 00:01:10.524
+Look at the screen — every crate is now uniquely
+
+23
+00:01:10.524 --> 00:01:11.674
+identified.

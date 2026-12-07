@@ -101,6 +101,7 @@ from engine.complex_engine import solve_complex_operation, get_complex_presets
 from engine.geometry_pipeline import run_geometry_pipeline
 from engine.core import orchestrator, tutor_manager, domain_result_to_manim_scenes
 from engine.logic import validate_user_proof_step
+from engine.video.api import video_router
 
 try:
     import algebra
@@ -159,6 +160,9 @@ app.add_middleware(
 
 # Database Initialization
 db.init_db()
+
+# Mount ThetaWise Video Engine router (/api/video/*)
+app.include_router(video_router)
 
 # Password Hashing Helpers
 def hash_password(password: str, salt: bytes = None) -> str:
@@ -2105,10 +2109,15 @@ class ChatRequest(BaseModel):
     context: Optional[str] = None
     api_key: Optional[str] = None
     apiKey: Optional[str] = None
+    use_engine: bool = True
 
 class ChatResponse(BaseModel):
     reply: str
     reasoning: Optional[str] = None
+    source: str = "ai"  # "engine" | "ai"
+    engine_domain: Optional[str] = None
+    engine_method: Optional[str] = None
+    verified: Optional[bool] = None
 
 NVIDIA_MATH_TOOLS = [
     {
@@ -2635,6 +2644,26 @@ async def chat_api(request: ChatRequest, raw_req: Request):
         if m["role"] == "user":
             last_user_message = m["content"]
             break
+
+    # 3.5. Engine-First Routing: If the verified QED Core Engine can solve this
+    # deterministically (Math, Calculus, Linear Algebra, Stats, Physics, Coding, Logic),
+    # return the engine's verified answer immediately; otherwise fall back to AI.
+    if request.use_engine and last_user_message:
+        try:
+            from engine.core.chat_router import try_solve_for_chat
+
+            engine_ans = try_solve_for_chat(last_user_message)
+            if engine_ans is not None:
+                return ChatResponse(
+                    reply=sanitize_ai_response(engine_ans["reply"]),
+                    reasoning=sanitize_ai_response(engine_ans["reasoning"]) if engine_ans.get("reasoning") else None,
+                    source="engine",
+                    engine_domain=engine_ans.get("engine_domain"),
+                    engine_method=engine_ans.get("engine_method"),
+                    verified=engine_ans.get("verified"),
+                )
+        except Exception as e:
+            print(f"Core engine chat pre-check notice: {e}")
 
     messages_payload = []
     system_content = (

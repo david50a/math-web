@@ -1,0 +1,65 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,27,&H00F8FAFC,&H0038BDF8,&H000B0F17,&HA00B0F17,0,0,0,0,100,100,0,0,3,2,0,2,76,76,39,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:03.62,Default,,0,0,0,,Let's analyze this logical problem rigorously:
+Dialogue: 0,0:00:03.62,0:00:05.66,Default,,0,0,0,,Three boxes sit on a table.
+Dialogue: 0,0:00:05.66,0:00:09.88,Default,,0,0,0,,One contains only apples, one contains only oranges, and one
+Dialogue: 0,0:00:09.88,0:00:12.97,Default,,0,0,0,,contains a mix of both apples and oranges.
+Dialogue: 0,0:00:12.97,0:00:14.47,Default,,0,0,0,,Each box has a label:
+Dialogue: 0,0:00:14.47,0:00:17.53,Default,,0,0,0,,"Apples", "Oranges", and "Apples & Oranges".
+Dialogue: 0,0:00:17.53,0:00:21.30,Default,,0,0,0,,Every single label is wrong—none of the boxes are labeled
+Dialogue: 0,0:00:21.30,0:00:22.38,Default,,0,0,0,,accurately.
+Dialogue: 0,0:00:22.38,0:00:25.81,Default,,0,0,0,,You are allowed to reach into only one box, without
+Dialogue: 0,0:00:25.81,0:00:29.76,Default,,0,0,0,,looking inside, and pull out one single piece of fruit.
+Dialogue: 0,0:00:29.76,0:00:32.55,Default,,0,0,0,,Which box do you pick from, and how can you
+Dialogue: 0,0:00:32.55,0:00:36.60,Default,,0,0,0,,use that single fruit to correctly label all three boxes?
+Dialogue: 0,0:00:36.60,0:00:41.01,Default,,0,0,0,,Moving from formal premises through verified inference rules to
+Dialogue: 0,0:00:41.01,0:00:42.73,Default,,0,0,0,,a proven conclusion.
+Dialogue: 0,0:00:48.08,0:00:51.65,Default,,0,0,0,,First, let's look closely at what we are given.
+Dialogue: 0,0:00:51.65,0:00:56.10,Default,,0,0,0,,There are 3 containers labeled 'Apples', 'Oranges', 'Apples &
+Dialogue: 0,0:00:56.10,0:00:57.01,Default,,0,0,0,,Oranges'.
+Dialogue: 0,0:00:57.01,0:01:00.96,Default,,0,0,0,,Since every label is wrong, no container holds its own
+Dialogue: 0,0:01:00.96,0:01:01.54,Default,,0,0,0,,label:
+Dialogue: 0,0:01:01.54,0:01:04.46,Default,,0,0,0,,for all i from 1 to 3, Actual(i) does not
+Dialogue: 0,0:01:04.46,0:01:05.71,Default,,0,0,0,,equal Label(i).
+Dialogue: 0,0:01:05.71,0:01:10.07,Default,,0,0,0,,This constraint of a derangement is our starting point.
+Dialogue: 0,0:01:13.42,0:01:16.79,Default,,0,0,0,,Next, using exhaustive derangement enumeration:
+Dialogue: 0,0:01:16.79,0:01:20.64,Default,,0,0,0,,Out of 6 total permutations (3 factorial), exactly 2 valid
+Dialogue: 0,0:01:20.64,0:01:23.93,Default,,0,0,0,,derangements satisfy that every label is wrong.
+Dialogue: 0,0:01:23.93,0:01:27.26,Default,,0,0,0,,These are the only two possible ways the fruits could
+Dialogue: 0,0:01:27.26,0:01:30.55,Default,,0,0,0,,be actually distributed given the false labels.
+Dialogue: 0,0:01:33.90,0:01:37.82,Default,,0,0,0,,Next, using single-probe distinguishability analysis:
+Dialogue: 0,0:01:37.82,0:01:42.00,Default,,0,0,0,,Only probing the box labeled 'Apples & Oranges' partitions both
+Dialogue: 0,0:01:42.00,0:01:46.26,Default,,0,0,0,,derangements into singletons—meaning one unique layout exists
+Dialogue: 0,0:01:46.26,0:01:48.35,Default,,0,0,0,,for whatever fruit is drawn.
+Dialogue: 0,0:01:48.35,0:01:52.14,Default,,0,0,0,,Probing 'Apples' is ambiguous if you draw Oranges (two valid
+Dialogue: 0,0:01:52.14,0:01:53.44,Default,,0,0,0,,layouts remain).
+Dialogue: 0,0:01:53.44,0:01:57.23,Default,,0,0,0,,Probing 'Oranges' is ambiguous if you draw Apples (two valid
+Dialogue: 0,0:01:57.23,0:01:58.53,Default,,0,0,0,,layouts remain).
+Dialogue: 0,0:02:01.88,0:02:04.39,Default,,0,0,0,,Finally, we arrive at our result:
+Dialogue: 0,0:02:04.39,0:02:07.44,Default,,0,0,0,,If you draw Apples from 'Apples & Oranges':
+Dialogue: 0,0:02:07.44,0:02:11.73,Default,,0,0,0,,'Apples' goes to Oranges, 'Oranges' goes to Apples & Oranges,
+Dialogue: 0,0:02:11.73,0:02:14.32,Default,,0,0,0,,'Apples & Oranges' goes to Apples.
+Dialogue: 0,0:02:14.32,0:02:17.45,Default,,0,0,0,,If you draw Oranges from 'Apples & Oranges':
+Dialogue: 0,0:02:17.45,0:02:21.67,Default,,0,0,0,,'Apples' goes to Apples & Oranges, 'Oranges' goes to Apples,
+Dialogue: 0,0:02:21.67,0:02:24.34,Default,,0,0,0,,'Apples & Oranges' goes to Oranges.
+Dialogue: 0,0:02:28.69,0:02:32.31,Default,,0,0,0,,To wrap up, we verified every step and confirmed our
+Dialogue: 0,0:02:32.31,0:02:33.36,Default,,0,0,0,,final answer:
+Dialogue: 0,0:02:33.36,0:02:36.62,Default,,0,0,0,,Pick from the box labeled "Apples & Oranges".
+Dialogue: 0,0:02:36.62,0:02:40.40,Default,,0,0,0,,If you pull Apples, that box must contain Apples (since
+Dialogue: 0,0:02:40.40,0:02:44.82,Default,,0,0,0,,it cannot be 'Apples & Oranges'), forcing the remaining labels:
+Dialogue: 0,0:02:44.82,0:02:49.13,Default,,0,0,0,,'Apples' equals Oranges, 'Oranges' equals Apples & Oranges.
+Dialogue: 0,0:02:49.13,0:02:53.07,Default,,0,0,0,,If you pull Oranges, that box must contain Oranges (since
+Dialogue: 0,0:02:53.07,0:02:57.49,Default,,0,0,0,,it cannot be 'Apples & Oranges'), forcing the remaining labels:
+Dialogue: 0,0:02:57.49,0:03:01.72,Default,,0,0,0,,'Apples' equals Apples & Oranges, 'Oranges' equals Apples.
+Dialogue: 0,0:03:01.72,0:03:04.84,Default,,0,0,0,,If any step felt fast, click on it anytime and
+Dialogue: 0,0:03:04.84,0:03:06.20,Default,,0,0,0,,ask why we did it!

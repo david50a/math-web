@@ -4,7 +4,20 @@ from typing import Optional, List, Any
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from datetime import datetime
-from .models import User, ProblemHistory, VideoGeneration, Notebook, CustomFormula, ChatSession, ChatMessage, PaymentInvoice, KnownDevice
+from .models import (
+    User,
+    ProblemHistory,
+    VideoGeneration,
+    VideoJob,
+    VideoLesson,
+    VideoAsset,
+    Notebook,
+    CustomFormula,
+    ChatSession,
+    ChatMessage,
+    PaymentInvoice,
+    KnownDevice,
+)
 
 logger = logging.getLogger("math_web.repository")
 
@@ -646,5 +659,188 @@ def get_known_devices_summary(db: Session, limit: int = 8) -> dict:
             for d in recent
         ],
     }
+
+
+# --- ThetaWise Video Engine Repository (VideoJobs / VideoLessons / VideoAssets) ---
+
+def create_video_job(
+    db: Session,
+    user_id: str,
+    request_json: str,
+    job_id: Optional[str] = None,
+) -> VideoJob:
+    kwargs = {
+        "user_id": user_id,
+        "status": "queued",
+        "progress": 0.0,
+        "stage_message": "Queued for video generation",
+        "request_json": request_json,
+    }
+    if job_id:
+        kwargs["id"] = job_id
+    job = VideoJob(**kwargs)
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+def get_video_job(db: Session, job_id: str, user_id: Optional[str] = None) -> Optional[VideoJob]:
+    q = db.query(VideoJob).filter(VideoJob.id == job_id)
+    if user_id is not None:
+        q = q.filter(VideoJob.user_id == user_id)
+    return q.first()
+
+
+def list_user_video_jobs(db: Session, user_id: str, limit: int = 30) -> List[VideoJob]:
+    return (
+        db.query(VideoJob)
+        .filter(VideoJob.user_id == user_id)
+        .order_by(desc(VideoJob.created_at))
+        .limit(limit)
+        .all()
+    )
+
+
+def count_user_video_jobs_since(db: Session, user_id: str, since: datetime) -> int:
+    return (
+        db.query(VideoJob)
+        .filter(VideoJob.user_id == user_id, VideoJob.created_at >= since)
+        .count()
+    )
+
+
+def update_video_job(
+    db: Session,
+    job_id: str,
+    status: Optional[str] = None,
+    progress: Optional[float] = None,
+    stage_message: Optional[str] = None,
+    checkpoint_json: Optional[str] = None,
+    error: Optional[str] = None,
+    retry_count: Optional[int] = None,
+    clear_error: bool = False,
+) -> Optional[VideoJob]:
+    job = db.query(VideoJob).filter(VideoJob.id == job_id).first()
+    if not job:
+        return None
+    if status is not None:
+        job.status = status
+    if progress is not None:
+        job.progress = max(0.0, min(100.0, float(progress)))
+    if stage_message is not None:
+        job.stage_message = stage_message[:250]
+    if checkpoint_json is not None:
+        job.checkpoint_json = checkpoint_json
+    if error is not None:
+        job.error = error
+    if clear_error:
+        job.error = None
+    if retry_count is not None:
+        job.retry_count = int(retry_count)
+    job.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(job)
+    return job
+
+
+def list_recoverable_video_jobs(db: Session) -> List[VideoJob]:
+    active_states = ("queued", "solving", "planning", "rendering_math", "rendering_motion", "generating_audio", "synchronizing", "composing")
+    return db.query(VideoJob).filter(VideoJob.status.in_(active_states)).order_by(VideoJob.created_at).all()
+
+
+def delete_video_job(db: Session, job_id: str, user_id: str) -> bool:
+    job = get_video_job(db, job_id, user_id=user_id)
+    if not job:
+        return False
+    db.delete(job)
+    db.commit()
+    return True
+
+
+def upsert_video_lesson(
+    db: Session,
+    job_id: str,
+    language: str = "en",
+    video_format: str = "landscape",
+    explanation_level: str = "intermediate",
+    solution_json: Optional[str] = None,
+    lesson_json: Optional[str] = None,
+    scene_script_json: Optional[str] = None,
+    duration: float = 0.0,
+) -> VideoLesson:
+    lesson = db.query(VideoLesson).filter(VideoLesson.job_id == job_id).first()
+    if lesson is None:
+        lesson = VideoLesson(
+            job_id=job_id,
+            language=language,
+            format=video_format,
+            explanation_level=explanation_level,
+            solution_json=solution_json,
+            lesson_json=lesson_json,
+            scene_script_json=scene_script_json,
+            duration=duration,
+        )
+        db.add(lesson)
+    else:
+        lesson.language = language
+        lesson.format = video_format
+        lesson.explanation_level = explanation_level
+        if solution_json is not None:
+            lesson.solution_json = solution_json
+        if lesson_json is not None:
+            lesson.lesson_json = lesson_json
+        if scene_script_json is not None:
+            lesson.scene_script_json = scene_script_json
+        if duration > 0:
+            lesson.duration = duration
+    db.commit()
+    db.refresh(lesson)
+    return lesson
+
+
+def get_video_lesson_by_job_id(db: Session, job_id: str) -> Optional[VideoLesson]:
+    return db.query(VideoLesson).filter(VideoLesson.job_id == job_id).first()
+
+
+def add_video_asset(
+    db: Session,
+    lesson_id: str,
+    asset_type: str,
+    storage_path: str,
+    duration: float = 0.0,
+    file_size_bytes: int = 0,
+) -> VideoAsset:
+    # Replace existing asset of same type+path if re-running a stage
+    existing = (
+        db.query(VideoAsset)
+        .filter(VideoAsset.lesson_id == lesson_id, VideoAsset.asset_type == asset_type, VideoAsset.storage_path == storage_path)
+        .first()
+    )
+    if existing:
+        existing.duration = duration
+        existing.file_size_bytes = file_size_bytes
+        db.commit()
+        db.refresh(existing)
+        return existing
+    asset = VideoAsset(
+        lesson_id=lesson_id,
+        asset_type=asset_type,
+        storage_path=storage_path,
+        duration=duration,
+        file_size_bytes=file_size_bytes,
+    )
+    db.add(asset)
+    db.commit()
+    db.refresh(asset)
+    return asset
+
+
+def list_lesson_assets(db: Session, lesson_id: str, asset_type: Optional[str] = None) -> List[VideoAsset]:
+    q = db.query(VideoAsset).filter(VideoAsset.lesson_id == lesson_id)
+    if asset_type:
+        q = q.filter(VideoAsset.asset_type == asset_type)
+    return q.order_by(VideoAsset.created_at).all()
+
 
 

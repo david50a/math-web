@@ -1,0 +1,3166 @@
+{
+  "dsl_version": "1.0",
+  "script_id": "scr_e0c31335b7f2",
+  "lesson_id": "les_08e11e1e7492",
+  "solution_id": "sol_6b068a702fc32490",
+  "title": "Solving cos(x) = 0: Unit Circle and General Solutions",
+  "domain": "trigonometry",
+  "language": "en",
+  "video_format": "landscape",
+  "width": 1280,
+  "height": 720,
+  "fps": 30,
+  "style": {
+    "theme_name": "thetawise_dark",
+    "background": "#0B0F17",
+    "surface": "#131A26",
+    "surface_border": "#243044",
+    "primary": "#38BDF8",
+    "secondary": "#A78BFA",
+    "accent": "#FDE047",
+    "success": "#4ADE80",
+    "warning": "#FB923C",
+    "danger": "#FB7185",
+    "text_primary": "#F8FAFC",
+    "text_muted": "#94A3B8",
+    "font_family": "Inter",
+    "mono_font_family": "JetBrains Mono"
+  },
+  "scenes": [
+    {
+      "scene_id": "scene_01_beat_intro",
+      "order": 1,
+      "title": "Trigonometry & Unit Circle",
+      "phase_label": "1 / 10",
+      "duration_sec": 15.23,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 0.0,
+      "elements": [
+        {
+          "id": "beat_intro_kicker",
+          "position": {
+            "x": 0.0,
+            "y": 0.38
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#38BDF8",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "ThetaWise Video Lesson",
+          "font_size": 22,
+          "weight": "semibold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": false
+        },
+        {
+          "id": "beat_intro_eq",
+          "position": {
+            "x": 0.0,
+            "y": 0.02
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "write",
+              "start_time": 0.0,
+              "duration": 0.9,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "Equation",
+          "latex": "\\cos(x) = 0",
+          "font_size": 48,
+          "framed": true,
+          "frame_color": "#38BDF8",
+          "label": null
+        },
+        {
+          "id": "beat_intro_method",
+          "position": {
+            "x": 0.0,
+            "y": -0.45
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#FDE047",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Axiom Trigonometry Solver",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Welcome to this in-depth walkthrough. Today we are solving cosine of x equals zero. We will justify each verified transformation and double-check our final answer.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 11.88,
+        "word_timestamps": [
+          {
+            "word": "Welcome",
+            "start_sec": 0.0,
+            "end_sec": 0.572
+          },
+          {
+            "word": "to",
+            "start_sec": 0.572,
+            "end_sec": 0.735
+          },
+          {
+            "word": "this",
+            "start_sec": 0.735,
+            "end_sec": 1.061
+          },
+          {
+            "word": "in-depth",
+            "start_sec": 1.061,
+            "end_sec": 1.633
+          },
+          {
+            "word": "walkthrough.",
+            "start_sec": 1.633,
+            "end_sec": 2.817
+          },
+          {
+            "word": "Today",
+            "start_sec": 2.817,
+            "end_sec": 3.225
+          },
+          {
+            "word": "we",
+            "start_sec": 3.225,
+            "end_sec": 3.388
+          },
+          {
+            "word": "are",
+            "start_sec": 3.388,
+            "end_sec": 3.633
+          },
+          {
+            "word": "solving",
+            "start_sec": 3.633,
+            "end_sec": 4.205
+          },
+          {
+            "word": "cosine",
+            "start_sec": 4.205,
+            "end_sec": 4.695
+          },
+          {
+            "word": "of",
+            "start_sec": 4.695,
+            "end_sec": 4.858
+          },
+          {
+            "word": "x",
+            "start_sec": 4.858,
+            "end_sec": 5.021
+          },
+          {
+            "word": "equals",
+            "start_sec": 5.021,
+            "end_sec": 5.511
+          },
+          {
+            "word": "zero.",
+            "start_sec": 5.511,
+            "end_sec": 6.124
+          },
+          {
+            "word": "We",
+            "start_sec": 6.124,
+            "end_sec": 6.287
+          },
+          {
+            "word": "will",
+            "start_sec": 6.287,
+            "end_sec": 6.614
+          },
+          {
+            "word": "justify",
+            "start_sec": 6.614,
+            "end_sec": 7.185
+          },
+          {
+            "word": "each",
+            "start_sec": 7.185,
+            "end_sec": 7.512
+          },
+          {
+            "word": "verified",
+            "start_sec": 7.512,
+            "end_sec": 8.165
+          },
+          {
+            "word": "transformation",
+            "start_sec": 8.165,
+            "end_sec": 9.308
+          },
+          {
+            "word": "and",
+            "start_sec": 9.308,
+            "end_sec": 9.553
+          },
+          {
+            "word": "double-check",
+            "start_sec": 9.553,
+            "end_sec": 10.451
+          },
+          {
+            "word": "our",
+            "start_sec": 10.451,
+            "end_sec": 10.696
+          },
+          {
+            "word": "final",
+            "start_sec": 10.696,
+            "end_sec": 11.104
+          },
+          {
+            "word": "answer.",
+            "start_sec": 11.104,
+            "end_sec": 11.88
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 0.35,
+          "end_sec": 3.167,
+          "text": "Welcome to this in-depth walkthrough.",
+          "rtl": false
+        },
+        {
+          "start_sec": 3.167,
+          "end_sec": 6.474,
+          "text": "Today we are solving cosine of x equals zero.",
+          "rtl": false
+        },
+        {
+          "start_sec": 6.474,
+          "end_sec": 10.801,
+          "text": "We will justify each verified transformation and double-check",
+          "rtl": false
+        },
+        {
+          "start_sec": 10.801,
+          "end_sec": 12.23,
+          "text": "our final answer.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "title_card",
+        "padding": 0.06,
+        "show_header": false,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "intro",
+        "beat_id": "beat_intro"
+      }
+    },
+    {
+      "scene_id": "scene_02_beat_prior",
+      "order": 2,
+      "title": "Key Concept Recall",
+      "phase_label": "2 / 10",
+      "duration_sec": 8.638,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 15.23,
+      "elements": [
+        {
+          "id": "beat_prior_body",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#A78BFA",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.7,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Radians and Degrees Recall",
+          "font_size": 26,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Before we dive in, let's quickly recall the key tool we'll use: Radians and degrees.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 6.288,
+        "word_timestamps": [
+          {
+            "word": "Before",
+            "start_sec": 0.0,
+            "end_sec": 0.523
+          },
+          {
+            "word": "we",
+            "start_sec": 0.523,
+            "end_sec": 0.698
+          },
+          {
+            "word": "dive",
+            "start_sec": 0.698,
+            "end_sec": 1.047
+          },
+          {
+            "word": "in,",
+            "start_sec": 1.047,
+            "end_sec": 1.378
+          },
+          {
+            "word": "let's",
+            "start_sec": 1.378,
+            "end_sec": 1.727
+          },
+          {
+            "word": "quickly",
+            "start_sec": 1.727,
+            "end_sec": 2.337
+          },
+          {
+            "word": "recall",
+            "start_sec": 2.337,
+            "end_sec": 2.861
+          },
+          {
+            "word": "the",
+            "start_sec": 2.861,
+            "end_sec": 3.122
+          },
+          {
+            "word": "key",
+            "start_sec": 3.122,
+            "end_sec": 3.384
+          },
+          {
+            "word": "tool",
+            "start_sec": 3.384,
+            "end_sec": 3.733
+          },
+          {
+            "word": "we'll",
+            "start_sec": 3.733,
+            "end_sec": 4.082
+          },
+          {
+            "word": "use:",
+            "start_sec": 4.082,
+            "end_sec": 4.5
+          },
+          {
+            "word": "Radians",
+            "start_sec": 4.5,
+            "end_sec": 5.111
+          },
+          {
+            "word": "and",
+            "start_sec": 5.111,
+            "end_sec": 5.372
+          },
+          {
+            "word": "degrees.",
+            "start_sec": 5.372,
+            "end_sec": 6.288
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 15.58,
+          "end_sec": 19.313,
+          "text": "Before we dive in, let's quickly recall the key tool",
+          "rtl": false
+        },
+        {
+          "start_sec": 19.313,
+          "end_sec": 20.08,
+          "text": "we'll use:",
+          "rtl": false
+        },
+        {
+          "start_sec": 20.08,
+          "end_sec": 21.868,
+          "text": "Radians and degrees.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "title_card",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [],
+      "metadata": {
+        "beat_type": "concept_recall",
+        "beat_id": "beat_prior"
+      }
+    },
+    {
+      "scene_id": "scene_03_beat_step_1",
+      "order": 3,
+      "title": "Linear Isolation",
+      "phase_label": "3 / 10",
+      "duration_sec": 11.878,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 23.868,
+      "elements": [
+        {
+          "id": "beat_step_1_eq",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "write",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "Equation",
+          "latex": "\\cos(x) = 0",
+          "font_size": 44,
+          "framed": true,
+          "frame_color": "#38BDF8",
+          "label": "Linear Isolation"
+        },
+        {
+          "id": "beat_step_1_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "cos(x) = 0",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "First, let's look closely at what we are given. We have an isolated elementary trigonometric equation: cosine of x equals zero.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 9.528,
+        "word_timestamps": [
+          {
+            "word": "First,",
+            "start_sec": 0.0,
+            "end_sec": 0.57
+          },
+          {
+            "word": "let's",
+            "start_sec": 0.57,
+            "end_sec": 0.906
+          },
+          {
+            "word": "look",
+            "start_sec": 0.906,
+            "end_sec": 1.241
+          },
+          {
+            "word": "closely",
+            "start_sec": 1.241,
+            "end_sec": 1.828
+          },
+          {
+            "word": "at",
+            "start_sec": 1.828,
+            "end_sec": 1.996
+          },
+          {
+            "word": "what",
+            "start_sec": 1.996,
+            "end_sec": 2.332
+          },
+          {
+            "word": "we",
+            "start_sec": 2.332,
+            "end_sec": 2.499
+          },
+          {
+            "word": "are",
+            "start_sec": 2.499,
+            "end_sec": 2.751
+          },
+          {
+            "word": "given.",
+            "start_sec": 2.751,
+            "end_sec": 3.464
+          },
+          {
+            "word": "We",
+            "start_sec": 3.464,
+            "end_sec": 3.632
+          },
+          {
+            "word": "have",
+            "start_sec": 3.632,
+            "end_sec": 3.967
+          },
+          {
+            "word": "an",
+            "start_sec": 3.967,
+            "end_sec": 4.135
+          },
+          {
+            "word": "isolated",
+            "start_sec": 4.135,
+            "end_sec": 4.806
+          },
+          {
+            "word": "elementary",
+            "start_sec": 4.806,
+            "end_sec": 5.645
+          },
+          {
+            "word": "trigonometric",
+            "start_sec": 5.645,
+            "end_sec": 6.735
+          },
+          {
+            "word": "equation:",
+            "start_sec": 6.735,
+            "end_sec": 7.557
+          },
+          {
+            "word": "cosine",
+            "start_sec": 7.557,
+            "end_sec": 8.06
+          },
+          {
+            "word": "of",
+            "start_sec": 8.06,
+            "end_sec": 8.228
+          },
+          {
+            "word": "x",
+            "start_sec": 8.228,
+            "end_sec": 8.396
+          },
+          {
+            "word": "equals",
+            "start_sec": 8.396,
+            "end_sec": 8.899
+          },
+          {
+            "word": "zero.",
+            "start_sec": 8.899,
+            "end_sec": 9.528
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 24.218,
+          "end_sec": 27.682,
+          "text": "First, let's look closely at what we are given.",
+          "rtl": false
+        },
+        {
+          "start_sec": 27.682,
+          "end_sec": 31.775,
+          "text": "We have an isolated elementary trigonometric equation:",
+          "rtl": false
+        },
+        {
+          "start_sec": 31.775,
+          "end_sec": 33.746,
+          "text": "cosine of x equals zero.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_1"
+      }
+    },
+    {
+      "scene_id": "scene_04_beat_step_2",
+      "order": 4,
+      "title": "Reference Angle",
+      "phase_label": "4 / 10",
+      "duration_sec": 15.838,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 35.746,
+      "elements": [
+        {
+          "id": "beat_step_2_transform",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": "step_2",
+          "kind": "EquationTransform",
+          "from_latex": "\\cos(x) = 0",
+          "to_latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+          "rule_label": null,
+          "font_size": 44,
+          "transform_style": "morph",
+          "keep_source_visible": false
+        },
+        {
+          "id": "beat_step_2_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_step_2_transform",
+          "style": "box",
+          "highlight_color": "#FDE047",
+          "label": null
+        },
+        {
+          "id": "beat_step_2_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Reference Angle: alpha = pi/2",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Moving to the next step, we find the acute reference angle. Since the absolute value of cosine of alpha equals zero gives us alpha equals pi over 2, or 90 degrees, in Quadrant I.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 13.488,
+        "word_timestamps": [
+          {
+            "word": "Moving",
+            "start_sec": 0.0,
+            "end_sec": 0.524
+          },
+          {
+            "word": "to",
+            "start_sec": 0.524,
+            "end_sec": 0.699
+          },
+          {
+            "word": "the",
+            "start_sec": 0.699,
+            "end_sec": 0.961
+          },
+          {
+            "word": "next",
+            "start_sec": 0.961,
+            "end_sec": 1.31
+          },
+          {
+            "word": "step,",
+            "start_sec": 1.31,
+            "end_sec": 1.817
+          },
+          {
+            "word": "we",
+            "start_sec": 1.817,
+            "end_sec": 1.992
+          },
+          {
+            "word": "find",
+            "start_sec": 1.992,
+            "end_sec": 2.341
+          },
+          {
+            "word": "the",
+            "start_sec": 2.341,
+            "end_sec": 2.603
+          },
+          {
+            "word": "acute",
+            "start_sec": 2.603,
+            "end_sec": 3.04
+          },
+          {
+            "word": "reference",
+            "start_sec": 3.04,
+            "end_sec": 3.826
+          },
+          {
+            "word": "angle.",
+            "start_sec": 3.826,
+            "end_sec": 4.569
+          },
+          {
+            "word": "Since",
+            "start_sec": 4.569,
+            "end_sec": 5.006
+          },
+          {
+            "word": "the",
+            "start_sec": 5.006,
+            "end_sec": 5.268
+          },
+          {
+            "word": "absolute",
+            "start_sec": 5.268,
+            "end_sec": 5.967
+          },
+          {
+            "word": "value",
+            "start_sec": 5.967,
+            "end_sec": 6.403
+          },
+          {
+            "word": "of",
+            "start_sec": 6.403,
+            "end_sec": 6.578
+          },
+          {
+            "word": "cosine",
+            "start_sec": 6.578,
+            "end_sec": 7.102
+          },
+          {
+            "word": "of",
+            "start_sec": 7.102,
+            "end_sec": 7.277
+          },
+          {
+            "word": "alpha",
+            "start_sec": 7.277,
+            "end_sec": 7.714
+          },
+          {
+            "word": "equals",
+            "start_sec": 7.714,
+            "end_sec": 8.238
+          },
+          {
+            "word": "zero",
+            "start_sec": 8.238,
+            "end_sec": 8.587
+          },
+          {
+            "word": "gives",
+            "start_sec": 8.587,
+            "end_sec": 9.024
+          },
+          {
+            "word": "us",
+            "start_sec": 9.024,
+            "end_sec": 9.199
+          },
+          {
+            "word": "alpha",
+            "start_sec": 9.199,
+            "end_sec": 9.636
+          },
+          {
+            "word": "equals",
+            "start_sec": 9.636,
+            "end_sec": 10.16
+          },
+          {
+            "word": "pi",
+            "start_sec": 10.16,
+            "end_sec": 10.334
+          },
+          {
+            "word": "over",
+            "start_sec": 10.334,
+            "end_sec": 10.684
+          },
+          {
+            "word": "2,",
+            "start_sec": 10.684,
+            "end_sec": 11.016
+          },
+          {
+            "word": "or",
+            "start_sec": 11.016,
+            "end_sec": 11.19
+          },
+          {
+            "word": "90",
+            "start_sec": 11.19,
+            "end_sec": 11.365
+          },
+          {
+            "word": "degrees,",
+            "start_sec": 11.365,
+            "end_sec": 12.134
+          },
+          {
+            "word": "in",
+            "start_sec": 12.134,
+            "end_sec": 12.309
+          },
+          {
+            "word": "Quadrant",
+            "start_sec": 12.309,
+            "end_sec": 13.008
+          },
+          {
+            "word": "I.",
+            "start_sec": 13.008,
+            "end_sec": 13.488
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 36.096,
+          "end_sec": 39.922,
+          "text": "Moving to the next step, we find the acute reference",
+          "rtl": false
+        },
+        {
+          "start_sec": 39.922,
+          "end_sec": 40.665,
+          "text": "angle.",
+          "rtl": false
+        },
+        {
+          "start_sec": 40.665,
+          "end_sec": 44.683,
+          "text": "Since the absolute value of cosine of alpha equals zero",
+          "rtl": false
+        },
+        {
+          "start_sec": 44.683,
+          "end_sec": 48.23,
+          "text": "gives us alpha equals pi over 2, or 90 degrees,",
+          "rtl": false
+        },
+        {
+          "start_sec": 48.23,
+          "end_sec": 49.584,
+          "text": "in Quadrant I.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_2"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_2"
+      }
+    },
+    {
+      "scene_id": "scene_05_beat_step_3",
+      "order": 5,
+      "title": "Quadrant Analysis",
+      "phase_label": "5 / 10",
+      "duration_sec": 16.102,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 51.584,
+      "elements": [
+        {
+          "id": "beat_step_3_transform",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": "step_3",
+          "kind": "EquationTransform",
+          "from_latex": "\\alpha = \\cos^{-1}\\left(|0|\\right) = \\frac{\\pi}{2} \\; (90^\\circ)",
+          "to_latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+          "rule_label": null,
+          "font_size": 44,
+          "transform_style": "morph",
+          "keep_source_visible": false
+        },
+        {
+          "id": "beat_step_3_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_step_3_transform",
+          "style": "box",
+          "highlight_color": "#FDE047",
+          "label": null
+        },
+        {
+          "id": "beat_step_3_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Roots on Vertical Axis",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Moving to the next step, Quadrant Analysis: Since cosine of x equals zero, angle x lies on the vertical axis at pi over 2 and 3 pi over 2. This gives us the roots on the vertical axis.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 13.752,
+        "word_timestamps": [
+          {
+            "word": "Moving",
+            "start_sec": 0.0,
+            "end_sec": 0.518
+          },
+          {
+            "word": "to",
+            "start_sec": 0.518,
+            "end_sec": 0.69
+          },
+          {
+            "word": "the",
+            "start_sec": 0.69,
+            "end_sec": 0.949
+          },
+          {
+            "word": "next",
+            "start_sec": 0.949,
+            "end_sec": 1.294
+          },
+          {
+            "word": "step,",
+            "start_sec": 1.294,
+            "end_sec": 1.794
+          },
+          {
+            "word": "Quadrant",
+            "start_sec": 1.794,
+            "end_sec": 2.485
+          },
+          {
+            "word": "Analysis:",
+            "start_sec": 2.485,
+            "end_sec": 3.33
+          },
+          {
+            "word": "Since",
+            "start_sec": 3.33,
+            "end_sec": 3.762
+          },
+          {
+            "word": "cosine",
+            "start_sec": 3.762,
+            "end_sec": 4.279
+          },
+          {
+            "word": "of",
+            "start_sec": 4.279,
+            "end_sec": 4.452
+          },
+          {
+            "word": "x",
+            "start_sec": 4.452,
+            "end_sec": 4.624
+          },
+          {
+            "word": "equals",
+            "start_sec": 4.624,
+            "end_sec": 5.142
+          },
+          {
+            "word": "zero,",
+            "start_sec": 5.142,
+            "end_sec": 5.642
+          },
+          {
+            "word": "angle",
+            "start_sec": 5.642,
+            "end_sec": 6.074
+          },
+          {
+            "word": "x",
+            "start_sec": 6.074,
+            "end_sec": 6.246
+          },
+          {
+            "word": "lies",
+            "start_sec": 6.246,
+            "end_sec": 6.591
+          },
+          {
+            "word": "on",
+            "start_sec": 6.591,
+            "end_sec": 6.764
+          },
+          {
+            "word": "the",
+            "start_sec": 6.764,
+            "end_sec": 7.023
+          },
+          {
+            "word": "vertical",
+            "start_sec": 7.023,
+            "end_sec": 7.713
+          },
+          {
+            "word": "axis",
+            "start_sec": 7.713,
+            "end_sec": 8.058
+          },
+          {
+            "word": "at",
+            "start_sec": 8.058,
+            "end_sec": 8.23
+          },
+          {
+            "word": "pi",
+            "start_sec": 8.23,
+            "end_sec": 8.403
+          },
+          {
+            "word": "over",
+            "start_sec": 8.403,
+            "end_sec": 8.748
+          },
+          {
+            "word": "2",
+            "start_sec": 8.748,
+            "end_sec": 8.921
+          },
+          {
+            "word": "and",
+            "start_sec": 8.921,
+            "end_sec": 9.18
+          },
+          {
+            "word": "3",
+            "start_sec": 9.18,
+            "end_sec": 9.352
+          },
+          {
+            "word": "pi",
+            "start_sec": 9.352,
+            "end_sec": 9.525
+          },
+          {
+            "word": "over",
+            "start_sec": 9.525,
+            "end_sec": 9.87
+          },
+          {
+            "word": "2.",
+            "start_sec": 9.87,
+            "end_sec": 10.344
+          },
+          {
+            "word": "This",
+            "start_sec": 10.344,
+            "end_sec": 10.689
+          },
+          {
+            "word": "gives",
+            "start_sec": 10.689,
+            "end_sec": 11.121
+          },
+          {
+            "word": "us",
+            "start_sec": 11.121,
+            "end_sec": 11.293
+          },
+          {
+            "word": "the",
+            "start_sec": 11.293,
+            "end_sec": 11.552
+          },
+          {
+            "word": "roots",
+            "start_sec": 11.552,
+            "end_sec": 11.983
+          },
+          {
+            "word": "on",
+            "start_sec": 11.983,
+            "end_sec": 12.156
+          },
+          {
+            "word": "the",
+            "start_sec": 12.156,
+            "end_sec": 12.415
+          },
+          {
+            "word": "vertical",
+            "start_sec": 12.415,
+            "end_sec": 13.105
+          },
+          {
+            "word": "axis.",
+            "start_sec": 13.105,
+            "end_sec": 13.752
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 51.934,
+          "end_sec": 55.264,
+          "text": "Moving to the next step, Quadrant Analysis:",
+          "rtl": false
+        },
+        {
+          "start_sec": 55.264,
+          "end_sec": 58.698,
+          "text": "Since cosine of x equals zero, angle x lies on",
+          "rtl": false
+        },
+        {
+          "start_sec": 58.698,
+          "end_sec": 61.459,
+          "text": "the vertical axis at pi over 2 and 3 pi",
+          "rtl": false
+        },
+        {
+          "start_sec": 61.459,
+          "end_sec": 62.278,
+          "text": "over 2.",
+          "rtl": false
+        },
+        {
+          "start_sec": 62.278,
+          "end_sec": 65.686,
+          "text": "This gives us the roots on the vertical axis.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_3"
+      }
+    },
+    {
+      "scene_id": "scene_06_beat_step_4",
+      "order": 6,
+      "title": "Principal Roots",
+      "phase_label": "6 / 10",
+      "duration_sec": 17.83,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 67.686,
+      "elements": [
+        {
+          "id": "beat_step_4_transform",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": "step_4",
+          "kind": "EquationTransform",
+          "from_latex": "\\begin{cases} \\text{Root on vertical axis:} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\\\ \\text{Root on vertical axis:} \\quad x = \\frac{3\\pi}{2} + 2k\\pi \\end{cases} \\quad (k \\in \\mathbb{Z})",
+          "to_latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+          "rule_label": null,
+          "font_size": 44,
+          "transform_style": "morph",
+          "keep_source_visible": false
+        },
+        {
+          "id": "beat_step_4_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_step_4_transform",
+          "style": "box",
+          "highlight_color": "#FDE047",
+          "label": null
+        },
+        {
+          "id": "beat_step_4_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Principal Roots: pi/2, 3pi/2",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Moving to the next step, we determine all distinct principal roots in the domain from zero to two pi. This gives us x equals pi over 2 and x equals 3 pi over 2, which correspond to 90 degrees and 270 degrees.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 15.48,
+        "word_timestamps": [
+          {
+            "word": "Moving",
+            "start_sec": 0.0,
+            "end_sec": 0.52
+          },
+          {
+            "word": "to",
+            "start_sec": 0.52,
+            "end_sec": 0.693
+          },
+          {
+            "word": "the",
+            "start_sec": 0.693,
+            "end_sec": 0.953
+          },
+          {
+            "word": "next",
+            "start_sec": 0.953,
+            "end_sec": 1.3
+          },
+          {
+            "word": "step,",
+            "start_sec": 1.3,
+            "end_sec": 1.803
+          },
+          {
+            "word": "we",
+            "start_sec": 1.803,
+            "end_sec": 1.976
+          },
+          {
+            "word": "determine",
+            "start_sec": 1.976,
+            "end_sec": 2.756
+          },
+          {
+            "word": "all",
+            "start_sec": 2.756,
+            "end_sec": 3.016
+          },
+          {
+            "word": "distinct",
+            "start_sec": 3.016,
+            "end_sec": 3.71
+          },
+          {
+            "word": "principal",
+            "start_sec": 3.71,
+            "end_sec": 4.49
+          },
+          {
+            "word": "roots",
+            "start_sec": 4.49,
+            "end_sec": 4.923
+          },
+          {
+            "word": "in",
+            "start_sec": 4.923,
+            "end_sec": 5.096
+          },
+          {
+            "word": "the",
+            "start_sec": 5.096,
+            "end_sec": 5.356
+          },
+          {
+            "word": "domain",
+            "start_sec": 5.356,
+            "end_sec": 5.877
+          },
+          {
+            "word": "from",
+            "start_sec": 5.877,
+            "end_sec": 6.223
+          },
+          {
+            "word": "zero",
+            "start_sec": 6.223,
+            "end_sec": 6.57
+          },
+          {
+            "word": "to",
+            "start_sec": 6.57,
+            "end_sec": 6.743
+          },
+          {
+            "word": "two",
+            "start_sec": 6.743,
+            "end_sec": 7.003
+          },
+          {
+            "word": "pi.",
+            "start_sec": 7.003,
+            "end_sec": 7.48
+          },
+          {
+            "word": "This",
+            "start_sec": 7.48,
+            "end_sec": 7.827
+          },
+          {
+            "word": "gives",
+            "start_sec": 7.827,
+            "end_sec": 8.26
+          },
+          {
+            "word": "us",
+            "start_sec": 8.26,
+            "end_sec": 8.433
+          },
+          {
+            "word": "x",
+            "start_sec": 8.433,
+            "end_sec": 8.607
+          },
+          {
+            "word": "equals",
+            "start_sec": 8.607,
+            "end_sec": 9.127
+          },
+          {
+            "word": "pi",
+            "start_sec": 9.127,
+            "end_sec": 9.3
+          },
+          {
+            "word": "over",
+            "start_sec": 9.3,
+            "end_sec": 9.647
+          },
+          {
+            "word": "2",
+            "start_sec": 9.647,
+            "end_sec": 9.82
+          },
+          {
+            "word": "and",
+            "start_sec": 9.82,
+            "end_sec": 10.08
+          },
+          {
+            "word": "x",
+            "start_sec": 10.08,
+            "end_sec": 10.254
+          },
+          {
+            "word": "equals",
+            "start_sec": 10.254,
+            "end_sec": 10.774
+          },
+          {
+            "word": "3",
+            "start_sec": 10.774,
+            "end_sec": 10.947
+          },
+          {
+            "word": "pi",
+            "start_sec": 10.947,
+            "end_sec": 11.12
+          },
+          {
+            "word": "over",
+            "start_sec": 11.12,
+            "end_sec": 11.467
+          },
+          {
+            "word": "2,",
+            "start_sec": 11.467,
+            "end_sec": 11.796
+          },
+          {
+            "word": "which",
+            "start_sec": 11.796,
+            "end_sec": 12.23
+          },
+          {
+            "word": "correspond",
+            "start_sec": 12.23,
+            "end_sec": 13.096
+          },
+          {
+            "word": "to",
+            "start_sec": 13.096,
+            "end_sec": 13.27
+          },
+          {
+            "word": "90",
+            "start_sec": 13.27,
+            "end_sec": 13.443
+          },
+          {
+            "word": "degrees",
+            "start_sec": 13.443,
+            "end_sec": 14.05
+          },
+          {
+            "word": "and",
+            "start_sec": 14.05,
+            "end_sec": 14.31
+          },
+          {
+            "word": "270",
+            "start_sec": 14.31,
+            "end_sec": 14.57
+          },
+          {
+            "word": "degrees.",
+            "start_sec": 14.57,
+            "end_sec": 15.48
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 68.036,
+          "end_sec": 72.526,
+          "text": "Moving to the next step, we determine all distinct principal",
+          "rtl": false
+        },
+        {
+          "start_sec": 72.526,
+          "end_sec": 75.516,
+          "text": "roots in the domain from zero to two pi.",
+          "rtl": false
+        },
+        {
+          "start_sec": 75.516,
+          "end_sec": 78.29,
+          "text": "This gives us x equals pi over 2 and x",
+          "rtl": false
+        },
+        {
+          "start_sec": 78.29,
+          "end_sec": 82.086,
+          "text": "equals 3 pi over 2, which correspond to 90 degrees",
+          "rtl": false
+        },
+        {
+          "start_sec": 82.086,
+          "end_sec": 83.516,
+          "text": "and 270 degrees.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_4"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_4"
+      }
+    },
+    {
+      "scene_id": "scene_07_beat_step_5",
+      "order": 7,
+      "title": "Verification",
+      "phase_label": "7 / 10",
+      "duration_sec": 18.646,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 85.516,
+      "elements": [
+        {
+          "id": "beat_step_5_transform",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": "step_5",
+          "kind": "EquationTransform",
+          "from_latex": "x \\in \\left\\{ \\frac{\\pi}{2}, \\frac{3\\pi}{2} \\right\\} \\quad \\left( \\frac{\\pi}{2} = 90^\\circ, \\frac{3\\pi}{2} = 270^\\circ \\right)",
+          "to_latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+          "rule_label": null,
+          "font_size": 44,
+          "transform_style": "morph",
+          "keep_source_visible": false
+        },
+        {
+          "id": "beat_step_5_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_step_5_transform",
+          "style": "box",
+          "highlight_color": "#FDE047",
+          "label": null
+        },
+        {
+          "id": "beat_step_5_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verification: cos(pi/2)=0, cos(3pi/2)=0",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Moving to the next step, we verify principal solutions by direct evaluation. Cosine of pi over 2 equals zero, check. Cosine of 3 pi over 2 equals zero, check. Both solutions are valid.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 16.296,
+        "word_timestamps": [
+          {
+            "word": "Moving",
+            "start_sec": 0.0,
+            "end_sec": 0.584
+          },
+          {
+            "word": "to",
+            "start_sec": 0.584,
+            "end_sec": 0.779
+          },
+          {
+            "word": "the",
+            "start_sec": 0.779,
+            "end_sec": 1.071
+          },
+          {
+            "word": "next",
+            "start_sec": 1.071,
+            "end_sec": 1.46
+          },
+          {
+            "word": "step,",
+            "start_sec": 1.46,
+            "end_sec": 2.025
+          },
+          {
+            "word": "we",
+            "start_sec": 2.025,
+            "end_sec": 2.22
+          },
+          {
+            "word": "verify",
+            "start_sec": 2.22,
+            "end_sec": 2.804
+          },
+          {
+            "word": "principal",
+            "start_sec": 2.804,
+            "end_sec": 3.68
+          },
+          {
+            "word": "solutions",
+            "start_sec": 3.68,
+            "end_sec": 4.556
+          },
+          {
+            "word": "by",
+            "start_sec": 4.556,
+            "end_sec": 4.751
+          },
+          {
+            "word": "direct",
+            "start_sec": 4.751,
+            "end_sec": 5.335
+          },
+          {
+            "word": "evaluation.",
+            "start_sec": 5.335,
+            "end_sec": 6.649
+          },
+          {
+            "word": "Cosine",
+            "start_sec": 6.649,
+            "end_sec": 7.233
+          },
+          {
+            "word": "of",
+            "start_sec": 7.233,
+            "end_sec": 7.428
+          },
+          {
+            "word": "pi",
+            "start_sec": 7.428,
+            "end_sec": 7.622
+          },
+          {
+            "word": "over",
+            "start_sec": 7.622,
+            "end_sec": 8.012
+          },
+          {
+            "word": "2",
+            "start_sec": 8.012,
+            "end_sec": 8.206
+          },
+          {
+            "word": "equals",
+            "start_sec": 8.206,
+            "end_sec": 8.79
+          },
+          {
+            "word": "zero,",
+            "start_sec": 8.79,
+            "end_sec": 9.355
+          },
+          {
+            "word": "check.",
+            "start_sec": 9.355,
+            "end_sec": 10.183
+          },
+          {
+            "word": "Cosine",
+            "start_sec": 10.183,
+            "end_sec": 10.767
+          },
+          {
+            "word": "of",
+            "start_sec": 10.767,
+            "end_sec": 10.961
+          },
+          {
+            "word": "3",
+            "start_sec": 10.961,
+            "end_sec": 11.156
+          },
+          {
+            "word": "pi",
+            "start_sec": 11.156,
+            "end_sec": 11.351
+          },
+          {
+            "word": "over",
+            "start_sec": 11.351,
+            "end_sec": 11.74
+          },
+          {
+            "word": "2",
+            "start_sec": 11.74,
+            "end_sec": 11.935
+          },
+          {
+            "word": "equals",
+            "start_sec": 11.935,
+            "end_sec": 12.519
+          },
+          {
+            "word": "zero,",
+            "start_sec": 12.519,
+            "end_sec": 13.084
+          },
+          {
+            "word": "check.",
+            "start_sec": 13.084,
+            "end_sec": 13.911
+          },
+          {
+            "word": "Both",
+            "start_sec": 13.911,
+            "end_sec": 14.3
+          },
+          {
+            "word": "solutions",
+            "start_sec": 14.3,
+            "end_sec": 15.177
+          },
+          {
+            "word": "are",
+            "start_sec": 15.177,
+            "end_sec": 15.469
+          },
+          {
+            "word": "valid.",
+            "start_sec": 15.469,
+            "end_sec": 16.296
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 85.866,
+          "end_sec": 90.617,
+          "text": "Moving to the next step, we verify principal solutions by",
+          "rtl": false
+        },
+        {
+          "start_sec": 90.617,
+          "end_sec": 92.515,
+          "text": "direct evaluation.",
+          "rtl": false
+        },
+        {
+          "start_sec": 92.515,
+          "end_sec": 96.049,
+          "text": "Cosine of pi over 2 equals zero, check.",
+          "rtl": false
+        },
+        {
+          "start_sec": 96.049,
+          "end_sec": 99.777,
+          "text": "Cosine of 3 pi over 2 equals zero, check.",
+          "rtl": false
+        },
+        {
+          "start_sec": 99.777,
+          "end_sec": 102.162,
+          "text": "Both solutions are valid.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_5"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_5"
+      }
+    },
+    {
+      "scene_id": "scene_08_beat_step_6",
+      "order": 8,
+      "title": "General Solution",
+      "phase_label": "8 / 10",
+      "duration_sec": 20.246,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 104.162,
+      "elements": [
+        {
+          "id": "beat_step_6_transform",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": "step_6",
+          "kind": "EquationTransform",
+          "from_latex": "\\begin{aligned} x = \\frac{\\pi}{2}: \\quad \\cos(\\frac{\\pi}{2}) = 0 = 0 \\; \\checkmark \\\\ x = \\frac{3\\pi}{2}: \\quad \\cos(\\frac{3\\pi}{2}) = 0 = 0 \\; \\checkmark \\end{aligned}",
+          "to_latex": "x = \\frac{3\\pi}{2} + 2k\\pi \\quad \\text{or} \\quad x = \\frac{\\pi}{2} + 2k\\pi \\quad (k \\in \\mathbb{Z})",
+          "rule_label": null,
+          "font_size": 44,
+          "transform_style": "morph",
+          "keep_source_visible": false
+        },
+        {
+          "id": "beat_step_6_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_step_6_transform",
+          "style": "box",
+          "highlight_color": "#FDE047",
+          "label": null
+        },
+        {
+          "id": "beat_step_6_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "General Solution: x = pi/2 + 2kpi or x = 3pi/2 + 2kpi",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Finally, we arrive at our result. We formulate the complete family of general periodic solutions. This gives us x equals 3 pi over 2 plus 2k pi, or x equals pi over 2 plus 2k pi, where k is any integer.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 16.896,
+        "word_timestamps": [
+          {
+            "word": "Finally,",
+            "start_sec": 0.0,
+            "end_sec": 0.836
+          },
+          {
+            "word": "we",
+            "start_sec": 0.836,
+            "end_sec": 1.026
+          },
+          {
+            "word": "arrive",
+            "start_sec": 1.026,
+            "end_sec": 1.596
+          },
+          {
+            "word": "at",
+            "start_sec": 1.596,
+            "end_sec": 1.786
+          },
+          {
+            "word": "our",
+            "start_sec": 1.786,
+            "end_sec": 2.07
+          },
+          {
+            "word": "result.",
+            "start_sec": 2.07,
+            "end_sec": 2.973
+          },
+          {
+            "word": "We",
+            "start_sec": 2.973,
+            "end_sec": 3.163
+          },
+          {
+            "word": "formulate",
+            "start_sec": 3.163,
+            "end_sec": 4.017
+          },
+          {
+            "word": "the",
+            "start_sec": 4.017,
+            "end_sec": 4.302
+          },
+          {
+            "word": "complete",
+            "start_sec": 4.302,
+            "end_sec": 5.062
+          },
+          {
+            "word": "family",
+            "start_sec": 5.062,
+            "end_sec": 5.632
+          },
+          {
+            "word": "of",
+            "start_sec": 5.632,
+            "end_sec": 5.822
+          },
+          {
+            "word": "general",
+            "start_sec": 5.822,
+            "end_sec": 6.487
+          },
+          {
+            "word": "periodic",
+            "start_sec": 6.487,
+            "end_sec": 7.247
+          },
+          {
+            "word": "solutions.",
+            "start_sec": 7.247,
+            "end_sec": 8.434
+          },
+          {
+            "word": "This",
+            "start_sec": 8.434,
+            "end_sec": 8.814
+          },
+          {
+            "word": "gives",
+            "start_sec": 8.814,
+            "end_sec": 9.289
+          },
+          {
+            "word": "us",
+            "start_sec": 9.289,
+            "end_sec": 9.478
+          },
+          {
+            "word": "x",
+            "start_sec": 9.478,
+            "end_sec": 9.668
+          },
+          {
+            "word": "equals",
+            "start_sec": 9.668,
+            "end_sec": 10.238
+          },
+          {
+            "word": "3",
+            "start_sec": 10.238,
+            "end_sec": 10.428
+          },
+          {
+            "word": "pi",
+            "start_sec": 10.428,
+            "end_sec": 10.618
+          },
+          {
+            "word": "over",
+            "start_sec": 10.618,
+            "end_sec": 10.998
+          },
+          {
+            "word": "2",
+            "start_sec": 10.998,
+            "end_sec": 11.188
+          },
+          {
+            "word": "plus",
+            "start_sec": 11.188,
+            "end_sec": 11.568
+          },
+          {
+            "word": "2k",
+            "start_sec": 11.568,
+            "end_sec": 11.758
+          },
+          {
+            "word": "pi,",
+            "start_sec": 11.758,
+            "end_sec": 12.119
+          },
+          {
+            "word": "or",
+            "start_sec": 12.119,
+            "end_sec": 12.309
+          },
+          {
+            "word": "x",
+            "start_sec": 12.309,
+            "end_sec": 12.499
+          },
+          {
+            "word": "equals",
+            "start_sec": 12.499,
+            "end_sec": 13.069
+          },
+          {
+            "word": "pi",
+            "start_sec": 13.069,
+            "end_sec": 13.258
+          },
+          {
+            "word": "over",
+            "start_sec": 13.258,
+            "end_sec": 13.638
+          },
+          {
+            "word": "2",
+            "start_sec": 13.638,
+            "end_sec": 13.828
+          },
+          {
+            "word": "plus",
+            "start_sec": 13.828,
+            "end_sec": 14.208
+          },
+          {
+            "word": "2k",
+            "start_sec": 14.208,
+            "end_sec": 14.398
+          },
+          {
+            "word": "pi,",
+            "start_sec": 14.398,
+            "end_sec": 14.759
+          },
+          {
+            "word": "where",
+            "start_sec": 14.759,
+            "end_sec": 15.234
+          },
+          {
+            "word": "k",
+            "start_sec": 15.234,
+            "end_sec": 15.424
+          },
+          {
+            "word": "is",
+            "start_sec": 15.424,
+            "end_sec": 15.614
+          },
+          {
+            "word": "any",
+            "start_sec": 15.614,
+            "end_sec": 15.899
+          },
+          {
+            "word": "integer.",
+            "start_sec": 15.899,
+            "end_sec": 16.896
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 104.512,
+          "end_sec": 107.485,
+          "text": "Finally, we arrive at our result.",
+          "rtl": false
+        },
+        {
+          "start_sec": 107.485,
+          "end_sec": 112.946,
+          "text": "We formulate the complete family of general periodic solutions.",
+          "rtl": false
+        },
+        {
+          "start_sec": 112.946,
+          "end_sec": 116.08,
+          "text": "This gives us x equals 3 pi over 2 plus",
+          "rtl": false
+        },
+        {
+          "start_sec": 116.08,
+          "end_sec": 118.91,
+          "text": "2k pi, or x equals pi over 2 plus 2k",
+          "rtl": false
+        },
+        {
+          "start_sec": 118.91,
+          "end_sec": 121.408,
+          "text": "pi, where k is any integer.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_6"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_6"
+      }
+    },
+    {
+      "scene_id": "scene_09_beat_graph",
+      "order": 9,
+      "title": "Visual Intuition: Graph & Roots",
+      "phase_label": "9 / 10",
+      "duration_sec": 9.758,
+      "min_duration_sec": 4.2,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 124.408,
+      "elements": [
+        {
+          "id": "beat_graph_graph",
+          "position": {
+            "x": -0.28,
+            "y": -0.02
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 1.0,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_6",
+          "kind": "Graph",
+          "x_range": [
+            -5.0,
+            5.0
+          ],
+          "y_range": [
+            -5.0,
+            8.0
+          ],
+          "x_step": 1.0,
+          "y_step": 1.0,
+          "x_label": "x",
+          "y_label": "y",
+          "show_grid": true,
+          "curves": [
+            {
+              "expression": "cos(x)",
+              "label_latex": "f(x) = cos(x)",
+              "color": "#38BDF8",
+              "stroke_width": 3.0,
+              "dashed": false
+            }
+          ],
+          "points": [],
+          "shade_area": null
+        },
+        {
+          "id": "beat_graph_ans",
+          "position": {
+            "x": 0.52,
+            "y": 0.05
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "write",
+              "start_time": 0.0,
+              "duration": 0.7,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_6",
+          "kind": "Equation",
+          "latex": "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}",
+          "font_size": 34,
+          "framed": true,
+          "frame_color": "#4ADE80",
+          "label": null
+        }
+      ],
+      "narration": {
+        "text": "Visualizing the function on the coordinate plane connects our symbolic steps directly to the shape of the curve.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 6.408,
+        "word_timestamps": [
+          {
+            "word": "Visualizing",
+            "start_sec": 0.0,
+            "end_sec": 0.723
+          },
+          {
+            "word": "the",
+            "start_sec": 0.723,
+            "end_sec": 0.92
+          },
+          {
+            "word": "function",
+            "start_sec": 0.92,
+            "end_sec": 1.446
+          },
+          {
+            "word": "on",
+            "start_sec": 1.446,
+            "end_sec": 1.577
+          },
+          {
+            "word": "the",
+            "start_sec": 1.577,
+            "end_sec": 1.775
+          },
+          {
+            "word": "coordinate",
+            "start_sec": 1.775,
+            "end_sec": 2.432
+          },
+          {
+            "word": "plane",
+            "start_sec": 2.432,
+            "end_sec": 2.76
+          },
+          {
+            "word": "connects",
+            "start_sec": 2.76,
+            "end_sec": 3.286
+          },
+          {
+            "word": "our",
+            "start_sec": 3.286,
+            "end_sec": 3.483
+          },
+          {
+            "word": "symbolic",
+            "start_sec": 3.483,
+            "end_sec": 4.009
+          },
+          {
+            "word": "steps",
+            "start_sec": 4.009,
+            "end_sec": 4.338
+          },
+          {
+            "word": "directly",
+            "start_sec": 4.338,
+            "end_sec": 4.864
+          },
+          {
+            "word": "to",
+            "start_sec": 4.864,
+            "end_sec": 4.995
+          },
+          {
+            "word": "the",
+            "start_sec": 4.995,
+            "end_sec": 5.192
+          },
+          {
+            "word": "shape",
+            "start_sec": 5.192,
+            "end_sec": 5.521
+          },
+          {
+            "word": "of",
+            "start_sec": 5.521,
+            "end_sec": 5.652
+          },
+          {
+            "word": "the",
+            "start_sec": 5.652,
+            "end_sec": 5.849
+          },
+          {
+            "word": "curve.",
+            "start_sec": 5.849,
+            "end_sec": 6.408
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 124.758,
+          "end_sec": 128.241,
+          "text": "Visualizing the function on the coordinate plane connects our",
+          "rtl": false
+        },
+        {
+          "start_sec": 128.241,
+          "end_sec": 131.166,
+          "text": "symbolic steps directly to the shape of the curve.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "graph_focus",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_6"
+      ],
+      "metadata": {
+        "beat_type": "visual_intuition",
+        "beat_id": "beat_graph"
+      }
+    },
+    {
+      "scene_id": "scene_10_beat_conclusion",
+      "order": 10,
+      "title": "Final Verified Solution",
+      "phase_label": "10 / 10",
+      "duration_sec": 16.862,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 134.166,
+      "elements": [
+        {
+          "id": "beat_conclusion_final_eq",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "write",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_6",
+          "kind": "Equation",
+          "latex": "x = \\frac{\\pi}{2}, x = \\frac{3\\pi}{2}",
+          "font_size": 50,
+          "framed": true,
+          "frame_color": "#4ADE80",
+          "label": null
+        },
+        {
+          "id": "beat_conclusion_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_conclusion_final_eq",
+          "style": "circumscribe",
+          "highlight_color": "#4ADE80",
+          "label": null
+        },
+        {
+          "id": "beat_conclusion_verified",
+          "position": {
+            "x": 0.0,
+            "y": -0.48
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verified ✓  Mathematical solution generated by Axiom Engine.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "To wrap up, we verified every step and confirmed our final answer: x equals pi over 2 and x equals 3 pi over 2. If any step felt fast, click on it anytime and ask why we did it!",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 13.512,
+        "word_timestamps": [
+          {
+            "word": "To",
+            "start_sec": 0.0,
+            "end_sec": 0.178
+          },
+          {
+            "word": "wrap",
+            "start_sec": 0.178,
+            "end_sec": 0.535
+          },
+          {
+            "word": "up,",
+            "start_sec": 0.535,
+            "end_sec": 0.875
+          },
+          {
+            "word": "we",
+            "start_sec": 0.875,
+            "end_sec": 1.053
+          },
+          {
+            "word": "verified",
+            "start_sec": 1.053,
+            "end_sec": 1.767
+          },
+          {
+            "word": "every",
+            "start_sec": 1.767,
+            "end_sec": 2.213
+          },
+          {
+            "word": "step",
+            "start_sec": 2.213,
+            "end_sec": 2.57
+          },
+          {
+            "word": "and",
+            "start_sec": 2.57,
+            "end_sec": 2.838
+          },
+          {
+            "word": "confirmed",
+            "start_sec": 2.838,
+            "end_sec": 3.641
+          },
+          {
+            "word": "our",
+            "start_sec": 3.641,
+            "end_sec": 3.909
+          },
+          {
+            "word": "final",
+            "start_sec": 3.909,
+            "end_sec": 4.355
+          },
+          {
+            "word": "answer:",
+            "start_sec": 4.355,
+            "end_sec": 5.051
+          },
+          {
+            "word": "x",
+            "start_sec": 5.051,
+            "end_sec": 5.23
+          },
+          {
+            "word": "equals",
+            "start_sec": 5.23,
+            "end_sec": 5.765
+          },
+          {
+            "word": "pi",
+            "start_sec": 5.765,
+            "end_sec": 5.944
+          },
+          {
+            "word": "over",
+            "start_sec": 5.944,
+            "end_sec": 6.301
+          },
+          {
+            "word": "2",
+            "start_sec": 6.301,
+            "end_sec": 6.479
+          },
+          {
+            "word": "and",
+            "start_sec": 6.479,
+            "end_sec": 6.747
+          },
+          {
+            "word": "x",
+            "start_sec": 6.747,
+            "end_sec": 6.926
+          },
+          {
+            "word": "equals",
+            "start_sec": 6.926,
+            "end_sec": 7.461
+          },
+          {
+            "word": "3",
+            "start_sec": 7.461,
+            "end_sec": 7.64
+          },
+          {
+            "word": "pi",
+            "start_sec": 7.64,
+            "end_sec": 7.818
+          },
+          {
+            "word": "over",
+            "start_sec": 7.818,
+            "end_sec": 8.175
+          },
+          {
+            "word": "2.",
+            "start_sec": 8.175,
+            "end_sec": 8.666
+          },
+          {
+            "word": "If",
+            "start_sec": 8.666,
+            "end_sec": 8.844
+          },
+          {
+            "word": "any",
+            "start_sec": 8.844,
+            "end_sec": 9.112
+          },
+          {
+            "word": "step",
+            "start_sec": 9.112,
+            "end_sec": 9.469
+          },
+          {
+            "word": "felt",
+            "start_sec": 9.469,
+            "end_sec": 9.826
+          },
+          {
+            "word": "fast,",
+            "start_sec": 9.826,
+            "end_sec": 10.344
+          },
+          {
+            "word": "click",
+            "start_sec": 10.344,
+            "end_sec": 10.79
+          },
+          {
+            "word": "on",
+            "start_sec": 10.79,
+            "end_sec": 10.968
+          },
+          {
+            "word": "it",
+            "start_sec": 10.968,
+            "end_sec": 11.147
+          },
+          {
+            "word": "anytime",
+            "start_sec": 11.147,
+            "end_sec": 11.772
+          },
+          {
+            "word": "and",
+            "start_sec": 11.772,
+            "end_sec": 12.039
+          },
+          {
+            "word": "ask",
+            "start_sec": 12.039,
+            "end_sec": 12.307
+          },
+          {
+            "word": "why",
+            "start_sec": 12.307,
+            "end_sec": 12.575
+          },
+          {
+            "word": "we",
+            "start_sec": 12.575,
+            "end_sec": 12.753
+          },
+          {
+            "word": "did",
+            "start_sec": 12.753,
+            "end_sec": 13.021
+          },
+          {
+            "word": "it!",
+            "start_sec": 13.021,
+            "end_sec": 13.512
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 134.516,
+          "end_sec": 138.425,
+          "text": "To wrap up, we verified every step and confirmed our",
+          "rtl": false
+        },
+        {
+          "start_sec": 138.425,
+          "end_sec": 139.567,
+          "text": "final answer:",
+          "rtl": false
+        },
+        {
+          "start_sec": 139.567,
+          "end_sec": 142.334,
+          "text": "x equals pi over 2 and x equals 3 pi",
+          "rtl": false
+        },
+        {
+          "start_sec": 142.334,
+          "end_sec": 143.182,
+          "text": "over 2.",
+          "rtl": false
+        },
+        {
+          "start_sec": 143.182,
+          "end_sec": 146.555,
+          "text": "If any step felt fast, click on it anytime and",
+          "rtl": false
+        },
+        {
+          "start_sec": 146.555,
+          "end_sec": 148.028,
+          "text": "ask why we did it!",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "summary",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_6"
+      ],
+      "metadata": {
+        "beat_type": "conclusion",
+        "beat_id": "beat_conclusion"
+      }
+    }
+  ],
+  "background_music_volume": 0.12,
+  "metadata": {
+    "explanation_level": "detailed",
+    "planner_source": "llm:openai_compatible",
+    "method_used": "Axiom Trigonometry Solver"
+  }
+}

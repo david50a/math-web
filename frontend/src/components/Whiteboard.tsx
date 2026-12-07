@@ -46,6 +46,15 @@ export default function Whiteboard({ scene, theme, isNarrating, typingProgress }
   
   // Theme Background and Border Overrides
   const themesList = {
+    executive: {
+      outer: "bg-[#11141B] border-[#1F2633] text-[#F4F6FA] shadow-xl shadow-black/50 executive-frame font-sans",
+      boardBg: "bg-[#0D1017] border-[#1F2633]",
+      fontFamily: "font-sans",
+      primaryText: "text-[#F8FAFC] font-semibold",
+      secondaryText: "text-[#60A5FA] font-medium",
+      accentDot: "bg-[#3B82F6]",
+      gridLines: "bg-[linear-gradient(rgba(148,163,184,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(148,163,184,0.04)_1px,transparent_1px)] bg-[size:28px_28px]"
+    },
     blueprint: {
       outer: "bg-[#041224] border-cyan-500/40 text-cyan-100 shadow-2xl shadow-cyan-950/50 blueprint-frame font-mono",
       boardBg: "bg-blueprint-canvas border-cyan-500/40",

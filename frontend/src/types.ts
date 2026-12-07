@@ -65,6 +65,7 @@ export interface EquationSolution {
 }
 
 export type ThemeType = 
+  | "executive"
   | "blueprint" 
   | "chalkboard" 
   | "cosmos"
