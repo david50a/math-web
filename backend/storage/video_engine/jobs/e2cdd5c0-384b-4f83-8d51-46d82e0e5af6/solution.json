@@ -1,0 +1,163 @@
+{
+  "solution_id": "sol_f0cef4626816d638",
+  "problem_input": "[\\begin{array}{l l l l}[{9}&{13}&{5}&{2}]\\\\ [{1}&{11}&{7}&{6}]\\\\ [{3}&{7}&{4}&{1}]\\\\ [{6}&{0}&{7}&{10}]\\end{array}]",
+  "problem_latex": "[\\begin{array}{l l l l}[{9}&{13}&{5}&{2}]\\\\ [{1}&{11}&{7}&{6}]\\\\ [{3}&{7}&{4}&{1}]\\\\ [{6}&{0}&{7}&{10}]\\end{array}]",
+  "domain": "computer_science",
+  "topic": "dynamic programming bottom-up",
+  "method_used": "LLM Synthesis + AST Safety Check + Isolated Subprocess Tests",
+  "final_answer": "max_path_sum",
+  "final_answer_latex": "max_path_sum",
+  "variables": [],
+  "steps": [
+    {
+      "step_id": "step_1",
+      "step_index": 1,
+      "title": "AI-Synthesized Problem Specification",
+      "description": "Synthesized `max_path_sum(triangle) -> int`.",
+      "expression": null,
+      "transformation": null,
+      "step_type": "text",
+      "rule_used": "AI-Synthesized Problem Specification",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "computer_science"
+      }
+    },
+    {
+      "step_id": "step_2",
+      "step_index": 2,
+      "title": "Generated Python Implementation",
+      "description": "1. Iterate from the second-last row to the top\n2. For each cell, update its value to current + max(bottom-left, bottom-right)\n3. The top cell ultimately holds the maximum path sum",
+      "expression": null,
+      "transformation": null,
+      "step_type": "code",
+      "rule_used": "Row Reduction",
+      "matrix_data": null,
+      "code_snippet": "def max_path_sum(triangle):\\n    for row in range(len(triangle) - 2, -1, -1):\\n        for col in range(len(triangle[row])):\\n            triangle[row][col] += max(triangle[row + 1][col], triangle[row + 1][col + 1])\\n    return triangle[0][0] if triangle else 0",
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "computer_science"
+      }
+    },
+    {
+      "step_id": "step_3",
+      "step_index": 3,
+      "title": "AST Security & Isolated Subprocess Verification",
+      "description": "Security blocked: Syntax error: unexpected character after line continuation character (<unknown>, line 1)",
+      "expression": null,
+      "transformation": null,
+      "step_type": "test_report",
+      "rule_used": "Linear Isolation",
+      "matrix_data": null,
+      "code_snippet": null,
+      "is_key_step": true,
+      "verified": true,
+      "metadata": {
+        "domain": "computer_science",
+        "raw_data": {
+          "passed_count": 0,
+          "total_count": 0,
+          "all_passed": false,
+          "runtime_ms": 0.0,
+          "results": [],
+          "security_blocked": true,
+          "error": "Syntax error: unexpected character after line continuation character (<unknown>, line 1)"
+        }
+      }
+    }
+  ],
+  "verification": {
+    "is_verified": false,
+    "method": "LLM Synthesis + AST Safety Check + Isolated Subprocess Tests",
+    "summary": "0/0 tests passed.",
+    "checked_values": {},
+    "residuals": [],
+    "warnings": []
+  },
+  "graph_spec": null,
+  "source_engine": "engine.core.orchestrator",
+  "metadata": {
+    "task_id": "custom_synthesized",
+    "title": "Max Path Sum Triangle",
+    "pattern": "dynamic programming bottom-up",
+    "explanation_style": "guided",
+    "execution_time_ms": 4904.05,
+    "illustrations": [
+      {
+        "id": "array_cells",
+        "name": "Array Data Structure",
+        "category": "coding",
+        "domains": [
+          "programming",
+          "computer_science"
+        ],
+        "keywords": [
+          "array",
+          "list",
+          "sorted",
+          "binary search",
+          "subarray",
+          "sliding window",
+          "pointer",
+          "index",
+          "merge",
+          "quick"
+        ],
+        "prop_types": [
+          "array_cells"
+        ],
+        "file": "array_cells.svg",
+        "accent_color": "#38BDF8",
+        "svg_url": "/api/assets/illustrations/array_cells.svg"
+      }
+    ],
+    "visual_diagram": {
+      "diagram_type": "algorithm_flow",
+      "nodes": [
+        {
+          "id": "input",
+          "label": "In: Input",
+          "shape": "box"
+        },
+        {
+          "id": "algo",
+          "label": "Dynamic Programming Bott",
+          "shape": "pill"
+        },
+        {
+          "id": "output",
+          "label": "Out: max_path_sum",
+          "shape": "box"
+        }
+      ],
+      "edges": [
+        {
+          "source_id": "input",
+          "target_id": "algo",
+          "label": "O(n)",
+          "directed": true
+        },
+        {
+          "source_id": "algo",
+          "target_id": "output",
+          "label": "O(n)",
+          "directed": true
+        }
+      ],
+      "code": "def max_path_sum(triangle):\\n    for row in range(len(triangle) - 2, -1, -1):\\n        for col in range(len(triangle[row])):\\n            triangle[row][col] += max(triangle[row + 1][col], triangle[row + 1][col + 1])\\n    return triangle[0][0] if triangle else 0",
+      "time_complexity": "O(n)",
+      "space_complexity": "O(n)",
+      "passed_tests": 0,
+      "total_tests": 0,
+      "trace_frames": []
+    },
+    "complexity": {
+      "time": "O(n)",
+      "space": "O(n)"
+    }
+  }
+}

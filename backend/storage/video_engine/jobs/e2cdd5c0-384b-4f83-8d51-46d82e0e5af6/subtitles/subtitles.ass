@@ -1,0 +1,52 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Arial,41,&H00F8FAFC,&H0038BDF8,&H000B0F17,&HA00B0F17,0,0,0,0,100,100,0,0,3,2,0,2,115,115,59,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.35,0:00:01.15,Default,,0,0,0,,Welcome!
+Dialogue: 0,0:00:01.15,0:00:05.20,Default,,0,0,0,,Today we will engineer an efficient solution for a triangular
+Dialogue: 0,0:00:05.20,0:00:06.47,Default,,0,0,0,,grid of numbers.
+Dialogue: 0,0:00:06.47,0:00:09.29,Default,,0,0,0,,Our goal is to find the maximum total from top
+Dialogue: 0,0:00:09.29,0:00:12.72,Default,,0,0,0,,to bottom, moving only to adjacent numbers on the row
+Dialogue: 0,0:00:12.72,0:00:13.52,Default,,0,0,0,,beneath.
+Dialogue: 0,0:00:13.52,0:00:16.79,Default,,0,0,0,,We will trace the key invariant, verify the Python
+Dialogue: 0,0:00:16.79,0:00:20.49,Default,,0,0,0,,implementation, and determine the Big-O complexity.
+Dialogue: 0,0:00:23.84,0:00:27.06,Default,,0,0,0,,First, let's look closely at what we are given.
+Dialogue: 0,0:00:27.06,0:00:30.61,Default,,0,0,0,,We have a triangle represented as a list of lists.
+Dialogue: 0,0:00:30.61,0:00:34.66,Default,,0,0,0,,The function `max_path_sum` takes this triangle and returns an
+Dialogue: 0,0:00:34.66,0:00:37.74,Default,,0,0,0,,integer representing the maximum path sum.
+Dialogue: 0,0:00:37.74,0:00:40.69,Default,,0,0,0,,We need to traverse from the apex to the base,
+Dialogue: 0,0:00:40.69,0:00:44.86,Default,,0,0,0,,choosing the path that yields the highest cumulative total.
+Dialogue: 0,0:00:47.21,0:00:50.48,Default,,0,0,0,,Next, we use a technique called row reduction.
+Dialogue: 0,0:00:50.48,0:00:53.70,Default,,0,0,0,,We iterate from the second-last row up to the top.
+Dialogue: 0,0:00:53.70,0:00:56.78,Default,,0,0,0,,For each cell, we update its value to the current
+Dialogue: 0,0:00:56.78,0:01:00.41,Default,,0,0,0,,value plus the maximum of the two adjacent cells directly
+Dialogue: 0,0:01:00.41,0:01:03.02,Default,,0,0,0,,below it (bottom-left and bottom-right).
+Dialogue: 0,0:01:03.02,0:01:06.49,Default,,0,0,0,,By modifying the triangle in place from the bottom up,
+Dialogue: 0,0:01:06.49,0:01:10.15,Default,,0,0,0,,the top cell will eventually hold the maximum path sum.
+Dialogue: 0,0:01:13.50,0:01:16.38,Default,,0,0,0,,Finally, we verify the implementation.
+Dialogue: 0,0:01:16.38,0:01:20.07,Default,,0,0,0,,The code is processed in an isolated subprocess to ensure
+Dialogue: 0,0:01:20.07,0:01:21.88,Default,,0,0,0,,security and stability.
+Dialogue: 0,0:01:21.88,0:01:25.35,Default,,0,0,0,,We check that the logic holds across various triangle
+Dialogue: 0,0:01:25.35,0:01:29.57,Default,,0,0,0,,configurations, handling edge cases like single-row triangles
+Dialogue: 0,0:01:29.57,0:01:30.69,Default,,0,0,0,,efficiently.
+Dialogue: 0,0:01:33.04,0:01:37.13,Default,,0,0,0,,Let's step back and see the full algorithmic dataflow.
+Dialogue: 0,0:01:37.13,0:01:41.18,Default,,0,0,0,,Our solution transforms the input cleanly in O(n) time and
+Dialogue: 0,0:01:41.18,0:01:45.56,Default,,0,0,0,,O(1) additional space (modifying the input triangle in place),
+Dialogue: 0,0:01:45.56,0:01:49.05,Default,,0,0,0,,verified against every automated test case.
+Dialogue: 0,0:01:49.05,0:01:53.27,Default,,0,0,0,,The visual flow shows the propagation of maximum sums from
+Dialogue: 0,0:01:53.27,0:01:54.95,Default,,0,0,0,,the base to the apex.
+Dialogue: 0,0:01:58.30,0:02:01.72,Default,,0,0,0,,To wrap up, we verified every step and confirmed our
+Dialogue: 0,0:02:01.72,0:02:05.63,Default,,0,0,0,,final answer is the maximum path sum calculated via dynamic
+Dialogue: 0,0:02:05.63,0:02:06.76,Default,,0,0,0,,programming.
+Dialogue: 0,0:02:06.76,0:02:09.72,Default,,0,0,0,,If any step felt fast, click on it anytime and
+Dialogue: 0,0:02:09.72,0:02:11.01,Default,,0,0,0,,ask why we did it!
+Dialogue: 0,0:02:11.01,0:02:14.84,Default,,0,0,0,,We transformed a brute-force exponential problem into a
+Dialogue: 0,0:02:14.84,0:02:16.52,Default,,0,0,0,,linear-time solution.

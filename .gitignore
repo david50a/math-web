@@ -65,3 +65,8 @@ backend/media/
 # Application Logs
 backend/request_log.txt
 frontend/request_log.txt
+
+# media
+*.wav
+*.mp4
+*.m4a

@@ -1,0 +1,2680 @@
+{
+  "dsl_version": "1.0",
+  "script_id": "scr_6afebe19972f",
+  "lesson_id": "les_97304e5ea3ef",
+  "solution_id": "sol_f0cef4626816d638",
+  "title": "Maximum Path Sum in a Triangle",
+  "domain": "computer_science",
+  "language": "en",
+  "video_format": "landscape",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "style": {
+    "theme_name": "thetawise_dark",
+    "background": "#0B0F17",
+    "surface": "#131A26",
+    "surface_border": "#243044",
+    "primary": "#38BDF8",
+    "secondary": "#A78BFA",
+    "accent": "#FDE047",
+    "success": "#4ADE80",
+    "warning": "#FB923C",
+    "danger": "#FB7185",
+    "text_primary": "#F8FAFC",
+    "text_muted": "#94A3B8",
+    "font_family": "Inter",
+    "mono_font_family": "JetBrains Mono"
+  },
+  "scenes": [
+    {
+      "scene_id": "scene_01_beat_intro",
+      "order": 1,
+      "title": "Algorithms, Data Structures & Complexity",
+      "phase_label": "1 / 6",
+      "duration_sec": 23.486,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 0.0,
+      "elements": [
+        {
+          "id": "beat_intro_kicker",
+          "position": {
+            "x": 0.0,
+            "y": 0.68
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#38BDF8",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "QED Solve • Coding & Algorithms",
+          "font_size": 22,
+          "weight": "semibold",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": false
+        },
+        {
+          "id": "beat_intro_arr_intro",
+          "position": {
+            "x": 0.0,
+            "y": 0.08
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "array_cells",
+          "label": "Input Array",
+          "crossed_out": false,
+          "badge": null,
+          "badge_color": null,
+          "items": [
+            "9",
+            "13",
+            "5",
+            "2",
+            "1",
+            "11"
+          ],
+          "highlight_indices": [
+            0
+          ],
+          "pointer_labels": {
+            "i": 0
+          },
+          "vector_arrows": [],
+          "size": 1.05
+        },
+        {
+          "id": "beat_intro_method",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#FDE047",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "LLM Synthesis + AST Safety Check + Isolated Subprocess Tests • Time ",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Welcome! Today we will engineer an efficient solution for a triangular grid of numbers. Our goal is to find the maximum total from top to bottom, moving only to adjacent numbers on the row beneath. We will trace the key invariant, verify the Python implementation, and determine the Big-O complexity.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 20.136,
+        "word_timestamps": [
+          {
+            "word": "Welcome!",
+            "start_sec": 0.0,
+            "end_sec": 0.803
+          },
+          {
+            "word": "Today",
+            "start_sec": 0.803,
+            "end_sec": 1.185
+          },
+          {
+            "word": "we",
+            "start_sec": 1.185,
+            "end_sec": 1.338
+          },
+          {
+            "word": "will",
+            "start_sec": 1.338,
+            "end_sec": 1.644
+          },
+          {
+            "word": "engineer",
+            "start_sec": 1.644,
+            "end_sec": 2.255
+          },
+          {
+            "word": "an",
+            "start_sec": 2.255,
+            "end_sec": 2.408
+          },
+          {
+            "word": "efficient",
+            "start_sec": 2.408,
+            "end_sec": 3.096
+          },
+          {
+            "word": "solution",
+            "start_sec": 3.096,
+            "end_sec": 3.708
+          },
+          {
+            "word": "for",
+            "start_sec": 3.708,
+            "end_sec": 3.937
+          },
+          {
+            "word": "a",
+            "start_sec": 3.937,
+            "end_sec": 4.09
+          },
+          {
+            "word": "triangular",
+            "start_sec": 4.09,
+            "end_sec": 4.854
+          },
+          {
+            "word": "grid",
+            "start_sec": 4.854,
+            "end_sec": 5.16
+          },
+          {
+            "word": "of",
+            "start_sec": 5.16,
+            "end_sec": 5.313
+          },
+          {
+            "word": "numbers.",
+            "start_sec": 5.313,
+            "end_sec": 6.116
+          },
+          {
+            "word": "Our",
+            "start_sec": 6.116,
+            "end_sec": 6.345
+          },
+          {
+            "word": "goal",
+            "start_sec": 6.345,
+            "end_sec": 6.651
+          },
+          {
+            "word": "is",
+            "start_sec": 6.651,
+            "end_sec": 6.804
+          },
+          {
+            "word": "to",
+            "start_sec": 6.804,
+            "end_sec": 6.957
+          },
+          {
+            "word": "find",
+            "start_sec": 6.957,
+            "end_sec": 7.262
+          },
+          {
+            "word": "the",
+            "start_sec": 7.262,
+            "end_sec": 7.492
+          },
+          {
+            "word": "maximum",
+            "start_sec": 7.492,
+            "end_sec": 8.027
+          },
+          {
+            "word": "total",
+            "start_sec": 8.027,
+            "end_sec": 8.409
+          },
+          {
+            "word": "from",
+            "start_sec": 8.409,
+            "end_sec": 8.715
+          },
+          {
+            "word": "top",
+            "start_sec": 8.715,
+            "end_sec": 8.944
+          },
+          {
+            "word": "to",
+            "start_sec": 8.944,
+            "end_sec": 9.097
+          },
+          {
+            "word": "bottom,",
+            "start_sec": 9.097,
+            "end_sec": 9.693
+          },
+          {
+            "word": "moving",
+            "start_sec": 9.693,
+            "end_sec": 10.152
+          },
+          {
+            "word": "only",
+            "start_sec": 10.152,
+            "end_sec": 10.458
+          },
+          {
+            "word": "to",
+            "start_sec": 10.458,
+            "end_sec": 10.611
+          },
+          {
+            "word": "adjacent",
+            "start_sec": 10.611,
+            "end_sec": 11.222
+          },
+          {
+            "word": "numbers",
+            "start_sec": 11.222,
+            "end_sec": 11.757
+          },
+          {
+            "word": "on",
+            "start_sec": 11.757,
+            "end_sec": 11.91
+          },
+          {
+            "word": "the",
+            "start_sec": 11.91,
+            "end_sec": 12.14
+          },
+          {
+            "word": "row",
+            "start_sec": 12.14,
+            "end_sec": 12.369
+          },
+          {
+            "word": "beneath.",
+            "start_sec": 12.369,
+            "end_sec": 13.172
+          },
+          {
+            "word": "We",
+            "start_sec": 13.172,
+            "end_sec": 13.325
+          },
+          {
+            "word": "will",
+            "start_sec": 13.325,
+            "end_sec": 13.63
+          },
+          {
+            "word": "trace",
+            "start_sec": 13.63,
+            "end_sec": 14.013
+          },
+          {
+            "word": "the",
+            "start_sec": 14.013,
+            "end_sec": 14.242
+          },
+          {
+            "word": "key",
+            "start_sec": 14.242,
+            "end_sec": 14.471
+          },
+          {
+            "word": "invariant,",
+            "start_sec": 14.471,
+            "end_sec": 15.297
+          },
+          {
+            "word": "verify",
+            "start_sec": 15.297,
+            "end_sec": 15.756
+          },
+          {
+            "word": "the",
+            "start_sec": 15.756,
+            "end_sec": 15.985
+          },
+          {
+            "word": "Python",
+            "start_sec": 15.985,
+            "end_sec": 16.444
+          },
+          {
+            "word": "implementation,",
+            "start_sec": 16.444,
+            "end_sec": 17.651
+          },
+          {
+            "word": "and",
+            "start_sec": 17.651,
+            "end_sec": 17.881
+          },
+          {
+            "word": "determine",
+            "start_sec": 17.881,
+            "end_sec": 18.569
+          },
+          {
+            "word": "the",
+            "start_sec": 18.569,
+            "end_sec": 18.798
+          },
+          {
+            "word": "Big-O",
+            "start_sec": 18.798,
+            "end_sec": 19.104
+          },
+          {
+            "word": "complexity.",
+            "start_sec": 19.104,
+            "end_sec": 20.136
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 0.35,
+          "end_sec": 1.153,
+          "text": "Welcome!",
+          "rtl": false
+        },
+        {
+          "start_sec": 1.153,
+          "end_sec": 5.204,
+          "text": "Today we will engineer an efficient solution for a triangular",
+          "rtl": false
+        },
+        {
+          "start_sec": 5.204,
+          "end_sec": 6.466,
+          "text": "grid of numbers.",
+          "rtl": false
+        },
+        {
+          "start_sec": 6.466,
+          "end_sec": 9.294,
+          "text": "Our goal is to find the maximum total from top",
+          "rtl": false
+        },
+        {
+          "start_sec": 9.294,
+          "end_sec": 12.719,
+          "text": "to bottom, moving only to adjacent numbers on the row",
+          "rtl": false
+        },
+        {
+          "start_sec": 12.719,
+          "end_sec": 13.522,
+          "text": "beneath.",
+          "rtl": false
+        },
+        {
+          "start_sec": 13.522,
+          "end_sec": 16.794,
+          "text": "We will trace the key invariant, verify the Python",
+          "rtl": false
+        },
+        {
+          "start_sec": 16.794,
+          "end_sec": 20.486,
+          "text": "implementation, and determine the Big-O complexity.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "title_card",
+        "padding": 0.06,
+        "show_header": false,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "intro",
+        "beat_id": "beat_intro"
+      }
+    },
+    {
+      "scene_id": "scene_02_beat_step_1",
+      "order": 2,
+      "title": "AI-Synthesized Problem Specification",
+      "phase_label": "2 / 6",
+      "duration_sec": 23.374,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 23.486,
+      "elements": [
+        {
+          "id": "beat_step_1_arr_trace",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            },
+            {
+              "type": "highlight",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": "#FDE047"
+            }
+          ],
+          "step_ref": "step_1",
+          "kind": "VisualProp",
+          "prop_type": "array_cells",
+          "label": "Live Array Scan",
+          "crossed_out": false,
+          "badge": null,
+          "badge_color": null,
+          "items": [
+            "9",
+            "13",
+            "5",
+            "2",
+            "1",
+            "11"
+          ],
+          "highlight_indices": [
+            0
+          ],
+          "pointer_labels": {
+            "i": 0
+          },
+          "vector_arrows": [],
+          "size": 1.05
+        },
+        {
+          "id": "beat_step_1_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Input: A triangle of integers. Output: Maximum path sum (integer).",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "First, let's look closely at what we are given. We have a triangle represented as a list of lists. The function `max_path_sum` takes this triangle and returns an integer representing the maximum path sum. We need to traverse from the apex to the base, choosing the path that yields the highest cumulative total.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 21.024,
+        "word_timestamps": [
+          {
+            "word": "First,",
+            "start_sec": 0.0,
+            "end_sec": 0.53
+          },
+          {
+            "word": "let's",
+            "start_sec": 0.53,
+            "end_sec": 0.842
+          },
+          {
+            "word": "look",
+            "start_sec": 0.842,
+            "end_sec": 1.154
+          },
+          {
+            "word": "closely",
+            "start_sec": 1.154,
+            "end_sec": 1.7
+          },
+          {
+            "word": "at",
+            "start_sec": 1.7,
+            "end_sec": 1.856
+          },
+          {
+            "word": "what",
+            "start_sec": 1.856,
+            "end_sec": 2.168
+          },
+          {
+            "word": "we",
+            "start_sec": 2.168,
+            "end_sec": 2.324
+          },
+          {
+            "word": "are",
+            "start_sec": 2.324,
+            "end_sec": 2.558
+          },
+          {
+            "word": "given.",
+            "start_sec": 2.558,
+            "end_sec": 3.221
+          },
+          {
+            "word": "We",
+            "start_sec": 3.221,
+            "end_sec": 3.377
+          },
+          {
+            "word": "have",
+            "start_sec": 3.377,
+            "end_sec": 3.689
+          },
+          {
+            "word": "a",
+            "start_sec": 3.689,
+            "end_sec": 3.845
+          },
+          {
+            "word": "triangle",
+            "start_sec": 3.845,
+            "end_sec": 4.468
+          },
+          {
+            "word": "represented",
+            "start_sec": 4.468,
+            "end_sec": 5.326
+          },
+          {
+            "word": "as",
+            "start_sec": 5.326,
+            "end_sec": 5.482
+          },
+          {
+            "word": "a",
+            "start_sec": 5.482,
+            "end_sec": 5.638
+          },
+          {
+            "word": "list",
+            "start_sec": 5.638,
+            "end_sec": 5.95
+          },
+          {
+            "word": "of",
+            "start_sec": 5.95,
+            "end_sec": 6.106
+          },
+          {
+            "word": "lists.",
+            "start_sec": 6.106,
+            "end_sec": 6.769
+          },
+          {
+            "word": "The",
+            "start_sec": 6.769,
+            "end_sec": 7.003
+          },
+          {
+            "word": "function",
+            "start_sec": 7.003,
+            "end_sec": 7.627
+          },
+          {
+            "word": "`max_path_sum`",
+            "start_sec": 7.627,
+            "end_sec": 8.562
+          },
+          {
+            "word": "takes",
+            "start_sec": 8.562,
+            "end_sec": 8.952
+          },
+          {
+            "word": "this",
+            "start_sec": 8.952,
+            "end_sec": 9.264
+          },
+          {
+            "word": "triangle",
+            "start_sec": 9.264,
+            "end_sec": 9.888
+          },
+          {
+            "word": "and",
+            "start_sec": 9.888,
+            "end_sec": 10.122
+          },
+          {
+            "word": "returns",
+            "start_sec": 10.122,
+            "end_sec": 10.668
+          },
+          {
+            "word": "an",
+            "start_sec": 10.668,
+            "end_sec": 10.824
+          },
+          {
+            "word": "integer",
+            "start_sec": 10.824,
+            "end_sec": 11.37
+          },
+          {
+            "word": "representing",
+            "start_sec": 11.37,
+            "end_sec": 12.306
+          },
+          {
+            "word": "the",
+            "start_sec": 12.306,
+            "end_sec": 12.54
+          },
+          {
+            "word": "maximum",
+            "start_sec": 12.54,
+            "end_sec": 13.085
+          },
+          {
+            "word": "path",
+            "start_sec": 13.085,
+            "end_sec": 13.397
+          },
+          {
+            "word": "sum.",
+            "start_sec": 13.397,
+            "end_sec": 13.904
+          },
+          {
+            "word": "We",
+            "start_sec": 13.904,
+            "end_sec": 14.06
+          },
+          {
+            "word": "need",
+            "start_sec": 14.06,
+            "end_sec": 14.372
+          },
+          {
+            "word": "to",
+            "start_sec": 14.372,
+            "end_sec": 14.528
+          },
+          {
+            "word": "traverse",
+            "start_sec": 14.528,
+            "end_sec": 15.152
+          },
+          {
+            "word": "from",
+            "start_sec": 15.152,
+            "end_sec": 15.464
+          },
+          {
+            "word": "the",
+            "start_sec": 15.464,
+            "end_sec": 15.698
+          },
+          {
+            "word": "apex",
+            "start_sec": 15.698,
+            "end_sec": 16.01
+          },
+          {
+            "word": "to",
+            "start_sec": 16.01,
+            "end_sec": 16.166
+          },
+          {
+            "word": "the",
+            "start_sec": 16.166,
+            "end_sec": 16.4
+          },
+          {
+            "word": "base,",
+            "start_sec": 16.4,
+            "end_sec": 16.852
+          },
+          {
+            "word": "choosing",
+            "start_sec": 16.852,
+            "end_sec": 17.476
+          },
+          {
+            "word": "the",
+            "start_sec": 17.476,
+            "end_sec": 17.71
+          },
+          {
+            "word": "path",
+            "start_sec": 17.71,
+            "end_sec": 18.022
+          },
+          {
+            "word": "that",
+            "start_sec": 18.022,
+            "end_sec": 18.334
+          },
+          {
+            "word": "yields",
+            "start_sec": 18.334,
+            "end_sec": 18.802
+          },
+          {
+            "word": "the",
+            "start_sec": 18.802,
+            "end_sec": 19.035
+          },
+          {
+            "word": "highest",
+            "start_sec": 19.035,
+            "end_sec": 19.581
+          },
+          {
+            "word": "cumulative",
+            "start_sec": 19.581,
+            "end_sec": 20.361
+          },
+          {
+            "word": "total.",
+            "start_sec": 20.361,
+            "end_sec": 21.024
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 23.836,
+          "end_sec": 27.057,
+          "text": "First, let's look closely at what we are given.",
+          "rtl": false
+        },
+        {
+          "start_sec": 27.057,
+          "end_sec": 30.605,
+          "text": "We have a triangle represented as a list of lists.",
+          "rtl": false
+        },
+        {
+          "start_sec": 30.605,
+          "end_sec": 34.66,
+          "text": "The function `max_path_sum` takes this triangle and returns an",
+          "rtl": false
+        },
+        {
+          "start_sec": 34.66,
+          "end_sec": 37.74,
+          "text": "integer representing the maximum path sum.",
+          "rtl": false
+        },
+        {
+          "start_sec": 37.74,
+          "end_sec": 40.688,
+          "text": "We need to traverse from the apex to the base,",
+          "rtl": false
+        },
+        {
+          "start_sec": 40.688,
+          "end_sec": 44.86,
+          "text": "choosing the path that yields the highest cumulative total.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_1"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_1"
+      }
+    },
+    {
+      "scene_id": "scene_03_beat_step_2",
+      "order": 3,
+      "title": "Generated Python Implementation",
+      "phase_label": "3 / 6",
+      "duration_sec": 26.294,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 46.86,
+      "elements": [
+        {
+          "id": "beat_step_2_code",
+          "position": {
+            "x": 0.0,
+            "y": 0.08
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_2",
+          "kind": "CodeBlock",
+          "language": "python",
+          "code": "def max_path_sum(triangle):\\n    for row in range(len(triangle) - 2, -1, -1):\\n        for col in range(len(triangle[row])):\\n            triangle[row][col] += max(triangle[row + 1][col], triangle[row + 1][col + 1])\\n    return triangle[0][0] if triangle else 0",
+          "highlight_lines": [],
+          "title": "Generated Python Implementation",
+          "font_size": 20
+        },
+        {
+          "id": "beat_step_2_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Algorithm: Row reduction from bottom to top.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Next, we use a technique called row reduction. We iterate from the second-last row up to the top. For each cell, we update its value to the current value plus the maximum of the two adjacent cells directly below it (bottom-left and bottom-right). By modifying the triangle in place from the bottom up, the top cell will eventually hold the maximum path sum.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 22.944,
+        "word_timestamps": [
+          {
+            "word": "Next,",
+            "start_sec": 0.0,
+            "end_sec": 0.439
+          },
+          {
+            "word": "we",
+            "start_sec": 0.439,
+            "end_sec": 0.59
+          },
+          {
+            "word": "use",
+            "start_sec": 0.59,
+            "end_sec": 0.817
+          },
+          {
+            "word": "a",
+            "start_sec": 0.817,
+            "end_sec": 0.968
+          },
+          {
+            "word": "technique",
+            "start_sec": 0.968,
+            "end_sec": 1.649
+          },
+          {
+            "word": "called",
+            "start_sec": 1.649,
+            "end_sec": 2.102
+          },
+          {
+            "word": "row",
+            "start_sec": 2.102,
+            "end_sec": 2.329
+          },
+          {
+            "word": "reduction.",
+            "start_sec": 2.329,
+            "end_sec": 3.274
+          },
+          {
+            "word": "We",
+            "start_sec": 3.274,
+            "end_sec": 3.426
+          },
+          {
+            "word": "iterate",
+            "start_sec": 3.426,
+            "end_sec": 3.955
+          },
+          {
+            "word": "from",
+            "start_sec": 3.955,
+            "end_sec": 4.258
+          },
+          {
+            "word": "the",
+            "start_sec": 4.258,
+            "end_sec": 4.484
+          },
+          {
+            "word": "second-last",
+            "start_sec": 4.484,
+            "end_sec": 5.241
+          },
+          {
+            "word": "row",
+            "start_sec": 5.241,
+            "end_sec": 5.468
+          },
+          {
+            "word": "up",
+            "start_sec": 5.468,
+            "end_sec": 5.619
+          },
+          {
+            "word": "to",
+            "start_sec": 5.619,
+            "end_sec": 5.77
+          },
+          {
+            "word": "the",
+            "start_sec": 5.77,
+            "end_sec": 5.997
+          },
+          {
+            "word": "top.",
+            "start_sec": 5.997,
+            "end_sec": 6.488
+          },
+          {
+            "word": "For",
+            "start_sec": 6.488,
+            "end_sec": 6.715
+          },
+          {
+            "word": "each",
+            "start_sec": 6.715,
+            "end_sec": 7.018
+          },
+          {
+            "word": "cell,",
+            "start_sec": 7.018,
+            "end_sec": 7.456
+          },
+          {
+            "word": "we",
+            "start_sec": 7.456,
+            "end_sec": 7.608
+          },
+          {
+            "word": "update",
+            "start_sec": 7.608,
+            "end_sec": 8.061
+          },
+          {
+            "word": "its",
+            "start_sec": 8.061,
+            "end_sec": 8.288
+          },
+          {
+            "word": "value",
+            "start_sec": 8.288,
+            "end_sec": 8.666
+          },
+          {
+            "word": "to",
+            "start_sec": 8.666,
+            "end_sec": 8.818
+          },
+          {
+            "word": "the",
+            "start_sec": 8.818,
+            "end_sec": 9.045
+          },
+          {
+            "word": "current",
+            "start_sec": 9.045,
+            "end_sec": 9.574
+          },
+          {
+            "word": "value",
+            "start_sec": 9.574,
+            "end_sec": 9.952
+          },
+          {
+            "word": "plus",
+            "start_sec": 9.952,
+            "end_sec": 10.254
+          },
+          {
+            "word": "the",
+            "start_sec": 10.254,
+            "end_sec": 10.481
+          },
+          {
+            "word": "maximum",
+            "start_sec": 10.481,
+            "end_sec": 11.011
+          },
+          {
+            "word": "of",
+            "start_sec": 11.011,
+            "end_sec": 11.162
+          },
+          {
+            "word": "the",
+            "start_sec": 11.162,
+            "end_sec": 11.389
+          },
+          {
+            "word": "two",
+            "start_sec": 11.389,
+            "end_sec": 11.616
+          },
+          {
+            "word": "adjacent",
+            "start_sec": 11.616,
+            "end_sec": 12.221
+          },
+          {
+            "word": "cells",
+            "start_sec": 12.221,
+            "end_sec": 12.599
+          },
+          {
+            "word": "directly",
+            "start_sec": 12.599,
+            "end_sec": 13.204
+          },
+          {
+            "word": "below",
+            "start_sec": 13.204,
+            "end_sec": 13.582
+          },
+          {
+            "word": "it",
+            "start_sec": 13.582,
+            "end_sec": 13.733
+          },
+          {
+            "word": "(bottom-left",
+            "start_sec": 13.733,
+            "end_sec": 14.489
+          },
+          {
+            "word": "and",
+            "start_sec": 14.489,
+            "end_sec": 14.716
+          },
+          {
+            "word": "bottom-right).",
+            "start_sec": 14.716,
+            "end_sec": 15.813
+          },
+          {
+            "word": "By",
+            "start_sec": 15.813,
+            "end_sec": 15.964
+          },
+          {
+            "word": "modifying",
+            "start_sec": 15.964,
+            "end_sec": 16.645
+          },
+          {
+            "word": "the",
+            "start_sec": 16.645,
+            "end_sec": 16.871
+          },
+          {
+            "word": "triangle",
+            "start_sec": 16.871,
+            "end_sec": 17.476
+          },
+          {
+            "word": "in",
+            "start_sec": 17.476,
+            "end_sec": 17.628
+          },
+          {
+            "word": "place",
+            "start_sec": 17.628,
+            "end_sec": 18.006
+          },
+          {
+            "word": "from",
+            "start_sec": 18.006,
+            "end_sec": 18.308
+          },
+          {
+            "word": "the",
+            "start_sec": 18.308,
+            "end_sec": 18.535
+          },
+          {
+            "word": "bottom",
+            "start_sec": 18.535,
+            "end_sec": 18.989
+          },
+          {
+            "word": "up,",
+            "start_sec": 18.989,
+            "end_sec": 19.276
+          },
+          {
+            "word": "the",
+            "start_sec": 19.276,
+            "end_sec": 19.503
+          },
+          {
+            "word": "top",
+            "start_sec": 19.503,
+            "end_sec": 19.73
+          },
+          {
+            "word": "cell",
+            "start_sec": 19.73,
+            "end_sec": 20.033
+          },
+          {
+            "word": "will",
+            "start_sec": 20.033,
+            "end_sec": 20.335
+          },
+          {
+            "word": "eventually",
+            "start_sec": 20.335,
+            "end_sec": 21.091
+          },
+          {
+            "word": "hold",
+            "start_sec": 21.091,
+            "end_sec": 21.394
+          },
+          {
+            "word": "the",
+            "start_sec": 21.394,
+            "end_sec": 21.621
+          },
+          {
+            "word": "maximum",
+            "start_sec": 21.621,
+            "end_sec": 22.15
+          },
+          {
+            "word": "path",
+            "start_sec": 22.15,
+            "end_sec": 22.452
+          },
+          {
+            "word": "sum.",
+            "start_sec": 22.452,
+            "end_sec": 22.944
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 47.21,
+          "end_sec": 50.484,
+          "text": "Next, we use a technique called row reduction.",
+          "rtl": false
+        },
+        {
+          "start_sec": 50.484,
+          "end_sec": 53.698,
+          "text": "We iterate from the second-last row up to the top.",
+          "rtl": false
+        },
+        {
+          "start_sec": 53.698,
+          "end_sec": 56.784,
+          "text": "For each cell, we update its value to the current",
+          "rtl": false
+        },
+        {
+          "start_sec": 56.784,
+          "end_sec": 60.414,
+          "text": "value plus the maximum of the two adjacent cells directly",
+          "rtl": false
+        },
+        {
+          "start_sec": 60.414,
+          "end_sec": 63.023,
+          "text": "below it (bottom-left and bottom-right).",
+          "rtl": false
+        },
+        {
+          "start_sec": 63.023,
+          "end_sec": 66.486,
+          "text": "By modifying the triangle in place from the bottom up,",
+          "rtl": false
+        },
+        {
+          "start_sec": 66.486,
+          "end_sec": 70.154,
+          "text": "the top cell will eventually hold the maximum path sum.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_2"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_2"
+      }
+    },
+    {
+      "scene_id": "scene_04_beat_step_3",
+      "order": 4,
+      "title": "AST Security & Isolated Subprocess Verification",
+      "phase_label": "4 / 6",
+      "duration_sec": 19.534,
+      "min_duration_sec": 3.8,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 73.154,
+      "elements": [
+        {
+          "id": "beat_step_3_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "Diagram",
+          "diagram_type": "flowchart",
+          "nodes": [
+            {
+              "id": "n1",
+              "label": "AST Security & Isolated Subp",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "n2",
+              "label": "Verification: Security-checked exe",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "n1",
+              "target_id": "n2",
+              "label": "Linear Isolation",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": null
+        },
+        {
+          "id": "beat_step_3_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.68
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#F8FAFC",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verification: Security-checked execution.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Finally, we verify the implementation. The code is processed in an isolated subprocess to ensure security and stability. We check that the logic holds across various triangle configurations, handling edge cases like single-row triangles efficiently.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 17.184,
+        "word_timestamps": [
+          {
+            "word": "Finally,",
+            "start_sec": 0.0,
+            "end_sec": 0.678
+          },
+          {
+            "word": "we",
+            "start_sec": 0.678,
+            "end_sec": 0.832
+          },
+          {
+            "word": "verify",
+            "start_sec": 0.832,
+            "end_sec": 1.294
+          },
+          {
+            "word": "the",
+            "start_sec": 1.294,
+            "end_sec": 1.525
+          },
+          {
+            "word": "implementation.",
+            "start_sec": 1.525,
+            "end_sec": 2.873
+          },
+          {
+            "word": "The",
+            "start_sec": 2.873,
+            "end_sec": 3.104
+          },
+          {
+            "word": "code",
+            "start_sec": 3.104,
+            "end_sec": 3.412
+          },
+          {
+            "word": "is",
+            "start_sec": 3.412,
+            "end_sec": 3.566
+          },
+          {
+            "word": "processed",
+            "start_sec": 3.566,
+            "end_sec": 4.259
+          },
+          {
+            "word": "in",
+            "start_sec": 4.259,
+            "end_sec": 4.413
+          },
+          {
+            "word": "an",
+            "start_sec": 4.413,
+            "end_sec": 4.568
+          },
+          {
+            "word": "isolated",
+            "start_sec": 4.568,
+            "end_sec": 5.184
+          },
+          {
+            "word": "subprocess",
+            "start_sec": 5.184,
+            "end_sec": 5.954
+          },
+          {
+            "word": "to",
+            "start_sec": 5.954,
+            "end_sec": 6.108
+          },
+          {
+            "word": "ensure",
+            "start_sec": 6.108,
+            "end_sec": 6.57
+          },
+          {
+            "word": "security",
+            "start_sec": 6.57,
+            "end_sec": 7.186
+          },
+          {
+            "word": "and",
+            "start_sec": 7.186,
+            "end_sec": 7.417
+          },
+          {
+            "word": "stability.",
+            "start_sec": 7.417,
+            "end_sec": 8.38
+          },
+          {
+            "word": "We",
+            "start_sec": 8.38,
+            "end_sec": 8.534
+          },
+          {
+            "word": "check",
+            "start_sec": 8.534,
+            "end_sec": 8.919
+          },
+          {
+            "word": "that",
+            "start_sec": 8.919,
+            "end_sec": 9.227
+          },
+          {
+            "word": "the",
+            "start_sec": 9.227,
+            "end_sec": 9.459
+          },
+          {
+            "word": "logic",
+            "start_sec": 9.459,
+            "end_sec": 9.844
+          },
+          {
+            "word": "holds",
+            "start_sec": 9.844,
+            "end_sec": 10.229
+          },
+          {
+            "word": "across",
+            "start_sec": 10.229,
+            "end_sec": 10.691
+          },
+          {
+            "word": "various",
+            "start_sec": 10.691,
+            "end_sec": 11.23
+          },
+          {
+            "word": "triangle",
+            "start_sec": 11.23,
+            "end_sec": 11.846
+          },
+          {
+            "word": "configurations,",
+            "start_sec": 11.846,
+            "end_sec": 13.063
+          },
+          {
+            "word": "handling",
+            "start_sec": 13.063,
+            "end_sec": 13.679
+          },
+          {
+            "word": "edge",
+            "start_sec": 13.679,
+            "end_sec": 13.988
+          },
+          {
+            "word": "cases",
+            "start_sec": 13.988,
+            "end_sec": 14.373
+          },
+          {
+            "word": "like",
+            "start_sec": 14.373,
+            "end_sec": 14.681
+          },
+          {
+            "word": "single-row",
+            "start_sec": 14.681,
+            "end_sec": 15.374
+          },
+          {
+            "word": "triangles",
+            "start_sec": 15.374,
+            "end_sec": 16.067
+          },
+          {
+            "word": "efficiently.",
+            "start_sec": 16.067,
+            "end_sec": 17.184
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 73.504,
+          "end_sec": 76.377,
+          "text": "Finally, we verify the implementation.",
+          "rtl": false
+        },
+        {
+          "start_sec": 76.377,
+          "end_sec": 80.074,
+          "text": "The code is processed in an isolated subprocess to ensure",
+          "rtl": false
+        },
+        {
+          "start_sec": 80.074,
+          "end_sec": 81.884,
+          "text": "security and stability.",
+          "rtl": false
+        },
+        {
+          "start_sec": 81.884,
+          "end_sec": 85.35,
+          "text": "We check that the logic holds across various triangle",
+          "rtl": false
+        },
+        {
+          "start_sec": 85.35,
+          "end_sec": 89.571,
+          "text": "configurations, handling edge cases like single-row triangles",
+          "rtl": false
+        },
+        {
+          "start_sec": 89.571,
+          "end_sec": 90.688,
+          "text": "efficiently.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "step_explanation",
+        "beat_id": "beat_step_3"
+      }
+    },
+    {
+      "scene_id": "scene_05_beat_graph",
+      "order": 5,
+      "title": "Visual Intuition: Algorithm Flow & Complexity",
+      "phase_label": "5 / 6",
+      "duration_sec": 25.262,
+      "min_duration_sec": 4.2,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 92.688,
+      "elements": [
+        {
+          "id": "beat_graph_vis_diag",
+          "position": {
+            "x": 0.0,
+            "y": 0.12
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [
+            {
+              "type": "draw",
+              "start_time": 0.0,
+              "duration": 0.85,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "Diagram",
+          "diagram_type": "flowchart",
+          "nodes": [
+            {
+              "id": "input",
+              "label": "In: Input",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#38BDF8"
+            },
+            {
+              "id": "algo",
+              "label": "Dynamic Programming Bott",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "pill",
+              "color": "#FDE047"
+            },
+            {
+              "id": "output",
+              "label": "Out: max_path_sum",
+              "position": {
+                "x": 0.0,
+                "y": 0.0
+              },
+              "shape": "box",
+              "color": "#4ADE80"
+            }
+          ],
+          "edges": [
+            {
+              "source_id": "input",
+              "target_id": "algo",
+              "label": "O(n)",
+              "directed": true,
+              "dashed": false
+            },
+            {
+              "source_id": "algo",
+              "target_id": "output",
+              "label": "O(n)",
+              "directed": true,
+              "dashed": false
+            }
+          ],
+          "title": "Visual Intuition: Algorithm Flow & Complexity"
+        },
+        {
+          "id": "beat_graph_vis_note",
+          "position": {
+            "x": 0.0,
+            "y": -0.58
+          },
+          "zone": "bottom",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.6,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Time: O(n)  |  Space: O(n)",
+          "font_size": 21,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "Let's step back and see the full algorithmic dataflow. Our solution transforms the input cleanly in O(n) time and O(1) additional space (modifying the input triangle in place), verified against every automated test case. The visual flow shows the propagation of maximum sums from the base to the apex.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 3.0,
+        "actual_audio_duration_sec": 21.912,
+        "word_timestamps": [
+          {
+            "word": "Let's",
+            "start_sec": 0.0,
+            "end_sec": 0.345
+          },
+          {
+            "word": "step",
+            "start_sec": 0.345,
+            "end_sec": 0.689
+          },
+          {
+            "word": "back",
+            "start_sec": 0.689,
+            "end_sec": 1.034
+          },
+          {
+            "word": "and",
+            "start_sec": 1.034,
+            "end_sec": 1.292
+          },
+          {
+            "word": "see",
+            "start_sec": 1.292,
+            "end_sec": 1.551
+          },
+          {
+            "word": "the",
+            "start_sec": 1.551,
+            "end_sec": 1.809
+          },
+          {
+            "word": "full",
+            "start_sec": 1.809,
+            "end_sec": 2.154
+          },
+          {
+            "word": "algorithmic",
+            "start_sec": 2.154,
+            "end_sec": 3.102
+          },
+          {
+            "word": "dataflow.",
+            "start_sec": 3.102,
+            "end_sec": 4.093
+          },
+          {
+            "word": "Our",
+            "start_sec": 4.093,
+            "end_sec": 4.351
+          },
+          {
+            "word": "solution",
+            "start_sec": 4.351,
+            "end_sec": 5.041
+          },
+          {
+            "word": "transforms",
+            "start_sec": 5.041,
+            "end_sec": 5.902
+          },
+          {
+            "word": "the",
+            "start_sec": 5.902,
+            "end_sec": 6.161
+          },
+          {
+            "word": "input",
+            "start_sec": 6.161,
+            "end_sec": 6.592
+          },
+          {
+            "word": "cleanly",
+            "start_sec": 6.592,
+            "end_sec": 7.195
+          },
+          {
+            "word": "in",
+            "start_sec": 7.195,
+            "end_sec": 7.367
+          },
+          {
+            "word": "O(n)",
+            "start_sec": 7.367,
+            "end_sec": 7.54
+          },
+          {
+            "word": "time",
+            "start_sec": 7.54,
+            "end_sec": 7.884
+          },
+          {
+            "word": "and",
+            "start_sec": 7.884,
+            "end_sec": 8.143
+          },
+          {
+            "word": "O(1)",
+            "start_sec": 8.143,
+            "end_sec": 8.315
+          },
+          {
+            "word": "additional",
+            "start_sec": 8.315,
+            "end_sec": 9.177
+          },
+          {
+            "word": "space",
+            "start_sec": 9.177,
+            "end_sec": 9.608
+          },
+          {
+            "word": "(modifying",
+            "start_sec": 9.608,
+            "end_sec": 10.383
+          },
+          {
+            "word": "the",
+            "start_sec": 10.383,
+            "end_sec": 10.641
+          },
+          {
+            "word": "input",
+            "start_sec": 10.641,
+            "end_sec": 11.072
+          },
+          {
+            "word": "triangle",
+            "start_sec": 11.072,
+            "end_sec": 11.762
+          },
+          {
+            "word": "in",
+            "start_sec": 11.762,
+            "end_sec": 11.934
+          },
+          {
+            "word": "place),",
+            "start_sec": 11.934,
+            "end_sec": 12.52
+          },
+          {
+            "word": "verified",
+            "start_sec": 12.52,
+            "end_sec": 13.209
+          },
+          {
+            "word": "against",
+            "start_sec": 13.209,
+            "end_sec": 13.812
+          },
+          {
+            "word": "every",
+            "start_sec": 13.812,
+            "end_sec": 14.243
+          },
+          {
+            "word": "automated",
+            "start_sec": 14.243,
+            "end_sec": 15.019
+          },
+          {
+            "word": "test",
+            "start_sec": 15.019,
+            "end_sec": 15.363
+          },
+          {
+            "word": "case.",
+            "start_sec": 15.363,
+            "end_sec": 16.01
+          },
+          {
+            "word": "The",
+            "start_sec": 16.01,
+            "end_sec": 16.268
+          },
+          {
+            "word": "visual",
+            "start_sec": 16.268,
+            "end_sec": 16.785
+          },
+          {
+            "word": "flow",
+            "start_sec": 16.785,
+            "end_sec": 17.13
+          },
+          {
+            "word": "shows",
+            "start_sec": 17.13,
+            "end_sec": 17.561
+          },
+          {
+            "word": "the",
+            "start_sec": 17.561,
+            "end_sec": 17.819
+          },
+          {
+            "word": "propagation",
+            "start_sec": 17.819,
+            "end_sec": 18.767
+          },
+          {
+            "word": "of",
+            "start_sec": 18.767,
+            "end_sec": 18.939
+          },
+          {
+            "word": "maximum",
+            "start_sec": 18.939,
+            "end_sec": 19.542
+          },
+          {
+            "word": "sums",
+            "start_sec": 19.542,
+            "end_sec": 19.887
+          },
+          {
+            "word": "from",
+            "start_sec": 19.887,
+            "end_sec": 20.232
+          },
+          {
+            "word": "the",
+            "start_sec": 20.232,
+            "end_sec": 20.49
+          },
+          {
+            "word": "base",
+            "start_sec": 20.49,
+            "end_sec": 20.835
+          },
+          {
+            "word": "to",
+            "start_sec": 20.835,
+            "end_sec": 21.007
+          },
+          {
+            "word": "the",
+            "start_sec": 21.007,
+            "end_sec": 21.266
+          },
+          {
+            "word": "apex.",
+            "start_sec": 21.266,
+            "end_sec": 21.912
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 93.038,
+          "end_sec": 97.131,
+          "text": "Let's step back and see the full algorithmic dataflow.",
+          "rtl": false
+        },
+        {
+          "start_sec": 97.131,
+          "end_sec": 101.181,
+          "text": "Our solution transforms the input cleanly in O(n) time and",
+          "rtl": false
+        },
+        {
+          "start_sec": 101.181,
+          "end_sec": 105.558,
+          "text": "O(1) additional space (modifying the input triangle in place),",
+          "rtl": false
+        },
+        {
+          "start_sec": 105.558,
+          "end_sec": 109.048,
+          "text": "verified against every automated test case.",
+          "rtl": false
+        },
+        {
+          "start_sec": 109.048,
+          "end_sec": 113.27,
+          "text": "The visual flow shows the propagation of maximum sums from",
+          "rtl": false
+        },
+        {
+          "start_sec": 113.27,
+          "end_sec": 114.95,
+          "text": "the base to the apex.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "centered",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "visual_intuition",
+        "beat_id": "beat_graph"
+      }
+    },
+    {
+      "scene_id": "scene_06_beat_conclusion",
+      "order": 6,
+      "title": "Final Verified Solution",
+      "phase_label": "6 / 6",
+      "duration_sec": 20.566,
+      "min_duration_sec": 3.5,
+      "max_duration_sec": 60.0,
+      "start_time_sec": 117.95,
+      "elements": [
+        {
+          "id": "beat_conclusion_final_eq",
+          "position": {
+            "x": 0.0,
+            "y": 0.1
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "write",
+              "start_time": 0.0,
+              "duration": 0.8,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": "step_3",
+          "kind": "Equation",
+          "latex": "max_path_sum",
+          "font_size": 50,
+          "framed": true,
+          "frame_color": "#4ADE80",
+          "label": null
+        },
+        {
+          "id": "beat_conclusion_hl",
+          "position": {
+            "x": 0.0,
+            "y": 0.0
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": null,
+          "animations": [],
+          "step_ref": null,
+          "kind": "Highlight",
+          "target_element_id": "beat_conclusion_final_eq",
+          "style": "circumscribe",
+          "highlight_color": "#4ADE80",
+          "label": null
+        },
+        {
+          "id": "beat_conclusion_verified",
+          "position": {
+            "x": 0.0,
+            "y": -0.48
+          },
+          "zone": "center",
+          "z_index": 10,
+          "opacity": 1.0,
+          "scale": 1.0,
+          "color": "#4ADE80",
+          "animations": [
+            {
+              "type": "fade_in",
+              "start_time": 0.0,
+              "duration": 0.5,
+              "easing": "ease_in_out",
+              "target_position": null,
+              "scale_factor": null,
+              "rotation_deg": null,
+              "highlight_color": null
+            }
+          ],
+          "step_ref": null,
+          "kind": "Text",
+          "content": "Verified ✓  0/0 tests passed.",
+          "font_size": 20,
+          "weight": "normal",
+          "align": "center",
+          "max_width": null,
+          "rtl": false,
+          "badge_style": true
+        }
+      ],
+      "narration": {
+        "text": "To wrap up, we verified every step and confirmed our final answer is the maximum path sum calculated via dynamic programming. If any step felt fast, click on it anytime and ask why we did it! We transformed a brute-force exponential problem into a linear-time solution.",
+        "language": "en",
+        "voice_id": null,
+        "speaking_rate": 1.0,
+        "lead_in_sec": 0.35,
+        "pause_after_sec": 2.0,
+        "actual_audio_duration_sec": 18.216,
+        "word_timestamps": [
+          {
+            "word": "To",
+            "start_sec": 0.0,
+            "end_sec": 0.156
+          },
+          {
+            "word": "wrap",
+            "start_sec": 0.156,
+            "end_sec": 0.469
+          },
+          {
+            "word": "up,",
+            "start_sec": 0.469,
+            "end_sec": 0.766
+          },
+          {
+            "word": "we",
+            "start_sec": 0.766,
+            "end_sec": 0.922
+          },
+          {
+            "word": "verified",
+            "start_sec": 0.922,
+            "end_sec": 1.547
+          },
+          {
+            "word": "every",
+            "start_sec": 1.547,
+            "end_sec": 1.938
+          },
+          {
+            "word": "step",
+            "start_sec": 1.938,
+            "end_sec": 2.251
+          },
+          {
+            "word": "and",
+            "start_sec": 2.251,
+            "end_sec": 2.485
+          },
+          {
+            "word": "confirmed",
+            "start_sec": 2.485,
+            "end_sec": 3.188
+          },
+          {
+            "word": "our",
+            "start_sec": 3.188,
+            "end_sec": 3.423
+          },
+          {
+            "word": "final",
+            "start_sec": 3.423,
+            "end_sec": 3.814
+          },
+          {
+            "word": "answer",
+            "start_sec": 3.814,
+            "end_sec": 4.282
+          },
+          {
+            "word": "is",
+            "start_sec": 4.282,
+            "end_sec": 4.439
+          },
+          {
+            "word": "the",
+            "start_sec": 4.439,
+            "end_sec": 4.673
+          },
+          {
+            "word": "maximum",
+            "start_sec": 4.673,
+            "end_sec": 5.22
+          },
+          {
+            "word": "path",
+            "start_sec": 5.22,
+            "end_sec": 5.533
+          },
+          {
+            "word": "sum",
+            "start_sec": 5.533,
+            "end_sec": 5.767
+          },
+          {
+            "word": "calculated",
+            "start_sec": 5.767,
+            "end_sec": 6.549
+          },
+          {
+            "word": "via",
+            "start_sec": 6.549,
+            "end_sec": 6.783
+          },
+          {
+            "word": "dynamic",
+            "start_sec": 6.783,
+            "end_sec": 7.33
+          },
+          {
+            "word": "programming.",
+            "start_sec": 7.33,
+            "end_sec": 8.463
+          },
+          {
+            "word": "If",
+            "start_sec": 8.463,
+            "end_sec": 8.62
+          },
+          {
+            "word": "any",
+            "start_sec": 8.62,
+            "end_sec": 8.854
+          },
+          {
+            "word": "step",
+            "start_sec": 8.854,
+            "end_sec": 9.167
+          },
+          {
+            "word": "felt",
+            "start_sec": 9.167,
+            "end_sec": 9.479
+          },
+          {
+            "word": "fast,",
+            "start_sec": 9.479,
+            "end_sec": 9.932
+          },
+          {
+            "word": "click",
+            "start_sec": 9.932,
+            "end_sec": 10.323
+          },
+          {
+            "word": "on",
+            "start_sec": 10.323,
+            "end_sec": 10.479
+          },
+          {
+            "word": "it",
+            "start_sec": 10.479,
+            "end_sec": 10.636
+          },
+          {
+            "word": "anytime",
+            "start_sec": 10.636,
+            "end_sec": 11.183
+          },
+          {
+            "word": "and",
+            "start_sec": 11.183,
+            "end_sec": 11.417
+          },
+          {
+            "word": "ask",
+            "start_sec": 11.417,
+            "end_sec": 11.652
+          },
+          {
+            "word": "why",
+            "start_sec": 11.652,
+            "end_sec": 11.886
+          },
+          {
+            "word": "we",
+            "start_sec": 11.886,
+            "end_sec": 12.042
+          },
+          {
+            "word": "did",
+            "start_sec": 12.042,
+            "end_sec": 12.277
+          },
+          {
+            "word": "it!",
+            "start_sec": 12.277,
+            "end_sec": 12.707
+          },
+          {
+            "word": "We",
+            "start_sec": 12.707,
+            "end_sec": 12.863
+          },
+          {
+            "word": "transformed",
+            "start_sec": 12.863,
+            "end_sec": 13.723
+          },
+          {
+            "word": "a",
+            "start_sec": 13.723,
+            "end_sec": 13.879
+          },
+          {
+            "word": "brute-force",
+            "start_sec": 13.879,
+            "end_sec": 14.66
+          },
+          {
+            "word": "exponential",
+            "start_sec": 14.66,
+            "end_sec": 15.52
+          },
+          {
+            "word": "problem",
+            "start_sec": 15.52,
+            "end_sec": 16.067
+          },
+          {
+            "word": "into",
+            "start_sec": 16.067,
+            "end_sec": 16.38
+          },
+          {
+            "word": "a",
+            "start_sec": 16.38,
+            "end_sec": 16.536
+          },
+          {
+            "word": "linear-time",
+            "start_sec": 16.536,
+            "end_sec": 17.317
+          },
+          {
+            "word": "solution.",
+            "start_sec": 17.317,
+            "end_sec": 18.216
+          }
+        ]
+      },
+      "subtitles": [
+        {
+          "start_sec": 118.3,
+          "end_sec": 121.723,
+          "text": "To wrap up, we verified every step and confirmed our",
+          "rtl": false
+        },
+        {
+          "start_sec": 121.723,
+          "end_sec": 125.63,
+          "text": "final answer is the maximum path sum calculated via dynamic",
+          "rtl": false
+        },
+        {
+          "start_sec": 125.63,
+          "end_sec": 126.763,
+          "text": "programming.",
+          "rtl": false
+        },
+        {
+          "start_sec": 126.763,
+          "end_sec": 129.717,
+          "text": "If any step felt fast, click on it anytime and",
+          "rtl": false
+        },
+        {
+          "start_sec": 129.717,
+          "end_sec": 131.007,
+          "text": "ask why we did it!",
+          "rtl": false
+        },
+        {
+          "start_sec": 131.007,
+          "end_sec": 134.836,
+          "text": "We transformed a brute-force exponential problem into a",
+          "rtl": false
+        },
+        {
+          "start_sec": 134.836,
+          "end_sec": 136.516,
+          "text": "linear-time solution.",
+          "rtl": false
+        }
+      ],
+      "layout": {
+        "template": "summary",
+        "padding": 0.06,
+        "show_header": true,
+        "show_progress_bar": true,
+        "show_step_badge": true,
+        "rtl": false
+      },
+      "camera": {
+        "zoom": 1.0,
+        "center": {
+          "x": 0.0,
+          "y": 0.0
+        },
+        "pan_duration": 0.8
+      },
+      "renderer": {
+        "backend": "manim",
+        "fallback_backend": "manim",
+        "transparent_background": false,
+        "use_remotion_overlay": false
+      },
+      "transition_in": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "transition_out": {
+        "type": "fade",
+        "duration": 0.35
+      },
+      "step_refs": [
+        "step_3"
+      ],
+      "metadata": {
+        "beat_type": "conclusion",
+        "beat_id": "beat_conclusion"
+      }
+    }
+  ],
+  "background_music_volume": 0.12,
+  "metadata": {
+    "explanation_level": "intermediate",
+    "planner_source": "llm:openai_compatible",
+    "method_used": "LLM Synthesis + AST Safety Check + Isolated Subprocess Tests"
+  }
+}

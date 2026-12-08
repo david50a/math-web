@@ -1,0 +1,159 @@
+1
+00:00:00,350 --> 00:00:01,153
+Welcome!
+
+2
+00:00:01,153 --> 00:00:05,204
+Today we will engineer an efficient solution for a triangular
+
+3
+00:00:05,204 --> 00:00:06,466
+grid of numbers.
+
+4
+00:00:06,466 --> 00:00:09,294
+Our goal is to find the maximum total from top
+
+5
+00:00:09,294 --> 00:00:12,719
+to bottom, moving only to adjacent numbers on the row
+
+6
+00:00:12,719 --> 00:00:13,522
+beneath.
+
+7
+00:00:13,522 --> 00:00:16,794
+We will trace the key invariant, verify the Python
+
+8
+00:00:16,794 --> 00:00:20,486
+implementation, and determine the Big-O complexity.
+
+9
+00:00:23,836 --> 00:00:27,057
+First, let's look closely at what we are given.
+
+10
+00:00:27,057 --> 00:00:30,605
+We have a triangle represented as a list of lists.
+
+11
+00:00:30,605 --> 00:00:34,660
+The function `max_path_sum` takes this triangle and returns an
+
+12
+00:00:34,660 --> 00:00:37,740
+integer representing the maximum path sum.
+
+13
+00:00:37,740 --> 00:00:40,688
+We need to traverse from the apex to the base,
+
+14
+00:00:40,688 --> 00:00:44,860
+choosing the path that yields the highest cumulative total.
+
+15
+00:00:47,210 --> 00:00:50,484
+Next, we use a technique called row reduction.
+
+16
+00:00:50,484 --> 00:00:53,698
+We iterate from the second-last row up to the top.
+
+17
+00:00:53,698 --> 00:00:56,784
+For each cell, we update its value to the current
+
+18
+00:00:56,784 --> 00:01:00,414
+value plus the maximum of the two adjacent cells directly
+
+19
+00:01:00,414 --> 00:01:03,023
+below it (bottom-left and bottom-right).
+
+20
+00:01:03,023 --> 00:01:06,486
+By modifying the triangle in place from the bottom up,
+
+21
+00:01:06,486 --> 00:01:10,154
+the top cell will eventually hold the maximum path sum.
+
+22
+00:01:13,504 --> 00:01:16,377
+Finally, we verify the implementation.
+
+23
+00:01:16,377 --> 00:01:20,074
+The code is processed in an isolated subprocess to ensure
+
+24
+00:01:20,074 --> 00:01:21,884
+security and stability.
+
+25
+00:01:21,884 --> 00:01:25,350
+We check that the logic holds across various triangle
+
+26
+00:01:25,350 --> 00:01:29,571
+configurations, handling edge cases like single-row triangles
+
+27
+00:01:29,571 --> 00:01:30,688
+efficiently.
+
+28
+00:01:33,038 --> 00:01:37,131
+Let's step back and see the full algorithmic dataflow.
+
+29
+00:01:37,131 --> 00:01:41,181
+Our solution transforms the input cleanly in O(n) time and
+
+30
+00:01:41,181 --> 00:01:45,558
+O(1) additional space (modifying the input triangle in place),
+
+31
+00:01:45,558 --> 00:01:49,048
+verified against every automated test case.
+
+32
+00:01:49,048 --> 00:01:53,270
+The visual flow shows the propagation of maximum sums from
+
+33
+00:01:53,270 --> 00:01:54,950
+the base to the apex.
+
+34
+00:01:58,300 --> 00:02:01,723
+To wrap up, we verified every step and confirmed our
+
+35
+00:02:01,723 --> 00:02:05,630
+final answer is the maximum path sum calculated via dynamic
+
+36
+00:02:05,630 --> 00:02:06,763
+programming.
+
+37
+00:02:06,763 --> 00:02:09,717
+If any step felt fast, click on it anytime and
+
+38
+00:02:09,717 --> 00:02:11,007
+ask why we did it!
+
+39
+00:02:11,007 --> 00:02:14,836
+We transformed a brute-force exponential problem into a
+
+40
+00:02:14,836 --> 00:02:16,516
+linear-time solution.
