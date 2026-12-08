@@ -1,3 +1,4 @@
+import re
 from typing import Dict, Any, List
 from .nlu import NLUResult
 
@@ -157,8 +158,10 @@ def classify_problem(nlu: NLUResult) -> ClassificationResult:
             )
 
     # Geometry & Trigonometry: Right Triangle with Angles / Elevation / Depression / Ladder
+    # Use word boundaries so "triangle" never falsely matches "angle"!
+    has_trig_angle_cue = bool(re.search(r"\b(?:angle|degrees?|elevation|depression|inclined?|tilt)\b|°", t_lower))
     if (cat == "geometry" and sub == "right_triangle_trig") or (
-        any(w in t_lower for w in ["angle", "degree", "degrees", "°", "elevation", "depression", "inclined", "incline", "tilt"])
+        has_trig_angle_cue
         and any(w in t_lower for w in ["ladder", "wall", "tower", "building", "kite", "ramp", "tree", "shadow", "cliff", "hill", "ground", "right triangle", "hypotenuse"])
     ):
         return ClassificationResult(

@@ -107,8 +107,8 @@ def extract_quantities_and_entities(input_data: InterpretedInput) -> Tuple[List[
                     dim = UNIT_DIMENSIONS[tok]
                     break
 
-        # Check for angle without explicit unit (e.g. "forming a 65 angle")
-        if dim == "dimensionless" and ("angle" in surrounding_text or "deg" in surrounding_text):
+        # Check for angle without explicit unit (e.g. "forming a 65 angle") — use word boundary so "triangle" never matches!
+        if dim == "dimensionless" and re.search(r"\b(?:angle|degrees?|deg)\b|°", surrounding_text):
             dim = "angle"
             clean_unit = "degrees"
 
@@ -136,7 +136,7 @@ def extract_quantities_and_entities(input_data: InterpretedInput) -> Tuple[List[
             q_id = f"base_{q_counter}"
         elif "height" in surrounding_text or "wall" in surrounding_text and dim == "length":
             q_id = f"height_{q_counter}"
-        elif "angle" in surrounding_text:
+        elif re.search(r"\b(?:angle|degrees?|deg)\b|°", surrounding_text):
             q_id = f"angle_{q_counter}"
         elif "distance" in surrounding_text or "travel" in surrounding_text:
             q_id = f"distance_{q_counter}"
@@ -170,13 +170,84 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
     # Explicit variable target ("solve for y", "find z", "what is x")
     m_var = re.search(r'(?:solve\s+for|find\s+(?:the\s+value\s+of\s+)?|what\s+is\s+)\s*([a-zA-Z])\b', text_lower)
 
+    # Preserve length unit from existing quantities (e.g., cm, m, ft) instead of hardcoding km/m
+    detected_length_unit = next(
+        (q.unit for q in existing_quantities if q.dimension == "length" and q.unit),
+        None,
+    )
+    area_unit = f"sq {detected_length_unit}" if detected_length_unit else "sq m"
+
+    # Extract the question clause (last sentence containing '?', or final sentence)
+    q_sentences = [s.strip() for s in re.split(r'[.!\n]+', text_lower) if s.strip()]
+    q_clause = next((s for s in reversed(q_sentences) if '?' in s), q_sentences[-1] if q_sentences else text_lower)
+
+    # Right-triangle Pythagorean target detection (supports single target OR leg/hypotenuse + area)
+    has_angle_q = any(q.dimension == "angle" for q in existing_quantities)
+    is_pyth_context = (not has_angle_q) and any(
+        kw in text_lower for kw in ("right triangle", "hypotenuse", "pythagor")
+    )
+    if is_pyth_context:
+        hyp_given = bool(re.search(r"hypotenuse\b[^.\n,;?]{0,40}?(?:is|of|=|measures?|equals?)\s*\d", text_lower))
+        asking_leg = bool(re.search(
+            r"(?:other|missing|unknown|second|remaining)\s+leg|length\s+of\s+(?:the\s+)?(?:other\s+)?leg",
+            q_clause,
+        ))
+        asking_hyp = (not hyp_given) and (
+            "hypotenuse" in q_clause
+            or bool(re.search(r"(?:find|what\s+is|calculate|compute|determine|length\s+of)\s+(?:the\s+)?hypotenuse", text_lower))
+        )
+        asking_area = bool(re.search(r"\barea\b", q_clause))
+
+        if asking_leg or (hyp_given and ("leg" in text_lower or "side" in text_lower)):
+            targets.append(SemanticQuantity(
+                id="target_leg",
+                dimension="length",
+                value=None,
+                unit=detected_length_unit or "m",
+                is_target=True,
+                symbol_hint="b",
+                source_text="other leg target"
+            ))
+            if asking_area:
+                targets.append(SemanticQuantity(
+                    id="target_area",
+                    dimension="area",
+                    value=None,
+                    unit=area_unit,
+                    is_target=True,
+                    symbol_hint="A",
+                    source_text="triangle area target"
+                ))
+            return targets
+        if asking_hyp:
+            targets.append(SemanticQuantity(
+                id="target_hypotenuse",
+                dimension="length",
+                value=None,
+                unit=detected_length_unit or "m",
+                is_target=True,
+                symbol_hint="c",
+                source_text="hypotenuse target"
+            ))
+            if asking_area:
+                targets.append(SemanticQuantity(
+                    id="target_area",
+                    dimension="area",
+                    value=None,
+                    unit=area_unit,
+                    is_target=True,
+                    symbol_hint="A",
+                    source_text="triangle area target"
+                ))
+            return targets
+
     # Question matching
     if any(p in text_lower for p in ["how high", "what is the height", "how tall", "height of"]):
         targets.append(SemanticQuantity(
             id="target_height",
             dimension="length",
             value=None,
-            unit="m",
+            unit=detected_length_unit or "m",
             is_target=True,
             symbol_hint="h",
             source_text="height target"
@@ -201,14 +272,14 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
             symbol_hint="t",
             source_text="time target"
         ))
-    elif any(p in text_lower for p in ["how far", "what is the distance", "find the distance", "hypotenuse"]):
+    elif any(p in text_lower for p in ["how far", "what is the distance", "find the distance"]):
         targets.append(SemanticQuantity(
             id="target_distance",
             dimension="length",
             value=None,
-            unit="km",
+            unit=detected_length_unit or "km",
             is_target=True,
-            symbol_hint="c" if "hypotenuse" in text_lower else "d",
+            symbol_hint="d",
             source_text="distance target"
         ))
     elif any(p in text_lower for p in ["what is the area", "find the area", "area of"]):
@@ -216,7 +287,7 @@ def extract_target_unknowns(text: str, existing_quantities: List[SemanticQuantit
             id="target_area",
             dimension="area",
             value=None,
-            unit="sq m",
+            unit=area_unit,
             is_target=True,
             symbol_hint="A",
             source_text="area target"
@@ -317,20 +388,49 @@ def infer_semantic_relations(
         ))
         rel_counter += 1
     elif ("right triangle" in text_lower or "hypotenuse" in text_lower or "pythagor" in text_lower) and len(non_target_lengths) >= 2:
-        a_q, b_q = non_target_lengths[0], non_target_lengths[1]
-        target_q = next((q for q in quantities if q.is_target), None)
-        q_tail = text_lower.split("?")[-1] if "?" in text_lower else text_lower
-        asking_hypotenuse = bool(re.search(r"(?:find|what\s+is|calculate|compute|determine)\s+(?:the\s+)?hypotenuse", text_lower)) or ("hypotenuse" in q_tail and not re.search(r"hypotenuse\s+(?:is|of|=)\s*\d", q_tail))
-        find_leg = (not asking_hypotenuse) and bool(re.search(r"(?:find|what\s+is|calculate|compute)\s+(?:the\s+)?(?:other\s+)?leg|hypotenuse\s+(?:is|of|=)\s*\d", text_lower))
+        unit_lengths = [q for q in non_target_lengths if q.unit]
+        pyth_lengths = unit_lengths if len(unit_lengths) >= 2 else non_target_lengths
+        a_q, b_q = pyth_lengths[0], pyth_lengths[1]
+        length_target_q = next((q for q in quantities if q.is_target and q.dimension == "length"), None) or next((q for q in quantities if q.is_target), None)
+        area_target_q = next((q for q in quantities if q.is_target and q.dimension == "area"), None)
+
+        q_sentences = [s.strip() for s in re.split(r'[.!\n]+', text_lower) if s.strip()]
+        q_clause = next((s for s in reversed(q_sentences) if '?' in s), q_sentences[-1] if q_sentences else text_lower)
+        hyp_given = bool(re.search(r"hypotenuse\b[^.\n,;?]{0,40}?(?:is|of|=|measures?|equals?)\s*\d", text_lower))
+        asking_hypotenuse = (not hyp_given) and (
+            bool(re.search(r"(?:find|what\s+is|calculate|compute|determine|length\s+of)\s+(?:the\s+)?hypotenuse", text_lower))
+            or ("hypotenuse" in q_clause)
+        )
+        asking_leg = bool(re.search(r"(?:find|what\s+is|calculate|compute|determine|length\s+of)\s+(?:the\s+)?(?:other|missing|unknown|second|remaining)?\s*leg", text_lower))
+        find_leg = hyp_given or (asking_leg and not asking_hypotenuse)
+
+        # Assign intuitive canonical geometry symbols (a, b for legs; c for hypotenuse)
+        if find_leg:
+            if (a_q.value or 0) >= (b_q.value or 0):
+                a_q.symbol_hint = "c"
+                b_q.symbol_hint = "a"
+            else:
+                b_q.symbol_hint = "c"
+                a_q.symbol_hint = "a"
+            if length_target_q:
+                length_target_q.symbol_hint = "b"
+        else:
+            a_q.symbol_hint = "a"
+            b_q.symbol_hint = "b"
+            if length_target_q:
+                length_target_q.symbol_hint = "c"
+
+        operands = [a_q.id, b_q.id] + ([length_target_q.id] if length_target_q else []) + ([area_target_q.id] if area_target_q else [])
         relations.append(SemanticRelation(
             id=f"rel_pythagorean_{rel_counter}",
             relation_type="pythagorean",
-            operands=[a_q.id, b_q.id] + ([target_q.id] if target_q else []),
+            operands=operands,
             source_clause="Pythagorean theorem a^2 + b^2 = c^2",
             metadata={
                 "a_id": a_q.id,
                 "b_id": b_q.id,
-                "c_id": target_q.id if target_q else None,
+                "c_id": length_target_q.id if length_target_q else None,
+                "area_id": area_target_q.id if area_target_q else None,
                 "find_leg": find_leg,
             }
         ))

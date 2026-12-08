@@ -12,6 +12,30 @@ from .models import (
     EquationBuildingStep
 )
 
+
+def _fmt_num(val: float, decimals: int = 4) -> str:
+    """Formats a float cleanly (e.g. 12.0 -> '12', 5.3613 -> '5.3613')."""
+    if val is None or not math.isfinite(val):
+        return "0"
+    if abs(val - round(val)) < 1e-6:
+        return str(int(round(val)))
+    return f"{round(val, decimals):g}"
+
+
+def _clean_length_unit(model: StructuredProblemModel, default: str = "cm") -> str:
+    """Extracts a clean linear unit from model variables, ignoring angle/area units."""
+    for v in model.variables:
+        u = (v.unit or "").strip()
+        if not u:
+            continue
+        ul = u.lower()
+        if ul in ("deg", "degree", "degrees", "rad", "radians"):
+            continue
+        if ul.startswith("sq ") or "²" in ul or "^2" in ul:
+            continue
+        return u
+    return default
+
 def _build_subtitles(text: str, start_time: float, duration: float) -> List[SubtitleItem]:
     """Splits narration into roughly 3-5 word subtitle chunks spread across duration."""
     words = text.split()
@@ -62,9 +86,20 @@ def generate_video_script(
     curr_time = 0.0
 
     # ══════════════════════════════════════════════════════════════════════════════
-    # ARCHETYPE 1: Motion / Kinematics (Catch-Up or Opposite-Direction Convergence)
+    # ARCHETYPE 1: Motion / Kinematics (Two-Vehicle Catch-Up or Opposite-Direction Convergence)
     # ══════════════════════════════════════════════════════════════════════════════
-    if "motion" in cat or sub in ["catch_up", "head_to_head", "relative_speed", "speed_distance_time", "opposite_direction", "convergence"]:
+    _is_two_vehicle_motion = (
+        sub in ["catch_up", "head_to_head", "relative_speed", "opposite_direction", "convergence"]
+        or (
+            "motion" in cat
+            and sub != "speed_distance_time"
+            and (
+                any(v.symbol in ["v_2", "v2"] for v in model.variables)
+                or any(w in question.lower() for w in ["catch up", "catches up", "opposite direction", "towards each other", "toward each other", "head to head", "converge", "apart"])
+            )
+        )
+    )
+    if _is_two_vehicle_motion:
         v1 = next((float(v.value) for v in model.variables if v.symbol in ["v_1", "v1"] and v.value is not None), None)
         v2 = next((float(v.value) for v in model.variables if v.symbol in ["v_2", "v2"] and v.value is not None), None)
         delay = next((float(v.value) for v in model.variables if v.symbol in ["t_{delay}", "delay", "t_delay"] and v.value is not None), 0.0)
@@ -530,43 +565,127 @@ def generate_video_script(
     # ARCHETYPE 2: Geometry - Pythagorean Theorem
     # ══════════════════════════════════════════════════════════════════════════════
     elif "geometry" in cat and "pythagorean" in sub:
-        a = next((float(v.value) for v in model.variables if v.symbol == "a" and v.value is not None), float(vals.get("a", 0.0)))
-        c = next((float(v.value) for v in model.variables if v.symbol == "c" and v.value is not None), float(vals.get("c", 0.0)))
-        b = float(vals.get("b", next((float(v.value) for v in model.variables if v.symbol == "b" and v.value is not None), math.sqrt(max(0.0, c*c - a*a)))))
-        area = float(vals.get("A", 0.5 * a * b))
-        unit = next((v.unit for v in model.variables if v.unit), "cm")
+        a = next((float(v.value) for v in model.variables if v.symbol == "a" and v.value is not None), None)
+        b_known = next((float(v.value) for v in model.variables if v.symbol == "b" and v.value is not None), None)
+        c_known = next((float(v.value) for v in model.variables if v.symbol == "c" and v.value is not None), None)
 
-        pyth_eq_steps = [
-            EquationBuildingStep(
-                source_phrase="right triangle",
-                concept="Right Angle Geometric Law",
-                math_translation="Pythagorean Theorem",
-                latex=r"a^2 + b^2 = c^2",
-                explanation="Any right triangle in Euclidean geometry obeys the relation that the sum of leg squares equals the hypotenuse square."
-            ),
-            EquationBuildingStep(
-                source_phrase=f"hypotenuse is {int(c)} {unit} and one leg is {int(a)} {unit}",
-                concept="Assign Variables from Problem",
-                math_translation=f"c = {int(c)}, a = {int(a)}",
-                latex=rf"c = {int(c)} \text{{ {unit}}}, \quad a = {int(a)} \text{{ {unit}}}",
-                explanation=f"We match the problem's given numbers to the hypotenuse c and known leg a."
-            ),
-            EquationBuildingStep(
-                source_phrase="What is the length of the other leg?",
-                concept="Formulate Equation for Missing Leg",
-                math_translation=f"Substitute into a^2 + b^2 = c^2",
-                latex=rf"{int(a)}^2 + b^2 = {int(c)}^2 \implies {int(a*a)} + b^2 = {int(c*c)}",
-                explanation=f"Substituting known values establishes the algebraic equation to find leg b."
+        if a is None:
+            a = float(vals.get("a", 0.0))
+        asking_for_hyp = ("c" in model.target_variables) or (c_known is None and b_known is not None)
+
+        if asking_for_hyp:
+            b = b_known if b_known is not None else float(vals.get("b", 0.0))
+            c = float(vals.get("c", math.sqrt(max(0.0, a * a + b * b))))
+        else:
+            c = c_known if c_known is not None else float(vals.get("c", 0.0))
+            b = float(vals.get("b", b_known if b_known is not None else math.sqrt(max(0.0, c * c - a * a))))
+            if a == 0.0 and c > 0.0 and b > 0.0:
+                a = math.sqrt(max(0.0, c * c - b * b))
+
+        area = float(vals.get("A", 0.5 * a * b))
+        unit = _clean_length_unit(model, default="cm")
+        a_s, b_s, c_s = _fmt_num(a), _fmt_num(b), _fmt_num(c)
+        a2_s, b2_s, c2_s = _fmt_num(a * a), _fmt_num(b * b), _fmt_num(c * c)
+        area_s = _fmt_num(area, decimals=2)
+
+        if asking_for_hyp:
+            pyth_eq_steps = [
+                EquationBuildingStep(
+                    source_phrase="right triangle",
+                    concept="Right Angle Geometric Law",
+                    math_translation="Pythagorean Theorem",
+                    latex=r"a^2 + b^2 = c^2",
+                    explanation="In any right triangle, the sum of the squares of the two legs equals the square of the hypotenuse."
+                ),
+                EquationBuildingStep(
+                    source_phrase=f"legs are {a_s} {unit} and {b_s} {unit}",
+                    concept="Assign Variables from Problem",
+                    math_translation=f"a = {a_s}, b = {b_s}",
+                    latex=rf"a = {a_s} \text{{ {unit}}}, \quad b = {b_s} \text{{ {unit}}}",
+                    explanation="We assign the two perpendicular legs to variables a and b."
+                ),
+                EquationBuildingStep(
+                    source_phrase="Find the hypotenuse",
+                    concept="Formulate Equation for Hypotenuse",
+                    math_translation="Substitute into c^2 = a^2 + b^2",
+                    latex=rf"c^2 = {a_s}^2 + {b_s}^2 = {a2_s} + {b2_s} = {c2_s}",
+                    explanation="Substituting both leg lengths directly determines the squared hypotenuse."
+                )
+            ]
+            narr1 = (
+                f"Consider this right triangle with perpendicular legs measuring {a_s} {unit} and {b_s} {unit}. "
+                f"We want to determine the length of the hypotenuse c and the triangle's area."
             )
-        ]
+            callout1 = rf"a = {a_s}\text{{ {unit}}}, \quad b = {b_s}\text{{ {unit}}}, \quad c = \, ?"
+            narr2 = (
+                f"Applying the Pythagorean theorem, a squared plus b squared equals c squared. "
+                f"Plugging in legs {a_s} and {b_s} gives {a_s} squared plus {b_s} squared equals c squared."
+            )
+            callout2 = rf"a^2 + b^2 = c^2 \implies {a_s}^2 + {b_s}^2 = c^2"
+            narr3 = (
+                f"Squaring the legs gives {a2_s} plus {b2_s}, which equals {c2_s}. "
+                f"Taking the positive square root yields hypotenuse c equals {c_s} {unit}."
+            )
+            callout3 = rf"c = \sqrt{{{a2_s} + {b2_s}}} = \sqrt{{{c2_s}}} = {c_s}\text{{ {unit}}}"
+            steps3 = [
+                {"latex": rf"c^2 = {a_s}^2 + {b_s}^2", "rule": "Substitute Knowns"},
+                {"latex": rf"c^2 = {a2_s} + {b2_s} = {c2_s}", "rule": "Compute Powers & Sum"},
+                {"latex": rf"c = \sqrt{{{c2_s}}} = {c_s}\text{{ {unit}}}", "rule": "Principal Square Root"},
+            ]
+            callout4 = rf"c = {c_s}\text{{ {unit}}}, \quad A = \frac{{1}}{{2}}({a_s})({b_s}) = {area_s}\text{{ {unit}}}^2"
+        else:
+            pyth_eq_steps = [
+                EquationBuildingStep(
+                    source_phrase="right triangle",
+                    concept="Right Angle Geometric Law",
+                    math_translation="Pythagorean Theorem",
+                    latex=r"a^2 + b^2 = c^2",
+                    explanation="Any right triangle in Euclidean geometry obeys the relation that the sum of leg squares equals the hypotenuse square."
+                ),
+                EquationBuildingStep(
+                    source_phrase=f"hypotenuse is {c_s} {unit} and one leg is {a_s} {unit}",
+                    concept="Assign Variables from Problem",
+                    math_translation=f"c = {c_s}, a = {a_s}",
+                    latex=rf"c = {c_s} \text{{ {unit}}}, \quad a = {a_s} \text{{ {unit}}}",
+                    explanation="We match the problem's given numbers to the hypotenuse c and known leg a."
+                ),
+                EquationBuildingStep(
+                    source_phrase="What is the length of the other leg?",
+                    concept="Formulate Equation for Missing Leg",
+                    math_translation="Substitute into a^2 + b^2 = c^2",
+                    latex=rf"{a_s}^2 + b^2 = {c_s}^2 \implies {a2_s} + b^2 = {c2_s}",
+                    explanation="Substituting known values establishes the algebraic equation to find leg b."
+                )
+            ]
+            narr1 = (
+                f"Consider this right triangle: the hypotenuse measures {c_s} {unit}, and one known leg measures {a_s} {unit}. "
+                f"We must determine the length of the unknown perpendicular leg and the enclosed area."
+            )
+            callout1 = rf"c = {c_s}\text{{ {unit}}}, \quad a = {a_s}\text{{ {unit}}}, \quad b = \, ?"
+            narr2 = (
+                f"To build our equation from the question: 'right triangle' invokes the Pythagorean theorem, a squared plus b squared equals c squared. "
+                f"We plug in the known hypotenuse of {c_s} and leg of {a_s} to get {a_s} squared plus b squared equals {c_s} squared."
+            )
+            callout2 = rf"a^2 + b^2 = c^2 \implies {a_s}^2 + b^2 = {c_s}^2"
+            narr3 = (
+                f"We square the known values: {a2_s} plus b squared equals {c2_s}. "
+                f"Subtracting {a2_s} leaves b squared equals {b2_s}. "
+                f"Taking the principal square root gives the missing leg b equals {b_s} {unit}."
+            )
+            callout3 = rf"b = \sqrt{{{c2_s} - {a2_s}}} = {b_s}\text{{ {unit}}}"
+            steps3 = [
+                {"latex": rf"{a_s}^2 + b^2 = {c_s}^2", "rule": "Substitute Knowns"},
+                {"latex": rf"{a2_s} + b^2 = {c2_s}", "rule": "Compute Powers"},
+                {"latex": rf"b^2 = {b2_s}", "rule": f"Subtract {a2_s}"},
+                {"latex": rf"b = {b_s}\text{{ {unit}}}", "rule": "Square Root"}
+            ]
+            callout4 = rf"b = {b_s}\text{{ {unit}}}, \quad A = \frac{{1}}{{2}}({a_s})({b_s}) = {area_s}\text{{ {unit}}}^2"
+
         all_equation_building_steps = pyth_eq_steps
+        base_vp = {"a": a, "b": b, "c": c, "area": area, "unit": unit, "asking_for_hyp": asking_for_hyp}
 
         # Scene 1: Situation
         dur1 = 8.0
-        narr1 = (
-            f"Consider this right triangle: the hypotenuse measures {int(c)} {unit}, and one known leg measures {int(a)} {unit}. "
-            f"We must determine the length of the unknown perpendicular leg and the enclosed area."
-        )
         scenes.append(VideoScene(
             scene_id="situation",
             title="The Geometric Situation: Right Triangle",
@@ -576,17 +695,13 @@ def generate_video_script(
             narration=narr1,
             subtitles=_build_subtitles(narr1, curr_time, dur1),
             visual_type="geometry_pythagorean",
-            visual_params={"a": a, "b": b, "c": c, "area": area, "unit": unit, "stage": "intro"},
-            latex_callout=f"c = {int(c)} \\text{{ {unit}}}, \\quad a = {int(a)} \\text{{ {unit}}}, \\quad b = \\, ?"
+            visual_params={**base_vp, "stage": "intro"},
+            latex_callout=callout1
         ))
         curr_time += dur1
 
         # Scene 2: Setup
         dur2 = 8.0
-        narr2 = (
-            f"To build our equation from the question: 'right triangle' invokes the Pythagorean theorem, a squared plus b squared equals c squared. "
-            f"We plug in the known hypotenuse of {int(c)} and leg of {int(a)} to get {int(a)} squared plus b squared equals {int(c)} squared."
-        )
         scenes.append(VideoScene(
             scene_id="model_setup",
             title="Building the Equation from the Question",
@@ -596,19 +711,14 @@ def generate_video_script(
             narration=narr2,
             subtitles=_build_subtitles(narr2, curr_time, dur2),
             visual_type="geometry_pythagorean",
-            visual_params={"a": a, "b": b, "c": c, "area": area, "unit": unit, "stage": "theorem_squares", "show_equation_builder": True},
-            latex_callout=f"a^2 + b^2 = c^2 \\implies {int(a)}^2 + b^2 = {int(c)}^2",
+            visual_params={**base_vp, "stage": "theorem_squares", "show_equation_builder": True},
+            latex_callout=callout2,
             equation_building_steps=pyth_eq_steps
         ))
         curr_time += dur2
 
         # Scene 3: Solving
         dur3 = 8.5
-        narr3 = (
-            f"We square the known values: {int(a*a)} plus b squared equals {int(c*c)}. "
-            f"Subtracting {int(a*a)} leaves b squared equals {int(c*c - a*a)}. "
-            f"Taking the principal square root gives the missing leg b equals {int(b)} {unit}."
-        )
         scenes.append(VideoScene(
             scene_id="solving",
             title="Step-by-Step Algebraic Resolution",
@@ -618,22 +728,17 @@ def generate_video_script(
             narration=narr3,
             subtitles=_build_subtitles(narr3, curr_time, dur3),
             visual_type="geometry_pythagorean",
-            visual_params={"a": a, "b": b, "c": c, "area": area, "unit": unit, "stage": "solved"},
-            latex_callout=f"b = \\sqrt{{{int(c*c)} - {int(a*a)}}} = {int(b)} \\text{{ {unit}}}",
-            step_details=[
-                {"latex": f"{int(a)}^2 + b^2 = {int(c)}^2", "rule": "Substitute Knowns"},
-                {"latex": f"{int(a*a)} + b^2 = {int(c*c)}", "rule": "Compute Powers"},
-                {"latex": f"b^2 = {int(c*c - a*a)}", "rule": f"Subtract {int(a*a)}"},
-                {"latex": f"b = {int(b)} \\text{{ {unit}}}", "rule": "Square Root"}
-            ]
+            visual_params={**base_vp, "stage": "solved"},
+            latex_callout=callout3,
+            step_details=steps3
         ))
         curr_time += dur3
 
         # Scene 4: Conclusion
         dur4 = 7.0
         narr4 = (
-            f"With both perpendicular legs known as {int(a)} and {int(b)} {unit}, "
-            f"the triangle's area is one-half base times height, which equals exactly {area:.1f} square {unit}. "
+            f"With both perpendicular legs known as {a_s} and {b_s} {unit} and hypotenuse {c_s} {unit}, "
+            f"the triangle's area is one-half base times height, which equals exactly {area_s} square {unit}. "
             f"The geometric proof is complete and fully verified."
         )
         scenes.append(VideoScene(
@@ -645,15 +750,19 @@ def generate_video_script(
             narration=narr4,
             subtitles=_build_subtitles(narr4, curr_time, dur4),
             visual_type="geometry_pythagorean",
-            visual_params={"a": a, "b": b, "c": c, "area": area, "unit": unit, "stage": "conclusion"},
-            latex_callout=f"b = {int(b)} \\text{{ {unit}}}, \\quad A = \\frac{1}{2}({int(a)})({int(b)}) = {area:.1f} \\text{{ {unit}}}^2"
+            visual_params={**base_vp, "stage": "conclusion"},
+            latex_callout=callout4
         ))
         curr_time += dur4
 
     # ══════════════════════════════════════════════════════════════════════════════
-    # ARCHETYPE 3: Geometry - Rectangle Perimeter & Area
+    # ARCHETYPE 3: Geometry - Rectangle Perimeter & Area (strictly rectangles!)
     # ══════════════════════════════════════════════════════════════════════════════
-    elif "geometry" in cat and ("perimeter" in sub or "area" in sub or "rectangle" in sub):
+    elif "geometry" in cat and (
+        "rectangle" in sub
+        or sub == "perimeter_and_area"
+        or ("perimeter" in sub and not any(s in sub for s in ("cylinder", "circle", "sphere", "cone")))
+    ):
         l_val = float(vals.get("l", 15.0))
         w_val = float(vals.get("w", 12.0))
         if w_val > l_val:
@@ -1610,19 +1719,119 @@ def generate_video_script(
         curr_time += dur4
 
     # ══════════════════════════════════════════════════════════════════════════════
-    # GENERIC FALLBACK (WITH SMART EXTREMUM GRAPH DETECTION)
+    # GENERIC FALLBACK (WITH PROJECTILE MOTION & DYNAMIC EXTREMUM GRAPH DETECTION)
     # ══════════════════════════════════════════════════════════════════════════════
     else:
-        is_opt_fallback = any(w in question.lower() for w in ["minimal", "maximal", "minimum", "maximum", "extremum", "optimize", "least product", "greatest product"]) or cat == "optimization"
-        if is_opt_fallback:
-            x_crit = float(vals.get("x", -4.0))
-            y_crit = float(vals.get("P", vals.get("y", -16.0)))
-            is_min = not any(w in question.lower() for w in ["maximal", "maximum", "largest", "greatest"])
+        is_projectile = (
+            "projectile" in sub
+            or "t_max" in vals
+            or "h_max" in vals
+            or ("thrown upward" in question.lower() and "velocity" in question.lower())
+        )
+        is_opt_fallback = is_projectile or any(w in question.lower() for w in ["minimal", "maximal", "minimum", "maximum", "extremum", "optimize", "least product", "greatest product"]) or cat == "optimization"
+        if is_projectile:
+            v0 = next((float(v.value) for v in model.variables if v.symbol in ("v_0", "v0") and v.value is not None), 20.0)
+            h0 = next((float(v.value) for v in model.variables if v.symbol in ("h_0", "h0") and v.value is not None), 0.0)
+            g = next((float(v.value) for v in model.variables if v.symbol == "g" and v.value is not None), 9.8)
+            a_c = -0.5 * g
+            b_c = v0
+            c_c = h0
+            t_max = float(vals.get("t_max", vals.get("t", v0 / g)))
+            h_max = float(vals.get("h_max", vals.get("h", a_c * t_max**2 + b_c * t_max + c_c)))
+            f_latex = rf"h(t) = {_fmt_num(a_c)}t^2 + {_fmt_num(b_c)}t + {_fmt_num(c_c)}"
+            d_latex = rf"v(t) = h'(t) = {_fmt_num(2*a_c)}t + {_fmt_num(b_c)}"
+            t_s, h_s = _fmt_num(t_max, 4), _fmt_num(h_max, 4)
+            proj_eq_steps = [
+                EquationBuildingStep(
+                    source_phrase=f"initial velocity {_fmt_num(v0)} m/s from height {_fmt_num(h0)} m",
+                    concept="Vertical Projectile Kinematics",
+                    math_translation=f"h(t) = -0.5*g*t^2 + v0*t + h0",
+                    latex=f_latex,
+                    explanation="Under constant gravity g = 9.8 m/s², vertical height follows a downward-opening parabola."
+                ),
+                EquationBuildingStep(
+                    source_phrase="Find the maximum height reached",
+                    concept="Zero Vertical Velocity at Peak",
+                    math_translation="h'(t) = v(t) = 0",
+                    latex=rf"{d_latex} = 0 \implies t = {t_s}\text{{ s}}",
+                    explanation="At the apex of motion, vertical velocity momentarily drops to zero."
+                ),
+                EquationBuildingStep(
+                    source_phrase="Substitute peak time into h(t)",
+                    concept="Peak Altitude Evaluation",
+                    math_translation=f"h({t_s}) = {h_s} m",
+                    latex=rf"h({t_s}) = {h_s}\text{{ m}}",
+                    explanation="Evaluating height at the peak time yields the maximum altitude reached."
+                ),
+            ]
+            all_equation_building_steps = proj_eq_steps
+            base_vp = {
+                "func_name": "h", "a": a_c, "b": b_c, "c": c_c,
+                "x_crit": t_max, "y_crit": h_max, "is_min": False,
+                "func_latex": f_latex, "deriv_latex": d_latex,
+                "extrema_type": "Peak Height",
+                "show_derivative": True, "show_tangent": True, "show_critical_point": True,
+            }
+
+            dur1 = 8.0
+            narr1 = f"A projectile is launched upward at {_fmt_num(v0)} meters per second from {_fmt_num(h0)} meters high. We want to find the peak time and maximum height."
+            scenes.append(VideoScene(
+                scene_id="situation", title="Vertical Projectile Trajectory", phase_label="Phase 1: The Real-World Situation",
+                start_time_sec=curr_time, duration_sec=dur1, narration=narr1, subtitles=_build_subtitles(narr1, curr_time, dur1),
+                visual_type="extremum_graph", visual_params={**base_vp, "show_derivative": False, "show_tangent": False},
+                latex_callout=f_latex
+            ))
+            curr_time += dur1
+
+            dur2 = 8.5
+            narr2 = f"Height as a function of time is h of t equals {_fmt_num(a_c)} t squared plus {_fmt_num(b_c)} t plus {_fmt_num(c_c)}. Differentiating gives velocity v of t equals {_fmt_num(2*a_c)} t plus {_fmt_num(b_c)}."
+            scenes.append(VideoScene(
+                scene_id="model_setup", title="Height & Velocity Equations", phase_label="Phase 2: Building the Equation from the Question",
+                start_time_sec=curr_time, duration_sec=dur2, narration=narr2, subtitles=_build_subtitles(narr2, curr_time, dur2),
+                visual_type="extremum_graph", visual_params={**base_vp, "show_equation_builder": True},
+                latex_callout=d_latex, equation_building_steps=proj_eq_steps
+            ))
+            curr_time += dur2
+
+            dur3 = 9.0
+            narr3 = f"Setting velocity to zero gives t equals {t_s} seconds. Substituting back into h of t gives a maximum height of {h_s} meters."
+            scenes.append(VideoScene(
+                scene_id="solving", title="Finding Apex Time & Maximum Height", phase_label="Phase 3: Step-by-Step Algebraic Solution",
+                start_time_sec=curr_time, duration_sec=dur3, narration=narr3, subtitles=_build_subtitles(narr3, curr_time, dur3),
+                visual_type="extremum_graph", visual_params={**base_vp, "animate_tangent": True},
+                latex_callout=rf"t_{{\max}} = {t_s}\text{{ s}}, \quad h_{{\max}} = {h_s}\text{{ m}}",
+                step_details=[
+                    {"latex": f_latex, "rule": "Kinematic Height Equation"},
+                    {"latex": rf"{d_latex} = 0 \implies t = {t_s}\text{{ s}}", "rule": "Zero Velocity at Apex"},
+                    {"latex": rf"h({t_s}) = {h_s}\text{{ m}}", "rule": "Evaluate Maximum Height"},
+                ]
+            ))
+            curr_time += dur3
+
+            dur4 = 7.5
+            narr4 = f"Verified projectile peak: the object reaches its maximum height of {h_s} meters at t equals {t_s} seconds."
+            scenes.append(VideoScene(
+                scene_id="conclusion", title="Verified Maximum Height", phase_label="Phase 4: Physical Verification & Conclusion",
+                start_time_sec=curr_time, duration_sec=dur4, narration=narr4, subtitles=_build_subtitles(narr4, curr_time, dur4),
+                visual_type="extremum_graph", visual_params={**base_vp, "celebrate": True},
+                latex_callout=rf"t^* = {t_s}\text{{ s}}, \quad h(t^*) = {h_s}\text{{ m}}"
+            ))
+            curr_time += dur4
+
+        elif is_opt_fallback:
+            num_vals = [float(v) for v in vals.values() if isinstance(v, (int, float))]
+            x_crit = float(
+                vals.get("x", vals.get("t_max", vals.get("t", vals.get("r", num_vals[0] if num_vals else 0.0))))
+            )
+            y_crit = float(
+                vals.get("P", vals.get("h_max", vals.get("V", vals.get("A", vals.get("y", num_vals[1] if len(num_vals) > 1 else x_crit)))))
+            )
+            is_min = not any(w in question.lower() for w in ["maximal", "maximum", "largest", "greatest", "maximize"])
             a_c = 1.0 if is_min else -1.0
             b_c = -2.0 * a_c * x_crit
             c_c = y_crit - (a_c * x_crit**2 + b_c * x_crit)
-            f_latex = rf"f(x) = {a_c:g}x^2 + {b_c:g}x"
-            d_latex = rf"f'(x) = {2*a_c:g}x + {b_c:g}"
+            f_latex = rf"f(x) = {_fmt_num(a_c)}x^2 + {_fmt_num(b_c)}x + {_fmt_num(c_c)}"
+            d_latex = rf"f'(x) = {_fmt_num(2*a_c)}x + {_fmt_num(b_c)}"
             
             dur1 = 8.5
             narr1 = f"Let's analyze this calculus extremum problem: {question[:140]}..."
@@ -1641,7 +1850,7 @@ def generate_video_script(
             curr_time += dur1
 
             dur2 = 8.5
-            narr2 = f"Plotting the function {f_latex} and its first derivative {d_latex}."
+            narr2 = f"Plotting the objective function and its first derivative to locate the stationary point."
             scenes.append(VideoScene(
                 scene_id="model_setup",
                 title="Function Curve & Derivative Construction",
@@ -1657,7 +1866,7 @@ def generate_video_script(
             curr_time += dur2
 
             dur3 = 9.0
-            narr3 = f"Setting the derivative to zero locates the horizontal tangent at critical point x = {x_crit:g}."
+            narr3 = f"Setting the derivative to zero locates the horizontal tangent at critical point x = {_fmt_num(x_crit)}."
             scenes.append(VideoScene(
                 scene_id="solving",
                 title="Calculus Optimization & Tangent Slope",
@@ -1668,12 +1877,12 @@ def generate_video_script(
                 subtitles=_build_subtitles(narr3, curr_time, dur3),
                 visual_type="extremum_graph",
                 visual_params={"func_name": "f", "a": a_c, "b": b_c, "c": c_c, "x_crit": x_crit, "y_crit": y_crit, "is_min": is_min, "func_latex": f_latex, "deriv_latex": d_latex, "show_derivative": True, "show_tangent": True, "show_critical_point": True, "animate_tangent": True},
-                latex_callout=rf"f'(x) = 0 \implies x = {x_crit:g}"
+                latex_callout=rf"f'(x) = 0 \implies x = {_fmt_num(x_crit)}"
             ))
             curr_time += dur3
 
             dur4 = 7.5
-            narr4 = f"Verified extremum solution: critical point at x = {x_crit:g} with extremum value {y_crit:g}."
+            narr4 = f"Verified extremum solution: critical point at x = {_fmt_num(x_crit)} with extremum value {_fmt_num(y_crit)}."
             scenes.append(VideoScene(
                 scene_id="conclusion",
                 title="Verified Extremum Solution",
@@ -1684,20 +1893,23 @@ def generate_video_script(
                 subtitles=_build_subtitles(narr4, curr_time, dur4),
                 visual_type="extremum_graph",
                 visual_params={"func_name": "f", "a": a_c, "b": b_c, "c": c_c, "x_crit": x_crit, "y_crit": y_crit, "is_min": is_min, "func_latex": f_latex, "deriv_latex": d_latex, "show_derivative": True, "show_tangent": True, "show_critical_point": True, "celebrate": True},
-                latex_callout=rf"x^* = {x_crit:g}, \quad f(x^*) = {y_crit:g}"
+                latex_callout=rf"x^* = {_fmt_num(x_crit)}, \quad f(x^*) = {_fmt_num(y_crit)}"
             ))
             curr_time += dur4
 
         else:
-            ans_str = ", ".join([f"{k} = {v}" for k, v in vals.items()]) or str(engine_res.raw_solution)
-            eq_str = math_model.primary_equation or "f(x) = 0"
+            ans_pairs = [f"{k} = {_fmt_num(float(v))}" for k, v in vals.items() if isinstance(v, (int, float))]
+            ans_str = ", ".join(ans_pairs) or str(engine_res.raw_solution or "Solved")
+            ans_latex = r", \quad ".join(ans_pairs) or r"\text{Verified}"
+            eq_str = math_model.primary_equation or (explanation_steps[0].latex if explanation_steps else "f(x) = 0")
+            eq_latex = math_model.latex_form or (explanation_steps[0].latex if explanation_steps else eq_str)
 
             generic_eq_steps = [
                 EquationBuildingStep(
                     source_phrase="Extracted Relationships from Question",
                     concept="Problem Translation",
                     math_translation=eq_str,
-                    latex=math_model.latex_form or eq_str,
+                    latex=eq_latex,
                     explanation="Extracting numeric values and constraints directly from the question text forms our primary governing equation."
                 )
             ]
@@ -1715,7 +1927,7 @@ def generate_video_script(
                 subtitles=_build_subtitles(narr1, curr_time, dur1),
                 visual_type="generic",
                 visual_params={"variables": [v.model_dump() for v in model.variables], "category": model.category},
-                latex_callout=model.variables[0].symbol if model.variables else "x"
+                latex_callout=eq_latex
             ))
             curr_time += dur1
 
@@ -1730,8 +1942,8 @@ def generate_video_script(
                 narration=narr2,
                 subtitles=_build_subtitles(narr2, curr_time, dur2),
                 visual_type="generic",
-                visual_params={"equation": eq_str, "latex": math_model.latex_form, "show_equation_builder": True},
-                latex_callout=math_model.latex_form or eq_str,
+                visual_params={"equation": eq_str, "latex": eq_latex, "show_equation_builder": True},
+                latex_callout=eq_latex,
                 equation_building_steps=generic_eq_steps
             ))
             curr_time += dur2
@@ -1748,7 +1960,7 @@ def generate_video_script(
                 subtitles=_build_subtitles(narr3, curr_time, dur3),
                 visual_type="generic",
                 visual_params={"solution": vals},
-                latex_callout=math_model.latex_form,
+                latex_callout=eq_latex,
                 step_details=[{"latex": s.latex, "rule": s.rule or "Algebraic Step"} for s in explanation_steps[:4]]
             ))
             curr_time += dur3
@@ -1765,9 +1977,23 @@ def generate_video_script(
                 subtitles=_build_subtitles(narr4, curr_time, dur4),
                 visual_type="generic",
                 visual_params={"values": vals, "status": verification.status},
-                latex_callout=ans_str
+                latex_callout=ans_latex
             ))
             curr_time += dur4
+
+    # Attach matched SVG illustration dataset assets to every scene for Canvas & Manim rendering
+    try:
+        from ..assets_dataset import match_illustrations as _match_wp_illustrations
+        for sc in scenes:
+            if isinstance(sc.visual_params, dict):
+                sc.visual_params["illustrations"] = _match_wp_illustrations(
+                    question,
+                    domain=cat or "word_problem",
+                    visual_type=sc.visual_type,
+                    limit=2,
+                )
+    except Exception:
+        pass
 
     return VideoScript(
         title=f"Explainer Video: {model.category.title()} Problem",

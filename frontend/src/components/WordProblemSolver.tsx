@@ -20,7 +20,9 @@ import {
   Sparkles,
   Flame,
   Film,
-  PlayCircle
+  PlayCircle,
+  ImagePlus,
+  X
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";
 import WordProblemVideoPlayer from "./WordProblemVideoPlayer";
@@ -153,6 +155,10 @@ export default function WordProblemSolver({
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
   const [isListening, setIsListening] = useState<boolean>(false);
   const [activeResultsTab, setActiveResultsTab] = useState<"video" | "steps" | "variables" | "trace">("video");
+  const [ocrLoading, setOcrLoading] = useState<boolean>(false);
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [ocrEngineUsed, setOcrEngineUsed] = useState<string | null>(null);
+  const imageInputRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<any>(null);
 
 
@@ -197,6 +203,42 @@ export default function WordProblemSolver({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImageUpload = (file: File | null | undefined) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      const b64 = reader.result;
+      setUploadedPreview(b64);
+      setOcrLoading(true);
+      setOcrEngineUsed(null);
+      setErrorMsg(null);
+      try {
+        const res = await fetch("/api/ocr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: b64, mode: "question" }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || "Could not extract question from the uploaded image.");
+        }
+        const data = await res.json();
+        const extracted = String(data.question || data.equation || "").trim();
+        if (extracted) {
+          setQuestionInput(extracted);
+          setOcrEngineUsed(data.engine_used || "ocr");
+          await handleSolve(extracted);
+        }
+      } catch (err: any) {
+        setErrorMsg(err.message || "Image OCR failed.");
+      } finally {
+        setOcrLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleCopy = () => {
@@ -355,27 +397,86 @@ export default function WordProblemSolver({
           ? "bg-white border-slate-200 shadow-slate-200/50"
           : "bg-black/40 border-white/10"
       }`}>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label htmlFor="word-problem-textarea" className="text-xs font-bold uppercase tracking-wider font-mono flex items-center gap-2 text-indigo-400">
             <FileText className="w-4 h-4" />
-            Enter Word Problem (Natural Language)
+            Enter Word Problem (Natural Language or Upload Picture)
           </label>
-          <span className="text-[11px] font-mono opacity-60">Ctrl + Enter to solve</span>
+          <div className="flex items-center gap-2 text-[11px] font-mono opacity-75">
+            {ocrEngineUsed && (
+              <span className="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 uppercase text-[10px]">
+                OCR: {ocrEngineUsed}
+              </span>
+            )}
+            <span>Ctrl+V to paste image • Ctrl+Enter to solve</span>
+          </div>
         </div>
 
+        {uploadedPreview && (
+          <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/5 border border-indigo-400/30">
+            <img
+              src={uploadedPreview}
+              alt="Uploaded question"
+              className="w-16 h-16 rounded-xl object-cover border border-white/15 shrink-0"
+            />
+            <div className="text-xs font-mono text-slate-300 flex-1">
+              <div className="font-bold text-indigo-300">
+                {ocrLoading ? "Scanning question with PaddleOCR + Pix2Tex..." : "Question extracted from picture"}
+              </div>
+              <div className="text-[11px] opacity-70">You can edit the extracted text below or re-solve anytime.</div>
+            </div>
+            <button
+              onClick={() => {
+                setUploadedPreview(null);
+                setOcrEngineUsed(null);
+              }}
+              title="Remove image preview"
+              className="p-1.5 rounded-lg bg-white/10 hover:bg-red-500/30 text-white/70 hover:text-white transition-all cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         <div className="relative">
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleImageUpload(f);
+              e.target.value = "";
+            }}
+          />
           <textarea
             id="word-problem-textarea"
             rows={3}
             value={questionInput}
             onChange={(e) => setQuestionInput(e.target.value)}
+            onPaste={(e) => {
+              const items = e.clipboardData?.items;
+              if (items) {
+                for (let i = 0; i < items.length; i++) {
+                  if (items[i].type.startsWith("image/")) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                      e.preventDefault();
+                      handleImageUpload(file);
+                      break;
+                    }
+                  }
+                }
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                 e.preventDefault();
                 handleSolve();
               }
             }}
-            placeholder="e.g. A train leaves Chicago traveling at 60 mph. Two hours later another train leaves from the same station traveling at 90 mph in the same direction. When will the second train catch up?"
+            placeholder="Type a word problem or click Upload Picture (PaddleOCR + Pix2Tex) to scan a photo of a question..."
             className={`w-full p-4 rounded-2xl border text-sm sm:text-base font-sans resize-y focus:outline-none transition-all ${
               isLightAcademic
                 ? "bg-slate-50 border-slate-200 text-slate-900 focus:border-blue-500 focus:bg-white shadow-inner"
@@ -384,6 +485,19 @@ export default function WordProblemSolver({
           />
 
           <div className="absolute right-3 bottom-3 flex items-center gap-2">
+            <button
+              onClick={() => imageInputRef.current?.click()}
+              disabled={ocrLoading || loading}
+              title="Upload a picture of a question (PaddleOCR + Pix2Tex)"
+              className="px-3 py-2.5 rounded-xl border bg-indigo-500/20 hover:bg-indigo-500/35 text-indigo-200 border-indigo-400/35 text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50"
+            >
+              {ocrLoading ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <ImagePlus className="w-4 h-4" />
+              )}
+              <span className="hidden sm:inline">{ocrLoading ? "Scanning..." : "Upload Picture"}</span>
+            </button>
             <button
               onClick={toggleMic}
               title={isListening ? "Listening... click to stop" : "Speak question with microphone"}
@@ -479,6 +593,23 @@ export default function WordProblemSolver({
                 </div>
 
                 <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-400 flex items-center gap-3">
+                  {Array.isArray((solutionData.video_script?.scenes?.[0]?.visual_params as any)?.illustrations) &&
+                    (solutionData.video_script.scenes[0].visual_params as any).illustrations.length > 0 && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {(solutionData.video_script.scenes[0].visual_params as any).illustrations
+                          .slice(0, 2)
+                          .map((asset: any) => (
+                            <div
+                              key={asset.id}
+                              title={asset.name}
+                              className="w-11 h-11 rounded-xl bg-black/40 border p-1.5 flex items-center justify-center shadow-inner"
+                              style={{ borderColor: asset.accent_color ? `${asset.accent_color}66` : "rgba(255,255,255,0.15)" }}
+                            >
+                              <img src={asset.svg_url} alt={asset.name} className="w-full h-full object-contain" />
+                            </div>
+                          ))}
+                      </div>
+                    )}
                   <KatexMath math={solutionData.final_answer_latex || solutionData.final_answer} block={false} />
                 </div>
 

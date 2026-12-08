@@ -55,6 +55,7 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
     q_to_symbol: Dict[str, str] = {}
 
     # 1. Map Semantic Quantities to Symbolic MathVariables
+    primary_target_assigned = False
     for q in semantic_problem.quantities:
         sym = choose_symbol(q, used_symbols)
         used_symbols.add(sym)
@@ -73,8 +74,9 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
             is_target=q.is_target,
             domain=domain
         )
-        if q.is_target:
+        if q.is_target and not primary_target_assigned:
             system.target_symbol = sym
+            primary_target_assigned = True
 
     # 2. Build Constraints from Semantic Relations
     c_idx = 1
@@ -153,11 +155,19 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
             c_sym = q_to_symbol.get(c_id, 'c')
             v_a, v_b, v_c = sp.Symbol(a_sym), sp.Symbol(b_sym), sp.Symbol(c_sym)
             if rel.metadata.get("find_leg"):
-                # One given length is hypotenuse, target is leg
-                lhs = v_c**2 + v_a**2
-                rhs = v_b**2
-                eq_str = f"{c_sym}^2 + {a_sym}^2 = {b_sym}^2"
-                latex_str = rf"{c_sym}^2 + {a_sym}^2 = {b_sym}^2"
+                # The larger known length is always the hypotenuse; target is the unknown leg
+                a_val = system.known_values.get(a_sym)
+                b_val = system.known_values.get(b_sym)
+                if a_val is not None and b_val is not None and a_val > b_val:
+                    hyp_sym, leg_sym = a_sym, b_sym
+                    v_hyp, v_leg = v_a, v_b
+                else:
+                    hyp_sym, leg_sym = b_sym, a_sym
+                    v_hyp, v_leg = v_b, v_a
+                lhs = v_c**2 + v_leg**2
+                rhs = v_hyp**2
+                eq_str = f"{c_sym}^2 + {leg_sym}^2 = {hyp_sym}^2"
+                latex_str = rf"{c_sym}^2 + {leg_sym}^2 = {hyp_sym}^2"
             else:
                 lhs = v_a**2 + v_b**2
                 rhs = v_c**2
@@ -174,6 +184,28 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
             ))
             system.system_type = "geometric"
             c_idx += 1
+
+            # Optional coupled right-triangle area constraint: A = (1/2) * leg1 * leg2
+            area_id = rel.metadata.get("area_id")
+            if area_id and area_id in q_to_symbol:
+                area_sym = q_to_symbol[area_id]
+                v_area = sp.Symbol(area_sym)
+                if rel.metadata.get("find_leg"):
+                    l1_sym, l2_sym = leg_sym, c_sym
+                    v_l1, v_l2 = v_leg, v_c
+                else:
+                    l1_sym, l2_sym = a_sym, b_sym
+                    v_l1, v_l2 = v_a, v_b
+                system.constraints.append(MathConstraint(
+                    id=f"c_area_{c_idx}",
+                    raw_equation=f"{area_sym} = 0.5 * {l1_sym} * {l2_sym}",
+                    lhs_expr=v_area,
+                    rhs_expr=sp.Rational(1, 2) * v_l1 * v_l2,
+                    latex=rf"{area_sym} = \frac{{1}}{{2}} \cdot {l1_sym} \cdot {l2_sym}",
+                    description="Area of a right triangle equals half the product of its two perpendicular legs",
+                    involved_variables=[area_sym, l1_sym, l2_sym],
+                ))
+                c_idx += 1
 
         elif rel.relation_type == "percentage_relation":
             pct_id = rel.metadata.get("pct_id")
@@ -237,9 +269,11 @@ def build_mathematical_model(semantic_problem: SemanticProblem) -> ConstraintSys
                     lhs = _safe_parse_sympy(lhs_str)
                     rhs = _safe_parse_sympy(rhs_str)
                     inv_vars = sorted(str(s) for s in (lhs.free_symbols | rhs.free_symbols))
-                    # Drop heuristic numeric-only quantities extracted from the equation coefficients
+                    # Drop heuristic numeric-only quantities and orphaned placeholder targets not in the equation
                     for k in list(system.variables.keys()):
-                        if system.variables[k].name.startswith("quantity_") or system.variables[k].name == "target_unknown":
+                        if system.variables[k].name.startswith("quantity_") or (
+                            system.variables[k].name.startswith("target_") and k not in inv_vars
+                        ):
                             del system.variables[k]
                     preferred_target = system.target_symbol if system.target_symbol in inv_vars else None
                     for iv in inv_vars:

@@ -217,19 +217,33 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
             
         dt = normalize_time_to_hours(time_qs[0]) if len(time_qs) >= 1 else None
 
-        # Detect vehicle / actor type from text
-        actor_base = "Vehicle"
-        if "cyclist" in text_lower or "bike" in text_lower or "bicycle" in text_lower:
-            actor_base = "Cyclist"
-        elif "train" in text_lower:
-            actor_base = "Train"
-        elif "car" in text_lower or "automobile" in text_lower:
-            actor_base = "Car"
-        elif "runner" in text_lower or "walker" in text_lower:
-            actor_base = "Runner"
+        # Detect distinct vehicle / actor types in order of appearance (supports mixed pairs like Cyclist + Car!)
+        actor_patterns = [
+            (r"\b(?:cyclist|bike|bicycle)\b", "Cyclist"),
+            (r"\b(?:train|locomotive)\b", "Train"),
+            (r"\b(?:airplane|plane|jet)\b", "Airplane"),
+            (r"\b(?:boat|ship|kayak|canoe)\b", "Boat"),
+            (r"\b(?:rocket|spaceship)\b", "Rocket"),
+            (r"\b(?:bus|shuttle)\b", "Bus"),
+            (r"\b(?:car|automobile|truck)\b", "Car"),
+            (r"\b(?:runner|jogger|walker|hiker)\b", "Runner"),
+        ]
+        found_actors = []
+        for pat, label in actor_patterns:
+            m_act = re.search(pat, text_lower)
+            if m_act:
+                found_actors.append((m_act.start(), label))
+        found_actors.sort(key=lambda pair: pair[0])
 
-        actor1_name = f"{actor_base} A"
-        actor2_name = f"{actor_base} B"
+        if len(found_actors) >= 2:
+            actor1_name = found_actors[0][1]
+            actor2_name = found_actors[1][1]
+        elif len(found_actors) == 1:
+            actor1_name = f"{found_actors[0][1]} A"
+            actor2_name = f"{found_actors[0][1]} B"
+        else:
+            actor1_name = "Object A"
+            actor2_name = "Object B"
 
         entities.append(Entity(name=actor1_name, category="actor", properties={"speed": v1, "speed_unit": speed_unit}))
         entities.append(Entity(name=actor2_name, category="actor", properties={"speed": v2, "speed_unit": speed_unit, "delay": dt}))
@@ -293,8 +307,24 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
         # If two speeds and distance are given for approaching vehicles, solve for meeting time t
         if len(speed_vals) >= 2 and d_val is not None:
             v1_val, v2_val = speed_vals[0], speed_vals[1]
-            entities.append(Entity(name="Vehicle 1", category="vehicle"))
-            entities.append(Entity(name="Vehicle 2", category="vehicle"))
+            tl = text.lower()
+            conv_base = "Object"
+            if "cyclist" in tl or "bike" in tl or "bicycle" in tl:
+                conv_base = "Cyclist"
+            elif "train" in tl or "locomotive" in tl:
+                conv_base = "Train"
+            elif "plane" in tl or "airplane" in tl or "jet" in tl:
+                conv_base = "Airplane"
+            elif "boat" in tl or "ship" in tl or "kayak" in tl:
+                conv_base = "Boat"
+            elif "bus" in tl:
+                conv_base = "Bus"
+            elif "car" in tl or "truck" in tl or "vehicle" in tl:
+                conv_base = "Car"
+            elif "runner" in tl or "hiker" in tl or "walker" in tl:
+                conv_base = "Runner"
+            entities.append(Entity(name=f"{conv_base} A", category="vehicle"))
+            entities.append(Entity(name=f"{conv_base} B", category="vehicle"))
             variables.append(ProblemVariable(symbol="d", name="Total Distance", value=d_val, unit=unit_d, is_target=False))
             variables.append(ProblemVariable(symbol="v_1", name="Speed 1", value=v1_val, unit=unit_s, is_target=False))
             variables.append(ProblemVariable(symbol="v_2", name="Speed 2", value=v2_val, unit=unit_s, is_target=False))
@@ -325,10 +355,21 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
             domain_assumptions.extend(["Constant average speed.", "Time t > 0."])
 
     # 2. Geometry & Trigonometry: Right Triangle (Angles, Elevation, Ladders)
-    elif cat == "geometry" and (sub == "right_triangle_trig" or any(q.get("unit") in ["deg", "degrees", "rad"] for q in quantities) or any(w in text.lower() for w in ["angle", "degree", "degrees", "°", "elevation", "depression", "inclined", "incline", "tilt"])):
+    elif cat == "geometry" and (
+        sub == "right_triangle_trig"
+        or any(q.get("unit") in ["deg", "degrees", "rad"] for q in quantities)
+        or bool(re.search(r"\b(?:angle|degrees?|deg|elevation|depression|inclined?|tilt)\b|°", text, re.I))
+    ):
         # 1. Identify angle quantity
         angle_val = None
-        angle_q = next((q for q in quantities if q.get("unit") in ["deg", "degrees", "rad"] or "angle" in q.get("context", "").lower() or "degree" in q.get("context", "").lower()), None)
+        angle_q = next(
+            (
+                q for q in quantities
+                if q.get("unit") in ["deg", "degrees", "rad"]
+                or bool(re.search(r"\b(?:angle|degrees?|deg)\b|°", q.get("context", ""), re.I))
+            ),
+            None,
+        )
         if angle_q:
             angle_val = float(angle_q["value"])
         else:
@@ -432,13 +473,15 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
 
     # 2. Geometry: Pythagorean Right Triangle
     elif cat == "geometry" and sub == "pythagorean":
-        vals = [q["value"] for q in quantities if q["value"] > 0]
+        length_units = {"cm", "inches", "inch", "in", "feet", "foot", "ft", "meters", "meter", "m", "millimeters", "mm", "yards", "yd", "miles", "km"}
+        unit_vals = [q["value"] for q in quantities if q["value"] > 0 and (q.get("unit") or "").lower() in length_units]
+        vals = unit_vals if len(unit_vals) >= 2 else [q["value"] for q in quantities if q["value"] > 0]
         
         # Dynamic unit detection from quantities and text
         unit_str = None
         for q in quantities:
             u = q.get("unit")
-            if u and u in ["cm", "inches", "inch", "in", "feet", "foot", "ft", "meters", "meter", "m", "millimeters", "mm", "yards", "yd", "miles", "km"]:
+            if u and u.lower() in length_units:
                 unit_str = u
                 break
         if not unit_str:
@@ -448,7 +491,8 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
             else:
                 unit_str = "cm"
 
-        asking_for_hyp = (
+        hyp_given = bool(re.search(r'hypotenuse\b[^.\n,;?]{0,40}?(?:is|of|=|measures?|equals?)\s*[0-9.]+', text, re.I))
+        asking_for_hyp = (not hyp_given) and (
             any(w in text.lower() for w in ["find the hypotenuse", "what is the hypotenuse", "calculate the hypotenuse", "length of the hypotenuse", "hypotenuse?"])
             or ("legs" in text.lower() and not any(w in text.lower() for w in ["hypotenuse is", "hypotenuse of"]))
         )
@@ -485,7 +529,7 @@ def build_structured_model(nlu: NLUResult, classification: ClassificationResult)
         else:
             hyp_val = None
             leg1_val = None
-            hyp_match = re.search(r'hypotenuse\s+(?:is|of|=)?\s*([0-9.]+)', text, re.I)
+            hyp_match = re.search(r'hypotenuse\b[^.\n,;?]{0,40}?(?:is|of|=|measures?|equals?)\s*([0-9.]+)', text, re.I)
             if hyp_match:
                 hyp_val = float(hyp_match.group(1))
                 other_vals = [v for v in vals if abs(v - hyp_val) > 1e-4]

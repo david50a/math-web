@@ -74,12 +74,18 @@ class StrategyPlanner:
 
         # Initial step: State setup
         if initial_system.constraints:
-            first_c = initial_system.constraints[0]
+            if len(initial_system.constraints) == 1:
+                first_c = initial_system.constraints[0]
+                setup_latex = first_c.latex or first_c.raw_equation
+                setup_expl = first_c.description or "Formalize the governing physical and geometric constraints."
+            else:
+                setup_latex = r",\quad ".join((c.latex or c.raw_equation) for c in initial_system.constraints)
+                setup_expl = "; ".join(c.description for c in initial_system.constraints if c.description) or "Formalize the governing physical and geometric constraints."
             current_state.derivation_steps.append(MathStepRecord(
                 step_number=1,
                 title="Step 1: Constraint System Setup",
-                latex=first_c.latex or first_c.raw_equation,
-                explanation=first_c.description or "Formalize the governing physical and geometric constraints.",
+                latex=setup_latex,
+                explanation=setup_expl,
                 rule="Mathematical Modeling",
                 operation_name="model_setup"
             ))

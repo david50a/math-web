@@ -47,10 +47,40 @@ def build_axiom_explanation(
             rule=r.rule
         ))
 
-    if solved_val is not None:
+    target_syms = [sym for sym, var in state.system.variables.items() if var.is_target]
+    solved_targets = [(sym, state.solved_values[sym]) for sym in target_syms if sym in state.solved_values]
+
+    def _fmt_num(v: float) -> str:
+        return str(int(round(v))) if abs(v - round(v)) < 1e-6 else f"{v:g}"
+
+    def _fmt_unit_latex(u: Optional[str]) -> str:
+        if not u:
+            return ""
+        if u.startswith("sq "):
+            base_u = u[3:].strip()
+            return rf"\text{{ {base_u}}}^2"
+        return rf"\text{{ {u}}}"
+
+    if len(solved_targets) > 1:
+        text_parts = []
+        latex_parts = []
+        for sym, val in solved_targets:
+            v_meta = state.system.variables.get(sym)
+            u = v_meta.unit if v_meta else ""
+            u_str = f" {u}" if u else ""
+            num_s = _fmt_num(val)
+            text_parts.append(f"{sym} = {num_s}{u_str}")
+            latex_parts.append(rf"{sym} = {num_s}{_fmt_unit_latex(u)}")
+        final_answer = ", ".join(text_parts)
+        final_answer_latex = r",\quad ".join(latex_parts)
+        conclusion = (
+            f"The computed values are {' and '.join(text_parts)}. "
+            f"All governing constraints were formally verified ({verification.status})."
+        )
+    elif solved_val is not None:
         unit_str = f" {unit}" if unit else ""
         final_answer = f"{target_sym} = {solved_val}{unit_str}"
-        final_answer_latex = rf"{target_sym} = {solved_val}" + (rf"\text{{ {unit}}}" if unit else "")
+        final_answer_latex = rf"{target_sym} = {solved_val}" + _fmt_unit_latex(unit)
         conclusion = (
             f"The computed value for {target_sym} is {solved_val}{unit_str}. "
             f"All governing constraints were formally verified ({verification.status})."

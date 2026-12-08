@@ -65,10 +65,12 @@ def _should_attempt_engine(query: str) -> bool:
         return False
     if _GREETING_OR_SOCIAL_RE.match(q):
         return False
-    has_signal = bool(_SOLVABLE_SIGNAL_RE.search(q))
-    if _CONCEPTUAL_FOLLOWUP_RE.match(q) and not has_signal:
-        return False
-    return has_signal
+    if _CONCEPTUAL_FOLLOWUP_RE.match(q):
+        # Only override conceptual intent if the prompt contains concrete math/data/code inputs
+        has_concrete_problem = bool(re.search(r"(=|\[|\d|->|\|-|⊢)", q))
+        if not has_concrete_problem:
+            return False
+    return bool(_SOLVABLE_SIGNAL_RE.search(q))
 
 
 def _looks_like_latex_math(text: str) -> bool:

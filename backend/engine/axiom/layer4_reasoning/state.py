@@ -30,7 +30,10 @@ class ReasoningState:
         return self.system.target_symbol
 
     def is_solved(self) -> bool:
-        """The problem is solved if the target variable has a determined value."""
+        """The problem is solved when all target variables have determined values."""
+        target_syms = [sym for sym, var in self.system.variables.items() if var.is_target]
+        if target_syms:
+            return all(sym in self.solved_values for sym in target_syms)
         return self.target_symbol in self.solved_values
 
     def get_complexity(self) -> float:

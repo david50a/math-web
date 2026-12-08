@@ -23,6 +23,7 @@ from manim import (
     DashedLine,
     Dot,
     Ellipse,
+    ImageMobject,
     LEFT,
     Line,
     Mobject,
@@ -31,6 +32,7 @@ from manim import (
     RIGHT,
     Rectangle,
     RoundedRectangle,
+    SVGMobject,
     Text,
     Triangle,
     UP,
@@ -40,6 +42,48 @@ from manim import (
 
 from ..models.scene_schema import LayoutZone, StylePalette, VisualPropPrimitive
 from .manim_components import fit_to_bounds, norm_to_manim, pick_font, pick_mono_font
+
+try:
+    from engine.assets_dataset import get_illustration_dataset
+except ImportError:
+    try:
+        from ...assets_dataset import get_illustration_dataset
+    except ImportError:
+        get_illustration_dataset = None  # type: ignore
+
+# Props whose vector illustration is loaded directly from the SVG/PNG dataset
+_DATASET_ICON_PROPS = {
+    "apple", "orange", "fruit_mix", "car", "train", "rocket", "bicycle",
+    "airplane", "boat", "runner", "bus",
+    "ball", "spring", "pendulum", "wave", "coin", "clock", "tank",
+    "knight", "lightbulb", "beaker", "magnet",
+    "pulley", "inclined_plane", "gear", "thermometer", "atom",
+    "right_triangle", "rectangle_plot", "cylinder_3d", "parabola_graph", "matrix_grid",
+    "circle_compass", "sphere_3d", "cone_3d", "cube_3d", "ladder_wall",
+    "dice", "playing_card", "bar_chart", "bell_curve", "piggy_bank",
+    "ticket", "pizza_fraction", "house_building",
+    "binary_tree", "graph_network", "linked_list",
+}
+
+
+def _load_dataset_mobject(prop_type: str, target_height: float = 1.45) -> Optional[Mobject]:
+    """Loads a crisp vector SVGMobject (or ImageMobject for PNG) from the illustration dataset."""
+    if get_illustration_dataset is None:
+        return None
+    try:
+        ds = get_illustration_dataset()
+        asset = ds.get_asset_for_prop(prop_type)
+        if asset is None or not asset.file_path:
+            return None
+        if asset.file_path.lower().endswith(".svg"):
+            mob: Mobject = SVGMobject(asset.file_path)
+        else:
+            mob = ImageMobject(asset.file_path)
+        if mob.height > 1e-6:
+            mob.scale_to_fit_height(target_height)
+        return mob
+    except Exception:
+        return None
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -492,8 +536,15 @@ def build_visual_prop_mobject(
     mono = pick_mono_font(style.mono_font_family)
     pt = el.prop_type
 
-    if pt == "apple":
-        mob: Mobject = _draw_apple(1.0)
+    # Try loading from the SVG/PNG illustration dataset first for icon/object props
+    dataset_mob: Optional[Mobject] = None
+    if pt in _DATASET_ICON_PROPS and not el.vector_arrows and not el.items:
+        dataset_mob = _load_dataset_mobject(pt, target_height=1.45)
+
+    if dataset_mob is not None:
+        mob: Mobject = dataset_mob
+    elif pt == "apple":
+        mob = _draw_apple(1.0)
     elif pt == "orange":
         mob = _draw_orange(1.0)
     elif pt == "fruit_mix":

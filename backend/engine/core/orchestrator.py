@@ -175,6 +175,11 @@ class AxiomOrchestrator:
 
         result.metadata["explanation_style"] = explanation_style
         result.metadata.setdefault("execution_time_ms", round((time.perf_counter() - t0) * 1000.0, 2))
+        try:
+            from ..assets_dataset import match_illustrations
+            result.metadata["illustrations"] = match_illustrations(query, domain=chosen, limit=3)
+        except Exception:
+            pass
         return result
 
     @staticmethod

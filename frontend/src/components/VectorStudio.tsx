@@ -498,11 +498,52 @@ export default function VectorStudio({
 
                 {onSendToStudio && (
                   <button
-                    onClick={() => onSendToStudio(solution.final_answer)}
-                    className="w-full mt-2 py-2 px-3 rounded-lg border border-emerald-500/30 hover:bg-emerald-500/10 text-emerald-400 flex items-center justify-center gap-1.5 transition-all text-xs font-semibold"
+                    onClick={() => {
+                      const u = uInput.trim() || "[3, 4]";
+                      const v = vInput.trim() || "[1, 2]";
+                      const w = wInput.trim() || "[0, 1, 1]";
+                      let expr = `vector(${u})`;
+                      switch (operation) {
+                        case "add":
+                          expr = `${u} + ${v}`;
+                          break;
+                        case "subtract":
+                          expr = `${u} - ${v}`;
+                          break;
+                        case "scale":
+                          expr = `scale(${scalarC}, ${u})`;
+                          break;
+                        case "dot":
+                          expr = `dot(${u}, ${v})`;
+                          break;
+                        case "angle":
+                          expr = `angle(${u}, ${v})`;
+                          break;
+                        case "projection":
+                          expr = `proj(${u}, ${v})`;
+                          break;
+                        case "cross":
+                          expr = `cross(${u}, ${v})`;
+                          break;
+                        case "triple_product":
+                          expr = `triple(${u}, ${v}, ${w})`;
+                          break;
+                        case "plane_equation":
+                          expr = `plane(${u}, ${v}, ${w})`;
+                          break;
+                        case "linear_combination":
+                          expr = `lincomb(${scalarC}, ${u}, ${scalarD}, ${v})`;
+                          break;
+                        default:
+                          expr = `vector(${u})`;
+                          break;
+                      }
+                      onSendToStudio(expr);
+                    }}
+                    className="w-full mt-2 py-2 px-3 rounded-lg border border-emerald-500/30 hover:bg-emerald-500/10 text-emerald-400 flex items-center justify-center gap-1.5 transition-all text-xs font-semibold cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
-                    <span>Send Solution to Math Studio</span>
+                    <span>Open Problem in Math Studio</span>
                   </button>
                 )}
               </div>

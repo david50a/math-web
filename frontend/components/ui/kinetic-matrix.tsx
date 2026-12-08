@@ -364,8 +364,19 @@ export function KineticMatrix({
     }
   }, [matrixExpr]);
 
-  // Active Tab: visualizer | properties | rref
-  const [activeTab, setActiveTab] = useState<"visualizer" | "properties" | "rref">("visualizer");
+  // Active Tab: visualizer | properties | rref | multiply
+  const [activeTab, setActiveTab] = useState<"visualizer" | "properties" | "rref" | "multiply">("visualizer");
+
+  // Matrix Multiplication (A * B) & Scalar Multiplication (c * A) state
+  const [scalarConst, setScalarConst] = useState<string>("3");
+  const [matB2, setMatB2] = useState<number[][]>([[5, 6], [7, 8]]);
+  const [matB3, setMatB3] = useState<number[][]>([[1, 0, 2], [0, 2, 0], [1, 0, 1]]);
+  const [matB4, setMatB4] = useState<number[][]>([
+    [1, 0, 0, 1],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+    [0, 0, 0, 1]
+  ]);
 
   // Transformation Animation State (interpolates from Identity I to A)
   const [animProgress, setAnimProgress] = useState(1); // 1 = fully transformed
@@ -398,6 +409,59 @@ export function KineticMatrix({
   const [renderTick, setRenderTick] = useState(0);
 
   const currentMatrix = dim === 2 ? m2 : dim === 3 ? m3 : m4;
+  const currentMatrixB = dim === 2 ? matB2 : dim === 3 ? matB3 : matB4;
+
+  const parsedScalar = useMemo(() => {
+    const trimmed = scalarConst.trim();
+    if (!trimmed) return 0;
+    if (trimmed.includes("/")) {
+      const [numS, denS] = trimmed.split("/");
+      const num = parseFloat(numS);
+      const den = parseFloat(denS);
+      if (!isNaN(num) && !isNaN(den) && Math.abs(den) > 1e-12) return num / den;
+    }
+    const v = parseFloat(trimmed);
+    return isNaN(v) ? 0 : v;
+  }, [scalarConst]);
+
+  const scalarProductMatrix = useMemo(() => {
+    return currentMatrix.map(row => row.map(v => v * parsedScalar));
+  }, [currentMatrix, parsedScalar]);
+
+  const matrixProductResult = useMemo(() => {
+    const n = currentMatrix.length;
+    const res: number[][] = [];
+    const cellFormulas: { r: number; c: number; formula: string; value: number }[] = [];
+    for (let i = 0; i < n; i++) {
+      const row: number[] = [];
+      for (let j = 0; j < n; j++) {
+        let sum = 0;
+        const terms: string[] = [];
+        for (let k = 0; k < n; k++) {
+          const aVal = currentMatrix[i][k];
+          const bVal = currentMatrixB[k]?.[j] ?? 0;
+          sum += aVal * bVal;
+          terms.push(`${parseFloat(aVal.toFixed(2))}·${parseFloat(bVal.toFixed(2))}`);
+        }
+        row.push(sum);
+        cellFormulas.push({ r: i + 1, c: j + 1, formula: terms.join(" + "), value: sum });
+      }
+      res.push(row);
+    }
+    return { matrix: res, cellFormulas };
+  }, [currentMatrix, currentMatrixB]);
+
+  const updateMatrixBCell = (r: number, c: number, rawVal: string) => {
+    const num = parseFloat(rawVal);
+    const val = isNaN(num) ? 0 : num;
+    if (dim === 2) {
+      setMatB2(prev => prev.map((row, ri) => row.map((v, ci) => (ri === r && ci === c ? val : v))));
+    } else if (dim === 3) {
+      setMatB3(prev => prev.map((row, ri) => row.map((v, ci) => (ri === r && ci === c ? val : v))));
+    } else {
+      setMatB4(prev => prev.map((row, ri) => row.map((v, ci) => (ri === r && ci === c ? val : v))));
+    }
+  };
 
   // Handle direct text/formula input change from the user
   const handleTextInputChange = (val: string) => {
@@ -1806,6 +1870,16 @@ export function KineticMatrix({
               <Layers className="w-3.5 h-3.5 text-cyan-400" />
               RREF Steps
             </button>
+            <button
+              onClick={() => setActiveTab("multiply")}
+              className={cn(
+                "px-3 py-1 rounded cursor-pointer flex items-center gap-1.5 transition-all",
+                activeTab === "multiply" ? "bg-white/15 text-white font-bold shadow-xs" : "text-white/40 hover:text-white/70"
+              )}
+            >
+              <Sliders className="w-3.5 h-3.5 text-fuchsia-400" />
+              Multiply (c·A / A×B)
+            </button>
           </div>
         </div>
       </div>
@@ -2784,6 +2858,138 @@ export function KineticMatrix({
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: Multiply by Constant (c * A) & Multiply by Matrix (A * B) */}
+          {activeTab === "multiply" && (
+            <div className="flex flex-col gap-4 font-mono">
+              {/* Section 1: Scalar Multiplication (c * A) */}
+              <div className="p-4 rounded-xl border border-white/10 bg-black/30 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      Multiply by Constant (c · A)
+                    </span>
+                    <p className="text-[11px] text-white/50">Scales every entry of A by a scalar constant c</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs text-white/70">c =</label>
+                    <input
+                      type="text"
+                      value={scalarConst}
+                      onChange={(e) => setScalarConst(e.target.value)}
+                      placeholder="3 or 1/2"
+                      className="w-20 px-2 py-1 rounded-lg bg-black/60 border border-amber-400/30 text-amber-200 text-xs text-center focus:outline-none focus:border-amber-400"
+                    />
+                    {onSolve && (
+                      <button
+                        onClick={() => onSolve(`${scalarConst.trim() || "1"} * ${formatMatrixToString(currentMatrix)}`)}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+                      >
+                        <Send className="w-3 h-3" />
+                        Solve in Studio
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <span className="text-amber-300 font-bold">{scalarConst.trim() || "0"} · A =</span>
+                  <div className="flex items-center gap-1 bg-white/5 border border-amber-400/30 px-3 py-2 rounded-lg">
+                    <span>[</span>
+                    <div
+                      className="grid gap-x-3 gap-y-1 text-center"
+                      style={{ gridTemplateColumns: `repeat(${dim}, minmax(0, 1fr))` }}
+                    >
+                      {scalarProductMatrix.map((row, r) =>
+                        row.map((val, c) => (
+                          <span key={`sc-${r}-${c}`} className="text-amber-200 font-bold">
+                            {parseFloat(val.toFixed(3))}
+                          </span>
+                        ))
+                      )}
+                    </div>
+                    <span>]</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Section 2: Matrix Multiplication (A * B) */}
+              <div className="p-4 rounded-xl border border-white/10 bg-black/30 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-xs font-bold uppercase tracking-wider text-fuchsia-300">
+                      Multiply by Matrix (A × B)
+                    </span>
+                    <p className="text-[11px] text-white/50">Edit {dim}×{dim} matrix B to compute dot-product entries C[i,j]</p>
+                  </div>
+                  {onSolve && (
+                    <button
+                      onClick={() => onSolve(`${formatMatrixToString(currentMatrix)} * ${formatMatrixToString(currentMatrixB)}`)}
+                      className="px-2.5 py-1 rounded-lg bg-fuchsia-500/20 hover:bg-fuchsia-500/30 border border-fuchsia-400/40 text-fuchsia-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+                    >
+                      <Send className="w-3 h-3" />
+                      Solve in Studio
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                  {/* Editable Matrix B */}
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-white/50">Matrix B ({dim}×{dim})</span>
+                    <div
+                      className="grid gap-1.5 p-2.5 rounded-lg bg-black/50 border border-white/10"
+                      style={{ gridTemplateColumns: `repeat(${dim}, minmax(0, 1fr))` }}
+                    >
+                      {currentMatrixB.map((row, r) =>
+                        row.map((val, c) => (
+                          <input
+                            key={`b-${r}-${c}`}
+                            type="number"
+                            step="any"
+                            value={val}
+                            onChange={(e) => updateMatrixBCell(r, c, e.target.value)}
+                            className="w-full px-1.5 py-1 rounded bg-white/5 border border-white/15 text-center text-xs text-white focus:outline-none focus:border-fuchsia-400"
+                          />
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Product Matrix A * B */}
+                  <div className="space-y-1.5">
+                    <span className="text-[10px] uppercase tracking-wider text-emerald-300">Result C = A × B</span>
+                    <div className="flex items-center justify-center gap-1 bg-emerald-950/30 border border-emerald-500/35 px-3 py-2.5 rounded-lg">
+                      <span>[</span>
+                      <div
+                        className="grid gap-x-3 gap-y-1.5 text-center"
+                        style={{ gridTemplateColumns: `repeat(${dim}, minmax(0, 1fr))` }}
+                      >
+                        {matrixProductResult.matrix.map((row, r) =>
+                          row.map((val, c) => (
+                            <span key={`ab-${r}-${c}`} className="text-emerald-300 font-bold text-sm">
+                              {parseFloat(val.toFixed(3))}
+                            </span>
+                          ))
+                        )}
+                      </div>
+                      <span>]</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Per-cell dot product breakdown */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[140px] overflow-y-auto pt-1">
+                  {matrixProductResult.cellFormulas.map((cf, idx) => (
+                    <div key={idx} className="text-[10px] px-2 py-1 rounded bg-white/5 border border-white/5 text-white/75">
+                      <span className="text-fuchsia-300 font-bold">C[{cf.r},{cf.c}]</span> = {cf.formula} ={" "}
+                      <span className="text-emerald-300 font-bold">{parseFloat(cf.value.toFixed(3))}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}

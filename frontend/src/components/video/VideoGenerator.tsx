@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Film, History, Lock, Play, Sparkles } from "lucide-react";
+import { Film, History, ImagePlus, Loader2, Lock, Play, Sparkles, X } from "lucide-react";
 import type { EquationSolution, ThemeType } from "../../types";
 import VideoLesson from "./VideoLesson";
 import VideoProgress from "./VideoProgress";
@@ -80,8 +80,44 @@ export const VideoGenerator: React.FC<VideoGeneratorProps> = ({
   const [activeJob, setActiveJob] = useState<VideoJobData | null>(null);
   const [recentJobs, setRecentJobs] = useState<VideoJobData[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [ocrLoading, setOcrLoading] = useState(false);
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const sseRef = useRef<EventSource | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = (file: File | null | undefined) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      const b64 = reader.result;
+      setUploadedPreview(b64);
+      setOcrLoading(true);
+      setErrorMsg(null);
+      try {
+        const res = await fetch("/api/ocr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: b64, mode: "question" }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || err.error || "Could not extract problem from image.");
+        }
+        const data = await res.json();
+        const extracted = data.question || data.equation;
+        if (extracted) {
+          setProblem(String(extracted).trim());
+        }
+      } catch (e: any) {
+        setErrorMsg(e.message || "Image OCR failed.");
+      } finally {
+        setOcrLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   useEffect(() => {
     if (initialProblem && initialProblem.trim()) {
@@ -364,7 +400,17 @@ export const VideoGenerator: React.FC<VideoGeneratorProps> = ({
           })}
         </div>
 
-        {/* Exercise Input + Generate Button */}
+        {/* Exercise Input + Upload Image + Generate Button */}
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            handleImageUpload(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
         <div className="flex flex-col sm:flex-row gap-3">
           <input
             type="text"
@@ -382,6 +428,20 @@ export const VideoGenerator: React.FC<VideoGeneratorProps> = ({
           />
           <button
             type="button"
+            disabled={ocrLoading || submitting}
+            onClick={() => imageInputRef.current?.click()}
+            className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 ${
+              isLight
+                ? "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"
+                : "bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-slate-200"
+            }`}
+            title="Upload an image of an exercise"
+          >
+            {ocrLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImagePlus className="w-4 h-4 text-sky-400" />}
+            <span>{ocrLoading ? "Scanning..." : "Upload Image"}</span>
+          </button>
+          <button
+            type="button"
             disabled={submitting || !problem.trim()}
             onClick={handleGenerate}
             className="px-6 py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 disabled:opacity-50 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-sky-500/20"
@@ -390,6 +450,25 @@ export const VideoGenerator: React.FC<VideoGeneratorProps> = ({
             {submitting ? "Starting..." : "Explain with Video"}
           </button>
         </div>
+
+        {uploadedPreview && (
+          <div className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border ${isLight ? "bg-slate-50 border-slate-200" : "bg-black/30 border-white/10"}`}>
+            <div className="flex items-center gap-2.5">
+              <img src={uploadedPreview} alt="Uploaded problem" className="w-11 h-11 rounded-lg object-cover border border-white/15" />
+              <span className="text-xs opacity-80">
+                {ocrLoading ? "Extracting exercise from image..." : "Exercise extracted from uploaded image — ready to generate video."}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUploadedPreview(null)}
+              className="p-1 rounded-full opacity-60 hover:opacity-100 cursor-pointer"
+              title="Dismiss preview"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {errorMsg && (
           <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs text-rose-300">

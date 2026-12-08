@@ -319,10 +319,23 @@ def _strip_tex(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
+_TEX_RUNTIME_BROKEN = False
+
+
+def _mark_tex_broken_if_fatal(exc: Exception) -> None:
+    global _TEX_RUNTIME_BROKEN
+    msg = str(exc).lower()
+    if any(k in msg for k in ("did not produce a log file", "fresh tex installation", "no such file", "not found", "cannot find")):
+        _TEX_RUNTIME_BROKEN = True
+
+
 def rich_line(line: str, color=B3_WHITE, font_size=24):
+    if _TEX_RUNTIME_BROKEN:
+        return T(_strip_tex(line), font_size=int(font_size * 0.85), color=color)
     try:
         return Tex(_line_to_tex(line), color=color, font_size=font_size)
-    except Exception:
+    except Exception as exc:
+        _mark_tex_broken_if_fatal(exc)
         return T(_strip_tex(line), font_size=int(font_size * 0.85), color=color)
 
 
@@ -362,9 +375,12 @@ def fit(mob, max_w=None, max_h=None):
 
 
 def safe_mathtex(latex, color=B3_WHITE, scale=1.0, font_size=48):
+    if _TEX_RUNTIME_BROKEN:
+        return T(_strip_tex(str(latex)), font_size=30, color=color)
     try:
         m = MathTex(latex, color=color, font_size=font_size)
-    except Exception:
+    except Exception as exc:
+        _mark_tex_broken_if_fatal(exc)
         _log_error(f"MathTex({latex!r})")
         return T(_strip_tex(str(latex)), font_size=30, color=color)
     return m.scale(scale) if scale != 1 else m
@@ -2347,6 +2363,167 @@ def _build_wp_scene_mobjects(sc: dict):
         except Exception as e:
             _log_error(f"Manim truth table: {e}")
 
+    elif vt == "geometry_pythagorean" and isinstance(vp, dict):
+        try:
+            a_v = float(vp.get("a") or 5.0)
+            b_v = float(vp.get("b") or 12.0)
+            c_v = float(vp.get("c") or math.hypot(a_v, b_v))
+            unit_s = str(vp.get("unit") or "cm")
+            stage = str(vp.get("stage") or "intro")
+            asking_hyp = bool(vp.get("asking_for_hyp", False))
+
+            # Normalize triangle display dimensions while preserving visual aspect ratio
+            max_leg = max(a_v, b_v, 1e-3)
+            h_draw = max(1.05, min(2.2, (a_v / max_leg) * 2.1))
+            w_draw = max(1.25, min(3.4, (b_v / max_leg) * 3.1))
+
+            O = np.array([-w_draw / 2, -h_draw / 2, 0.0])
+            A_pt = np.array([-w_draw / 2, h_draw / 2, 0.0])
+            B_pt = np.array([w_draw / 2, -h_draw / 2, 0.0])
+
+            tri = Polygon(O, A_pt, B_pt, color=B3_BLUE, stroke_width=3.5, fill_color=B3_BLUE, fill_opacity=0.16)
+            sq_sz = 0.28
+            right_ang = VGroup(
+                Line(O + UP * sq_sz, O + UP * sq_sz + RIGHT * sq_sz, color=B3_YELLOW, stroke_width=2.2),
+                Line(O + RIGHT * sq_sz, O + UP * sq_sz + RIGHT * sq_sz, color=B3_YELLOW, stroke_width=2.2),
+            )
+            a_lbl = T(f"a = {_fmt_num(a_v)} {unit_s}", font_size=19, color=B3_WHITE, weight=BOLD).next_to(Line(O, A_pt), LEFT, buff=0.18)
+            b_text = f"b = ? {unit_s}" if (stage == "intro" and not asking_hyp) else f"b = {_fmt_num(b_v)} {unit_s}"
+            b_lbl = T(b_text, font_size=19, color=B3_GREEN if stage in ("solved", "conclusion") else B3_WHITE, weight=BOLD).next_to(Line(O, B_pt), DOWN, buff=0.18)
+            c_text = f"c = ? {unit_s}" if (stage == "intro" and asking_hyp) else f"c = {_fmt_num(c_v)} {unit_s}"
+            c_lbl = T(c_text, font_size=19, color=B3_RED if not asking_hyp else B3_GOLD, weight=BOLD).next_to(Line(A_pt, B_pt).get_center(), UR, buff=0.14)
+
+            diag_items = [tri, right_ang, a_lbl, b_lbl, c_lbl]
+            if stage in ("solved", "conclusion") and vp.get("area"):
+                area_badge = T(f"Area = {_fmt_num(float(vp['area']))} {unit_s}²", font_size=18, color=B3_GOLD, weight=BOLD)
+                area_badge.move_to(tri.get_center() + DOWN * 0.2 + LEFT * 0.15)
+                diag_items.append(area_badge)
+            diag = VGroup(*diag_items)
+            fit(diag, 5.2, 2.75)
+            visual_mob = make_card(diag, accent_color=B3_BLUE, pad_x=0.35, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim geometry_pythagorean: {e}")
+
+    elif vt == "geometry_rectangle" and isinstance(vp, dict):
+        try:
+            l_v = float(vp.get("length") or 15.0)
+            w_v = float(vp.get("width") or 12.0)
+            area_v = float(vp.get("area") or l_v * w_v)
+            perim_v = float(vp.get("perimeter") or 2 * (l_v + w_v))
+            unit_s = str(vp.get("unit") or "m")
+
+            ratio = max(0.45, min(2.2, l_v / max(w_v, 1e-3)))
+            rect_h = 1.9
+            rect_w = min(3.8, rect_h * ratio)
+            rect = Rectangle(width=rect_w, height=rect_h, color=B3_GREEN, stroke_width=3.5, fill_color=B3_GREEN, fill_opacity=0.14)
+            l_lbl = T(f"l = {_fmt_num(l_v)} {unit_s}", font_size=19, color=B3_BLUE, weight=BOLD).next_to(rect, UP, buff=0.16)
+            w_lbl = T(f"w = {_fmt_num(w_v)} {unit_s}", font_size=19, color=B3_BLUE, weight=BOLD).next_to(rect, RIGHT, buff=0.18)
+            center_lbl = VGroup(
+                T(f"Area = {_fmt_num(area_v)} {unit_s}²", font_size=18, color=B3_GOLD, weight=BOLD),
+                T(f"P = {_fmt_num(perim_v)} {unit_s}", font_size=15, color=B3_DIM),
+            ).arrange(DOWN, buff=0.08).move_to(rect.get_center())
+            diag = VGroup(rect, l_lbl, w_lbl, center_lbl)
+            fit(diag, 5.2, 2.75)
+            visual_mob = make_card(diag, accent_color=B3_GREEN, pad_x=0.35, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim geometry_rectangle: {e}")
+
+    elif vt in ("motion_race", "motion_convergence") and isinstance(vp, dict):
+        try:
+            a1 = str(vp.get("actor1") or "Vehicle A")[:14]
+            a2 = str(vp.get("actor2") or "Vehicle B")[:14]
+            v1 = float(vp.get("speed1") or 60.0)
+            v2 = float(vp.get("speed2") or 90.0)
+            su = str(vp.get("speed_unit") or "mph")
+            du = str(vp.get("distance_unit") or "miles")
+            tu = str(vp.get("time_unit") or "hours")
+            meet_t = float(vp.get("meet_time") or 0.0)
+            meet_d = float(vp.get("meet_distance") or vp.get("total_distance") or 0.0)
+
+            track = Line(LEFT * 2.4, RIGHT * 2.4, color=B3_DIM, stroke_width=4)
+            start_dot = Dot(LEFT * 2.4, color=B3_WHITE, radius=0.07)
+            end_dot = Dot(RIGHT * 2.4, color=B3_GREEN, radius=0.09)
+
+            if vt == "motion_convergence":
+                b1 = make_card(T(f"{a1}\n{_fmt_num(v1)} {su} →", font_size=15, color=B3_BLUE, weight=BOLD), accent_color=B3_BLUE, pad_x=0.2, pad_y=0.12).move_to([-1.6, 0.72, 0])
+                b2 = make_card(T(f"{a2}\n← {_fmt_num(v2)} {su}", font_size=15, color=B3_GOLD, weight=BOLD), accent_color=B3_GOLD, pad_x=0.2, pad_y=0.12).move_to([1.6, 0.72, 0])
+                arr1 = Arrow(LEFT * 2.1 + UP * 0.1, LEFT * 0.2 + UP * 0.1, color=B3_BLUE, buff=0, stroke_width=3)
+                arr2 = Arrow(RIGHT * 2.1 + UP * 0.1, RIGHT * 0.2 + UP * 0.1, color=B3_GOLD, buff=0, stroke_width=3)
+                foot = T(f"Separation: {_fmt_num(meet_d)} {du}  |  Meet: t = {_fmt_num(meet_t)} {tu}", font_size=16, color=B3_GREEN, weight=BOLD).next_to(track, DOWN, buff=0.32)
+                diag = VGroup(track, start_dot, end_dot, arr1, arr2, b1, b2, foot)
+            else:
+                b1 = make_card(T(f"{a1}: {_fmt_num(v1)} {su}", font_size=15, color=B3_GOLD, weight=BOLD), accent_color=B3_GOLD, pad_x=0.2, pad_y=0.1).move_to([-0.5, 0.85, 0])
+                b2 = make_card(T(f"{a2}: {_fmt_num(v2)} {su}", font_size=15, color=B3_BLUE, weight=BOLD), accent_color=B3_BLUE, pad_x=0.2, pad_y=0.1).move_to([-1.2, 0.22, 0])
+                arr1 = Arrow(LEFT * 2.2 + DOWN * 0.08, RIGHT * 2.1 + DOWN * 0.08, color=B3_GOLD, buff=0, stroke_width=3)
+                foot = T(f"Catch-Up: t = {_fmt_num(meet_t)} {tu}  |  d = {_fmt_num(meet_d)} {du}", font_size=16, color=B3_GREEN, weight=BOLD).next_to(track, DOWN, buff=0.35)
+                diag = VGroup(track, start_dot, end_dot, arr1, b1, b2, foot)
+            fit(diag, 5.2, 2.75)
+            visual_mob = make_card(diag, accent_color=B3_BLUE, pad_x=0.32, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim motion visual: {e}")
+
+    elif vt == "work_rate" and isinstance(vp, dict):
+        try:
+            t1 = float(vp.get("t1") or 4.0)
+            t2 = float(vp.get("t2") or 6.0)
+            tc = float(vp.get("t_comb") or (t1 * t2) / max(t1 + t2, 1e-6))
+            unit_s = str(vp.get("unit") or "hours")
+            tank = Rectangle(width=2.2, height=1.7, color=B3_BLUE, stroke_width=3.5)
+            fill_frac = 0.85 if vp.get("solved") or vp.get("celebrate") else 0.45
+            water = Rectangle(width=2.12, height=1.62 * fill_frac, color=B3_TEAL, fill_color=B3_TEAL, fill_opacity=0.45, stroke_width=0)
+            water.align_to(tank, DOWN).shift(UP * 0.04)
+            p1 = T(f"A: 1/{_fmt_num(t1)} per {unit_s[:-1] if unit_s.endswith('s') else unit_s}", font_size=16, color=B3_GOLD, weight=BOLD).next_to(tank, UL, buff=0.15)
+            p2 = T(f"B: 1/{_fmt_num(t2)} per {unit_s[:-1] if unit_s.endswith('s') else unit_s}", font_size=16, color=B3_TEAL, weight=BOLD).next_to(tank, UR, buff=0.15)
+            foot = T(f"Together: T = {_fmt_num(tc)} {unit_s}", font_size=18, color=B3_GREEN, weight=BOLD).next_to(tank, DOWN, buff=0.22)
+            diag = VGroup(water, tank, p1, p2, foot)
+            fit(diag, 5.2, 2.75)
+            visual_mob = make_card(diag, accent_color=B3_TEAL, pad_x=0.32, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim work_rate: {e}")
+
+    elif vt == "linear_balance" and isinstance(vp, dict):
+        try:
+            xv, yv = float(vp.get("x") or 0), float(vp.get("y") or 0)
+            c1, c2 = float(vp.get("c1") or 0), float(vp.get("c2") or 0)
+            tot_i, tot_c = vp.get("total_items", xv + yv), vp.get("total_cost", 0)
+            cs = str(vp.get("currency_sym") or "$")
+            left_box = make_card(T(f"Type 1: {_fmt_num(xv)}\n{cs}{_fmt_num(c1)} ea", font_size=16, color=B3_BLUE, weight=BOLD), accent_color=B3_BLUE, pad_x=0.25, pad_y=0.16)
+            right_box = make_card(T(f"Type 2: {_fmt_num(yv)}\n{cs}{_fmt_num(c2)} ea", font_size=16, color=B3_GOLD, weight=BOLD), accent_color=B3_GOLD, pad_x=0.25, pad_y=0.16)
+            row = VGroup(left_box, T("+", font_size=26, color=B3_WHITE, weight=BOLD), right_box).arrange(RIGHT, buff=0.28)
+            foot = T(f"Total: {_fmt_num(float(tot_i))} items  |  Value: {cs}{_fmt_num(float(tot_c))}", font_size=17, color=B3_GREEN, weight=BOLD)
+            diag = VGroup(row, foot).arrange(DOWN, buff=0.28)
+            fit(diag, 5.2, 2.75)
+            visual_mob = make_card(diag, accent_color=B3_BLUE, pad_x=0.32, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim linear_balance: {e}")
+
+    elif vt == "mixture_beakers" and isinstance(vp, dict):
+        try:
+            c1, c2, cf = float(vp.get("c1") or 0), float(vp.get("c2") or 0), float(vp.get("c_final") or 0)
+            v1, v2, vt_val = float(vp.get("v1") or 0), float(vp.get("v2") or 0), float(vp.get("v_total") or 0)
+            u = str(vp.get("unit") or "L")
+            b1 = make_card(T(f"{_fmt_num(c1)}%\n{_fmt_num(v1)} {u}", font_size=16, color=B3_BLUE, weight=BOLD), accent_color=B3_BLUE, pad_x=0.22, pad_y=0.16)
+            b2 = make_card(T(f"{_fmt_num(c2)}%\n{_fmt_num(v2)} {u}", font_size=16, color=B3_GOLD, weight=BOLD), accent_color=B3_GOLD, pad_x=0.22, pad_y=0.16)
+            bf = make_card(T(f"{_fmt_num(cf)}%\n{_fmt_num(vt_val)} {u}", font_size=16, color=B3_GREEN, weight=BOLD), accent_color=B3_GREEN, pad_x=0.22, pad_y=0.16)
+            diag = VGroup(b1, T("+", font_size=24, color=B3_WHITE), b2, T("=", font_size=24, color=B3_WHITE), bf).arrange(RIGHT, buff=0.2)
+            fit(diag, 5.2, 2.6)
+            visual_mob = make_card(diag, accent_color=B3_TEAL, pad_x=0.3, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim mixture_beakers: {e}")
+
+    elif vt == "age_timeline" and isinstance(vp, dict):
+        try:
+            p1, p2 = str(vp.get("person1") or "Person A"), str(vp.get("person2") or "Person B")
+            a1, a2 = float(vp.get("age1") or 0), float(vp.get("age2") or 0)
+            k_off = float(vp.get("offset_k") or 0)
+            row1 = T(f"Now:  {p1} = {_fmt_num(a1)} yrs,  {p2} = {_fmt_num(a2)} yrs", font_size=18, color=B3_BLUE, weight=BOLD)
+            row2 = T(f"In +{_fmt_num(k_off)} yrs:  {p1} = {_fmt_num(a1 + k_off)},  {p2} = {_fmt_num(a2 + k_off)}", font_size=18, color=B3_GREEN, weight=BOLD)
+            diag = VGroup(row1, row2).arrange(DOWN, buff=0.3)
+            fit(diag, 5.2, 2.5)
+            visual_mob = make_card(diag, accent_color=B3_BLUE, pad_x=0.32, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim age_timeline: {e}")
+
     elif vt == "test_table" and isinstance(vp, dict):
         try:
             results = vp.get("results", [])[:5]
@@ -2369,14 +2546,55 @@ def _build_wp_scene_mobjects(sc: dict):
         except Exception as e:
             _log_error(f"Manim test table: {e}")
 
+    if visual_mob is None and isinstance(vp, dict) and vp.get("illustrations"):
+        try:
+            from engine.assets_dataset import get_illustration_dataset
+            ds = get_illustration_dataset()
+            illusts = vp.get("illustrations") or []
+            svg_mobs = []
+            for item in illusts[:2]:
+                aid = item.get("id") if isinstance(item, dict) else str(item)
+                asset = ds.get_asset(aid)
+                if asset and asset.file_path and os.path.exists(asset.file_path):
+                    m = SVGMobject(asset.file_path) if asset.file_path.lower().endswith(".svg") else ImageMobject(asset.file_path)
+                    fit(m, 2.2, 2.0)
+                    lbl = T(asset.name[:22], font_size=15, color=B3_DIM)
+                    svg_mobs.append(VGroup(m, lbl).arrange(DOWN, buff=0.14))
+            if svg_mobs:
+                row = VGroup(*svg_mobs).arrange(RIGHT, buff=0.45)
+                fit(row, 5.0, 2.65)
+                visual_mob = make_card(row, accent_color=B3_BLUE, pad_x=0.35, pad_y=0.22)
+        except Exception as e:
+            _log_error(f"Manim dataset illustration: {e}")
+
     math_mob = None
-    is_split = (sc.get("layout") == "split" and visual_mob is not None)
-    callout_w = 5.4 if is_split else 9.8
+    explicit_layout = sc.get("layout")
     latex_callout = sc.get("latex_callout")
     code_callout = sc.get("code_callout")
     text_callout = sc.get("text_callout")
+    step_details = sc.get("step_details") or []
+    is_split = (
+        (explicit_layout == "split" and visual_mob is not None)
+        or (explicit_layout is None and visual_mob is not None and bool(latex_callout or code_callout or text_callout or step_details))
+    )
+    callout_w = 5.4 if is_split else 9.8
 
-    if latex_callout:
+    if step_details and isinstance(step_details, list) and len(step_details) > 0:
+        step_mobs = []
+        for sd in step_details[:4]:
+            if isinstance(sd, dict) and sd.get("latex"):
+                eq_line = safe_mathtex(str(sd["latex"]), color=B3_GOLD, scale=0.88)
+                fit(eq_line, callout_w - 0.3, 0.55)
+                if sd.get("rule"):
+                    rule_lbl = T(plain_label(str(sd["rule"])), font_size=13, color=B3_DIM)
+                    step_mobs.append(VGroup(eq_line, rule_lbl).arrange(DOWN, buff=0.05))
+                else:
+                    step_mobs.append(eq_line)
+        if step_mobs:
+            stack = VGroup(*step_mobs).arrange(DOWN, buff=0.18)
+            fit(stack, callout_w, 2.75)
+            math_mob = make_card(stack, accent_color=B3_GOLD, pad_x=0.4, pad_y=0.24)
+    elif latex_callout:
         eq = safe_mathtex(latex_callout, color=B3_GOLD, scale=1.1)
         fit(eq, callout_w, 1.85)
         math_mob = make_card(eq, accent_color=B3_GOLD, pad_x=0.45, pad_y=0.26)

@@ -753,3 +753,133 @@ def get_vector_presets() -> List[Dict[str, Any]]:
             "v": "[1, 4]"
         }
     ]
+
+
+_VEC_FUNC_PREFIXES = (
+    "dot(",
+    "cross(",
+    "proj(",
+    "projection(",
+    "angle(",
+    "triple(",
+    "vector(",
+    "vec(",
+    "vec_add(",
+    "vec_sub(",
+    "scale(",
+    "plane(",
+    "lincomb(",
+)
+
+
+def is_vector_expression(expr: str) -> bool:
+    """Return True if `expr` represents a vector operation supported by VectorEngine."""
+    s = (expr or "").strip()
+    if not s:
+        return False
+    low = s.lower()
+    if any(low.startswith(p) or p in low for p in _VEC_FUNC_PREFIXES):
+        return True
+    # Natural vector arithmetic with 1D bracket vectors (not 2D matrices [[...]])
+    if "[[" not in s and "[" in s and "]" in s:
+        if re.match(r"^\[[^\[\]]+\]\s*[+-]\s*\[[^\[\]]+\]$", s):
+            return True
+        if re.match(r"^-?\d+(?:\.\d+)?\s*\*?\s*\[[^\[\]]+\]$", s):
+            return True
+        if re.match(r"^-?\d+(?:\.\d+)?\s*\*?\s*\[[^\[\]]+\]\s*[+-]\s*-?\d+(?:\.\d+)?\s*\*?\s*\[[^\[\]]+\]$", s):
+            return True
+    return False
+
+
+def solve_vector_expression(expr: str) -> Dict[str, Any]:
+    """
+    Universal parser & solver for vector studio & Math Studio expressions:
+    vector([3,4]), scale(2, [3,4]), 2*[3,4], [3,4]+[1,2], vec_add(...), vec_sub(...),
+    dot(...), cross(...), angle(...), proj(...), triple(...), plane(...), lincomb(...).
+    """
+    s = (expr or "").strip()
+    low = s.lower()
+    vecs = re.findall(r"\[[^\[\]]+\]", s)
+
+    # 1. Natural [a, b] + [c, d] or [a, b] - [c, d]
+    m_add_sub = re.match(r"^(\[[^\[\]]+\])\s*([+-])\s*(\[[^\[\]]+\])$", s)
+    if m_add_sub:
+        op = "add" if m_add_sub.group(2) == "+" else "subtract"
+        return solve_vector_operation(op, m_add_sub.group(1), m_add_sub.group(3))
+
+    # 2. Natural c * [a, b]
+    m_sc = re.match(r"^(-?\d+(?:\.\d+)?)\s*\*?\s*(\[[^\[\]]+\])$", s)
+    if m_sc:
+        return solve_vector_operation("scale", m_sc.group(2), scalar_c=float(m_sc.group(1)))
+
+    # 3. Natural c*[a,b] +/- d*[e,f]
+    m_lc = re.match(
+        r"^(-?\d+(?:\.\d+)?)\s*\*?\s*(\[[^\[\]]+\])\s*([+-])\s*(-?\d+(?:\.\d+)?)\s*\*?\s*(\[[^\[\]]+\])$",
+        s,
+    )
+    if m_lc:
+        c_val = float(m_lc.group(1))
+        d_val = float(m_lc.group(4)) * (-1.0 if m_lc.group(3) == "-" else 1.0)
+        return solve_vector_operation(
+            "linear_combination",
+            m_lc.group(2),
+            m_lc.group(5),
+            scalar_c=c_val,
+            scalar_d=d_val,
+            expression=f"w = {c_val:g}u {'-' if d_val < 0 else '+'} {abs(d_val):g}v",
+        )
+
+    # 4. Explicit function calls
+    if low.startswith(("vector(", "vec(")):
+        u_arg = vecs[0] if vecs else "[3, 4]"
+        return solve_vector_operation("details", u_arg)
+
+    if low.startswith("scale("):
+        m_num = re.search(r"scale\s*\(\s*(-?\d+(?:\.\d+)?)\s*,", s, re.I)
+        c_val = float(m_num.group(1)) if m_num else 2.0
+        u_arg = vecs[0] if vecs else "[3, 4]"
+        return solve_vector_operation("scale", u_arg, scalar_c=c_val)
+
+    if low.startswith("lincomb("):
+        # lincomb(c, [u], d, [v])
+        no_vecs = re.sub(r"\[[^\[\]]+\]", "", s)
+        scalars = re.findall(r"-?\d+(?:\.\d+)?", no_vecs)
+        c_val = float(scalars[0]) if len(scalars) > 0 else 2.0
+        d_val = float(scalars[1]) if len(scalars) > 1 else -1.0
+        u_arg = vecs[0] if len(vecs) > 0 else "[3, 1]"
+        v_arg = vecs[1] if len(vecs) > 1 else "[1, 4]"
+        return solve_vector_operation(
+            "linear_combination",
+            u_arg,
+            v_arg,
+            scalar_c=c_val,
+            scalar_d=d_val,
+            expression=f"w = {c_val:g}u {'-' if d_val < 0 else '+'} {abs(d_val):g}v",
+        )
+
+    if "vec_add" in low:
+        v_op = "add"
+    elif "vec_sub" in low:
+        v_op = "subtract"
+    elif "cross" in low:
+        v_op = "cross"
+    elif "proj" in low:
+        v_op = "projection"
+    elif "angle" in low:
+        v_op = "angle"
+    elif "triple" in low:
+        v_op = "triple_product"
+    elif "plane" in low:
+        v_op = "plane_equation"
+    else:
+        v_op = "dot"
+
+    if not vecs:
+        inner = re.sub(r"^[a-z_]+\s*\((.*)\)\s*$", r"\1", s, flags=re.I)
+        vecs = re.findall(r"\(.*?\)", inner) or [p.strip() for p in inner.split(",") if p.strip()]
+
+    u_arg = vecs[0] if len(vecs) > 0 else "[1, 0]"
+    v_arg = vecs[1] if len(vecs) > 1 else "[0, 1]"
+    w_arg = vecs[2] if len(vecs) > 2 else None
+    return solve_vector_operation(v_op, u_arg, v_arg, w_arg)
+

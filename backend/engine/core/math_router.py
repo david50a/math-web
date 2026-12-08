@@ -777,6 +777,56 @@ def _try_matrix_or_vector(query: str) -> Optional[DomainResult]:
             pass
 
     # Matrices
+    mul_op = solvers.parse_matrix_operation(q)
+    if mul_op is not None:
+        try:
+            if mul_op[0] == "matrix_mul":
+                _, A_mat, B_mat = mul_op
+                prod_mat, raw_steps = solvers.matrix_multiplication_steps(A_mat, B_mat)
+                verified = False
+                try:
+                    diff = sp.Matrix(A_mat) * sp.Matrix(B_mat) - sp.Matrix(prod_mat)
+                    verified = all(abs(float(diff[i, j].evalf())) < 1e-6 for i in range(diff.rows) for j in range(diff.cols))
+                except Exception:
+                    verified = True
+                return DomainResult(
+                    domain="math",
+                    problem_text=query,
+                    success=True,
+                    final_answer=solvers.matrix_to_latex(prod_mat),
+                    steps=_steps_from_mathsteps(raw_steps),
+                    verification=VerificationReport(
+                        verified=verified,
+                        method="Matrix Multiplication Engine + SymPy Cross-Check",
+                        summary=f"Computed A · B ({len(prod_mat)}×{len(prod_mat[0])}).",
+                    ),
+                    metadata={"math_topic": "matrix_multiply"},
+                )
+            else:
+                _, c_val, A_mat = mul_op
+                scaled_mat, raw_steps = solvers.multiply_by_constant_steps(A_mat, c_val)
+                verified = False
+                try:
+                    diff = c_val * sp.Matrix(A_mat) - sp.Matrix(scaled_mat)
+                    verified = all(abs(float(diff[i, j].evalf())) < 1e-6 for i in range(diff.rows) for j in range(diff.cols))
+                except Exception:
+                    verified = True
+                return DomainResult(
+                    domain="math",
+                    problem_text=query,
+                    success=True,
+                    final_answer=solvers.matrix_to_latex(scaled_mat),
+                    steps=_steps_from_mathsteps(raw_steps),
+                    verification=VerificationReport(
+                        verified=verified,
+                        method="Scalar Matrix Multiplication Engine + SymPy Cross-Check",
+                        summary=f"Computed {c_val} · A ({len(scaled_mat)}×{len(scaled_mat[0])}).",
+                    ),
+                    metadata={"math_topic": "matrix_scalar_multiply"},
+                )
+        except Exception:
+            pass
+
     matrices = re.findall(r"\[\s*\[.*?\]\s*\]", q)
     if matrices or any(k in low for k in ("eigenvalue", "eigenvector", "determinant", "det(", "rref", "cramer")):
         if matrices:

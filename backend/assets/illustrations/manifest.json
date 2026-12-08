@@ -1,0 +1,1342 @@
+{
+  "version": "1.1",
+  "assets": [
+    {
+      "id": "apple",
+      "name": "Red Apple",
+      "category": "logic",
+      "domains": [
+        "logic",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "apple",
+        "apples",
+        "fruit",
+        "orchard"
+      ],
+      "prop_types": [
+        "apple"
+      ],
+      "file": "apple.svg",
+      "accent_color": "#EF4444"
+    },
+    {
+      "id": "orange",
+      "name": "Orange Fruit",
+      "category": "logic",
+      "domains": [
+        "logic",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "orange",
+        "oranges",
+        "citrus",
+        "fruit"
+      ],
+      "prop_types": [
+        "orange"
+      ],
+      "file": "orange.svg",
+      "accent_color": "#F97316"
+    },
+    {
+      "id": "fruit_mix",
+      "name": "Apples & Oranges Mix",
+      "category": "logic",
+      "domains": [
+        "logic",
+        "word_problem"
+      ],
+      "keywords": [
+        "apples and oranges",
+        "mixed fruit",
+        "both fruits"
+      ],
+      "prop_types": [
+        "fruit_mix"
+      ],
+      "file": "fruit_mix.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "crate_box",
+      "name": "Labeled Crate Box",
+      "category": "logic",
+      "domains": [
+        "logic",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "box",
+        "boxes",
+        "crate",
+        "container",
+        "jar",
+        "mislabeled",
+        "open-topped"
+      ],
+      "prop_types": [
+        "box",
+        "box_mislabeled"
+      ],
+      "file": "crate_box.svg",
+      "accent_color": "#D97706"
+    },
+    {
+      "id": "knight",
+      "name": "Logic Shield & Knight",
+      "category": "logic",
+      "domains": [
+        "logic"
+      ],
+      "keywords": [
+        "knight",
+        "knave",
+        "truth",
+        "liar",
+        "premise",
+        "syllogism",
+        "deduce",
+        "proof"
+      ],
+      "prop_types": [
+        "knight"
+      ],
+      "file": "knight.svg",
+      "accent_color": "#60A5FA"
+    },
+    {
+      "id": "lightbulb",
+      "name": "Insight Lightbulb",
+      "category": "logic",
+      "domains": [
+        "logic",
+        "math",
+        "physics",
+        "programming"
+      ],
+      "keywords": [
+        "idea",
+        "insight",
+        "puzzle",
+        "tautology",
+        "logic",
+        "deduction",
+        "key insight"
+      ],
+      "prop_types": [
+        "lightbulb"
+      ],
+      "file": "lightbulb.svg",
+      "accent_color": "#FACC15"
+    },
+    {
+      "id": "car",
+      "name": "Sports Car",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "car",
+        "vehicle",
+        "auto",
+        "truck",
+        "bus",
+        "drive",
+        "drives",
+        "driving",
+        "highway",
+        "mph",
+        "km/h"
+      ],
+      "prop_types": [
+        "car"
+      ],
+      "file": "car.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "train",
+      "name": "Express Train",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "train",
+        "trains",
+        "locomotive",
+        "station",
+        "railway",
+        "track",
+        "catch up"
+      ],
+      "prop_types": [
+        "train"
+      ],
+      "file": "train.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "rocket",
+      "name": "Space Rocket",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "rocket",
+        "launch",
+        "spaceship",
+        "thrust",
+        "orbit",
+        "space"
+      ],
+      "prop_types": [
+        "rocket"
+      ],
+      "file": "rocket.svg",
+      "accent_color": "#EC4899"
+    },
+    {
+      "id": "bicycle",
+      "name": "Cyclist Bicycle",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "cyclist",
+        "bike",
+        "bicycle",
+        "rides",
+        "riding",
+        "pedaling"
+      ],
+      "prop_types": [
+        "bicycle"
+      ],
+      "file": "bicycle.svg",
+      "accent_color": "#22C55E"
+    },
+    {
+      "id": "ball",
+      "name": "Projectile Ball",
+      "category": "physics",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "ball",
+        "thrown",
+        "dropped",
+        "free fall",
+        "projectile",
+        "stone",
+        "cliff",
+        "gravity",
+        "height"
+      ],
+      "prop_types": [
+        "ball"
+      ],
+      "file": "ball.svg",
+      "accent_color": "#F97316"
+    },
+    {
+      "id": "force_block",
+      "name": "Mass & Force Block",
+      "category": "physics",
+      "domains": [
+        "physics"
+      ],
+      "keywords": [
+        "force",
+        "mass",
+        "newton",
+        "block",
+        "friction",
+        "acceleration",
+        "momentum",
+        "kinetic",
+        "work",
+        "energy"
+      ],
+      "prop_types": [
+        "block_force"
+      ],
+      "file": "force_block.svg",
+      "accent_color": "#6366F1"
+    },
+    {
+      "id": "spring",
+      "name": "Hooke's Law Spring",
+      "category": "physics",
+      "domains": [
+        "physics"
+      ],
+      "keywords": [
+        "spring",
+        "hooke",
+        "elastic",
+        "oscillation",
+        "stiffness",
+        "coil"
+      ],
+      "prop_types": [
+        "spring"
+      ],
+      "file": "spring.svg",
+      "accent_color": "#A855F7"
+    },
+    {
+      "id": "pendulum",
+      "name": "Simple Pendulum",
+      "category": "physics",
+      "domains": [
+        "physics"
+      ],
+      "keywords": [
+        "pendulum",
+        "swing",
+        "period",
+        "harmonic",
+        "bob"
+      ],
+      "prop_types": [
+        "pendulum"
+      ],
+      "file": "pendulum.svg",
+      "accent_color": "#14B8A6"
+    },
+    {
+      "id": "circuit",
+      "name": "Electric Circuit",
+      "category": "physics",
+      "domains": [
+        "physics"
+      ],
+      "keywords": [
+        "circuit",
+        "voltage",
+        "current",
+        "resistance",
+        "ohm",
+        "battery",
+        "resistor",
+        "volt",
+        "amp"
+      ],
+      "prop_types": [
+        "battery",
+        "resistor",
+        "circuit"
+      ],
+      "file": "circuit.svg",
+      "accent_color": "#EAB308"
+    },
+    {
+      "id": "wave",
+      "name": "Sinusoidal Wave",
+      "category": "physics",
+      "domains": [
+        "physics",
+        "math"
+      ],
+      "keywords": [
+        "wave",
+        "wavelength",
+        "frequency",
+        "hz",
+        "sin",
+        "cos",
+        "trigonometry",
+        "amplitude",
+        "sound",
+        "light"
+      ],
+      "prop_types": [
+        "wave"
+      ],
+      "file": "wave.svg",
+      "accent_color": "#06B6D4"
+    },
+    {
+      "id": "magnet",
+      "name": "Horseshoe Magnet",
+      "category": "physics",
+      "domains": [
+        "physics"
+      ],
+      "keywords": [
+        "magnet",
+        "magnetic",
+        "field",
+        "flux",
+        "charge",
+        "electromagnetic",
+        "lorentz"
+      ],
+      "prop_types": [
+        "magnet"
+      ],
+      "file": "magnet.svg",
+      "accent_color": "#EF4444"
+    },
+    {
+      "id": "right_triangle",
+      "name": "Right Triangle",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "right triangle",
+        "hypotenuse",
+        "pythagorean",
+        "pythagoras",
+        "leg",
+        "ladder",
+        "wall",
+        "elevation"
+      ],
+      "prop_types": [
+        "right_triangle",
+        "ladder_wall"
+      ],
+      "file": "right_triangle.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "rectangle_plot",
+      "name": "Rectangular Plot",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "rectangle",
+        "rectangular",
+        "garden",
+        "perimeter",
+        "length and width",
+        "field",
+        "fence"
+      ],
+      "prop_types": [
+        "rectangle_plot"
+      ],
+      "file": "rectangle_plot.svg",
+      "accent_color": "#10B981"
+    },
+    {
+      "id": "cylinder_3d",
+      "name": "3D Cylinder Solid",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "cylinder",
+        "volume",
+        "surface area",
+        "radius",
+        "sphere",
+        "cone",
+        "3d"
+      ],
+      "prop_types": [
+        "cylinder_3d"
+      ],
+      "file": "cylinder_3d.svg",
+      "accent_color": "#8B5CF6"
+    },
+    {
+      "id": "parabola_graph",
+      "name": "Parabola & Vertex Graph",
+      "category": "math",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "quadratic",
+        "parabola",
+        "vertex",
+        "derivative",
+        "integral",
+        "calculus",
+        "extremum",
+        "minimum",
+        "maximum",
+        "optimize",
+        "function"
+      ],
+      "prop_types": [
+        "parabola_graph"
+      ],
+      "file": "parabola_graph.svg",
+      "accent_color": "#3B82F6"
+    },
+    {
+      "id": "matrix_grid",
+      "name": "Linear Algebra Matrix",
+      "category": "math",
+      "domains": [
+        "math"
+      ],
+      "keywords": [
+        "matrix",
+        "matrices",
+        "determinant",
+        "det(",
+        "eigen",
+        "rref",
+        "inverse",
+        "cramer",
+        "linear algebra",
+        "multiply"
+      ],
+      "prop_types": [
+        "matrix_grid"
+      ],
+      "file": "matrix_grid.svg",
+      "accent_color": "#D946EF"
+    },
+    {
+      "id": "balance_scale",
+      "name": "Algebraic Balance Scale",
+      "category": "math",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "equation",
+        "solve",
+        "linear",
+        "balance",
+        "system",
+        "sum of",
+        "consecutive",
+        "algebra",
+        "unknown"
+      ],
+      "prop_types": [
+        "balance_scale"
+      ],
+      "file": "balance_scale.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "water_tank",
+      "name": "Work Rate Tank & Pipes",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "tank",
+        "pipe",
+        "pipes",
+        "worker",
+        "workers",
+        "work together",
+        "fill",
+        "pool",
+        "tap",
+        "pump"
+      ],
+      "prop_types": [
+        "tank"
+      ],
+      "file": "water_tank.svg",
+      "accent_color": "#0EA5E9"
+    },
+    {
+      "id": "beaker",
+      "name": "Chemistry Mixture Beaker",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem",
+        "physics"
+      ],
+      "keywords": [
+        "mixture",
+        "solution",
+        "concentration",
+        "acid",
+        "salt",
+        "chem",
+        "beaker",
+        "liter",
+        "liters",
+        "alloy"
+      ],
+      "prop_types": [
+        "beaker"
+      ],
+      "file": "beaker.svg",
+      "accent_color": "#10B981"
+    },
+    {
+      "id": "coin",
+      "name": "Gold Coin & Finance",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "dollar",
+        "dollars",
+        "cost",
+        "price",
+        "discount",
+        "interest",
+        "invest",
+        "ticket",
+        "tickets",
+        "money",
+        "profit",
+        "coin",
+        "$"
+      ],
+      "prop_types": [
+        "coin",
+        "price_tag"
+      ],
+      "file": "coin.svg",
+      "accent_color": "#FACC15"
+    },
+    {
+      "id": "clock",
+      "name": "Time & Age Clock",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem",
+        "physics"
+      ],
+      "keywords": [
+        "age",
+        "older",
+        "younger",
+        "years",
+        "hours",
+        "minutes",
+        "time",
+        "clock",
+        "schedule"
+      ],
+      "prop_types": [
+        "clock"
+      ],
+      "file": "clock.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "array_cells",
+      "name": "Array Data Structure",
+      "category": "coding",
+      "domains": [
+        "programming",
+        "computer_science"
+      ],
+      "keywords": [
+        "array",
+        "list",
+        "sorted",
+        "binary search",
+        "subarray",
+        "sliding window",
+        "pointer",
+        "index",
+        "merge",
+        "quick"
+      ],
+      "prop_types": [
+        "array_cells"
+      ],
+      "file": "array_cells.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "hash_map",
+      "name": "Hash Map Buckets",
+      "category": "coding",
+      "domains": [
+        "programming",
+        "computer_science"
+      ],
+      "keywords": [
+        "hash",
+        "map",
+        "dict",
+        "two sum",
+        "frequency",
+        "anagram",
+        "duplicate",
+        "lookup",
+        "table"
+      ],
+      "prop_types": [
+        "hash_map"
+      ],
+      "file": "hash_map.svg",
+      "accent_color": "#A855F7"
+    },
+    {
+      "id": "stack_frames",
+      "name": "Call Stack & Brackets",
+      "category": "coding",
+      "domains": [
+        "programming",
+        "computer_science"
+      ],
+      "keywords": [
+        "stack",
+        "parentheses",
+        "brackets",
+        "recursion",
+        "fibonacci",
+        "dfs",
+        "lifo",
+        "push",
+        "pop"
+      ],
+      "prop_types": [
+        "stack",
+        "tree_node"
+      ],
+      "file": "stack_frames.svg",
+      "accent_color": "#10B981"
+    },
+    {
+      "id": "binary_tree",
+      "name": "Binary Tree",
+      "category": "coding",
+      "domains": [
+        "programming",
+        "computer_science"
+      ],
+      "keywords": [
+        "tree",
+        "binary tree",
+        "bst",
+        "heap",
+        "root",
+        "leaf",
+        "traversal",
+        "inorder",
+        "preorder"
+      ],
+      "prop_types": [
+        "binary_tree"
+      ],
+      "file": "binary_tree.svg",
+      "accent_color": "#22C55E"
+    },
+    {
+      "id": "graph_network",
+      "name": "Graph & Shortest Path",
+      "category": "coding",
+      "domains": [
+        "programming",
+        "computer_science",
+        "math"
+      ],
+      "keywords": [
+        "graph",
+        "vertex",
+        "vertices",
+        "edge",
+        "edges",
+        "bfs",
+        "dijkstra",
+        "shortest path",
+        "network"
+      ],
+      "prop_types": [
+        "graph_network"
+      ],
+      "file": "graph_network.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "linked_list",
+      "name": "Linked List Nodes",
+      "category": "coding",
+      "domains": [
+        "programming",
+        "computer_science"
+      ],
+      "keywords": [
+        "linked list",
+        "next pointer",
+        "head",
+        "tail",
+        "cycle",
+        "reverse list",
+        "node"
+      ],
+      "prop_types": [
+        "linked_list"
+      ],
+      "file": "linked_list.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "airplane",
+      "name": "Jet Airplane",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "plane",
+        "airplane",
+        "jet",
+        "flight",
+        "flies",
+        "flying",
+        "tailwind",
+        "headwind",
+        "airport"
+      ],
+      "prop_types": [
+        "airplane"
+      ],
+      "file": "airplane.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "boat",
+      "name": "River Boat",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "boat",
+        "ship",
+        "kayak",
+        "canoe",
+        "river",
+        "stream",
+        "current",
+        "upstream",
+        "downstream"
+      ],
+      "prop_types": [
+        "boat"
+      ],
+      "file": "boat.svg",
+      "accent_color": "#0EA5E9"
+    },
+    {
+      "id": "runner",
+      "name": "Sprint Runner",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "runner",
+        "jogger",
+        "person",
+        "walks",
+        "walking",
+        "runs",
+        "running",
+        "marathon",
+        "sprint",
+        "hiker"
+      ],
+      "prop_types": [
+        "runner"
+      ],
+      "file": "runner.svg",
+      "accent_color": "#F97316"
+    },
+    {
+      "id": "bus",
+      "name": "Transit Bus",
+      "category": "motion",
+      "domains": [
+        "physics",
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "bus",
+        "buses",
+        "shuttle",
+        "passengers",
+        "commuter"
+      ],
+      "prop_types": [
+        "bus"
+      ],
+      "file": "bus.svg",
+      "accent_color": "#FACC15"
+    },
+    {
+      "id": "pulley",
+      "name": "Pulley & Tension",
+      "category": "physics",
+      "domains": [
+        "physics"
+      ],
+      "keywords": [
+        "pulley",
+        "tension",
+        "rope",
+        "string",
+        "atwood",
+        "elevator",
+        "lift",
+        "cable"
+      ],
+      "prop_types": [
+        "pulley"
+      ],
+      "file": "pulley.svg",
+      "accent_color": "#94A3B8"
+    },
+    {
+      "id": "inclined_plane",
+      "name": "Inclined Plane Ramp",
+      "category": "physics",
+      "domains": [
+        "physics",
+        "math"
+      ],
+      "keywords": [
+        "ramp",
+        "incline",
+        "inclined",
+        "inclined plane",
+        "slope",
+        "sliding",
+        "wedge"
+      ],
+      "prop_types": [
+        "inclined_plane"
+      ],
+      "file": "inclined_plane.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "gear",
+      "name": "Torque & Rotation Gear",
+      "category": "physics",
+      "domains": [
+        "physics",
+        "math"
+      ],
+      "keywords": [
+        "gear",
+        "torque",
+        "angular",
+        "rotation",
+        "rotational",
+        "rpm",
+        "wheel",
+        "inertia",
+        "rad/s"
+      ],
+      "prop_types": [
+        "gear"
+      ],
+      "file": "gear.svg",
+      "accent_color": "#A855F7"
+    },
+    {
+      "id": "thermometer",
+      "name": "Thermodynamics Gauge",
+      "category": "physics",
+      "domains": [
+        "physics",
+        "word_problem"
+      ],
+      "keywords": [
+        "temperature",
+        "celsius",
+        "fahrenheit",
+        "kelvin",
+        "heat",
+        "thermal",
+        "cooling",
+        "boiling",
+        "freezing"
+      ],
+      "prop_types": [
+        "thermometer"
+      ],
+      "file": "thermometer.svg",
+      "accent_color": "#EF4444"
+    },
+    {
+      "id": "atom",
+      "name": "Atomic & Half-Life Model",
+      "category": "physics",
+      "domains": [
+        "physics",
+        "math"
+      ],
+      "keywords": [
+        "atom",
+        "electron",
+        "proton",
+        "quantum",
+        "nuclear",
+        "radioactive",
+        "half-life",
+        "decay",
+        "isotope"
+      ],
+      "prop_types": [
+        "atom"
+      ],
+      "file": "atom.svg",
+      "accent_color": "#06B6D4"
+    },
+    {
+      "id": "circle_compass",
+      "name": "Circle & Radius",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "circle",
+        "circumference",
+        "diameter",
+        "arc",
+        "sector",
+        "chord",
+        "pi",
+        "circular"
+      ],
+      "prop_types": [
+        "circle_compass"
+      ],
+      "file": "circle_compass.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "sphere_3d",
+      "name": "3D Sphere",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "sphere",
+        "spherical",
+        "globe",
+        "hemisphere",
+        "orb"
+      ],
+      "prop_types": [
+        "sphere_3d"
+      ],
+      "file": "sphere_3d.svg",
+      "accent_color": "#6366F1"
+    },
+    {
+      "id": "cone_3d",
+      "name": "3D Cone Solid",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "cone",
+        "conical",
+        "funnel",
+        "pyramid",
+        "slant height"
+      ],
+      "prop_types": [
+        "cone_3d"
+      ],
+      "file": "cone_3d.svg",
+      "accent_color": "#EC4899"
+    },
+    {
+      "id": "cube_3d",
+      "name": "3D Cube & Prism",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "cube",
+        "cubic",
+        "prism",
+        "rectangular prism",
+        "cuboid"
+      ],
+      "prop_types": [
+        "cube_3d"
+      ],
+      "file": "cube_3d.svg",
+      "accent_color": "#14B8A6"
+    },
+    {
+      "id": "ladder_wall",
+      "name": "Ladder Against Wall",
+      "category": "geometry",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "ladder",
+        "leans",
+        "leaning",
+        "vertical wall",
+        "elevation"
+      ],
+      "prop_types": [
+        "ladder_wall"
+      ],
+      "file": "ladder_wall.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "dice",
+      "name": "Probability Dice",
+      "category": "statistics",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "dice",
+        "die",
+        "roll",
+        "rolling",
+        "probability",
+        "chance",
+        "odds",
+        "random",
+        "outcome"
+      ],
+      "prop_types": [
+        "dice"
+      ],
+      "file": "dice.svg",
+      "accent_color": "#F43F5E"
+    },
+    {
+      "id": "playing_card",
+      "name": "Playing Card & Combinations",
+      "category": "statistics",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "card",
+        "cards",
+        "deck",
+        "ace",
+        "spade",
+        "combination",
+        "permutation",
+        "factorial",
+        "choose"
+      ],
+      "prop_types": [
+        "playing_card"
+      ],
+      "file": "playing_card.svg",
+      "accent_color": "#EF4444"
+    },
+    {
+      "id": "bar_chart",
+      "name": "Statistics Bar Chart",
+      "category": "statistics",
+      "domains": [
+        "math"
+      ],
+      "keywords": [
+        "mean",
+        "median",
+        "mode",
+        "variance",
+        "statistics",
+        "histogram",
+        "data",
+        "regression",
+        "summary",
+        "anova"
+      ],
+      "prop_types": [
+        "bar_chart"
+      ],
+      "file": "bar_chart.svg",
+      "accent_color": "#38BDF8"
+    },
+    {
+      "id": "bell_curve",
+      "name": "Normal Distribution Curve",
+      "category": "statistics",
+      "domains": [
+        "math"
+      ],
+      "keywords": [
+        "normal",
+        "gaussian",
+        "z-score",
+        "z_score",
+        "standard deviation",
+        "stddev",
+        "binomial",
+        "distribution",
+        "bell curve"
+      ],
+      "prop_types": [
+        "bell_curve"
+      ],
+      "file": "bell_curve.svg",
+      "accent_color": "#8B5CF6"
+    },
+    {
+      "id": "piggy_bank",
+      "name": "Savings & Compound Interest",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "bank",
+        "savings",
+        "compound interest",
+        "simple interest",
+        "loan",
+        "mortgage",
+        "account",
+        "deposit",
+        "principal",
+        "rate"
+      ],
+      "prop_types": [
+        "piggy_bank"
+      ],
+      "file": "piggy_bank.svg",
+      "accent_color": "#EC4899"
+    },
+    {
+      "id": "ticket",
+      "name": "Event Admission Ticket",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "ticket",
+        "tickets",
+        "theater",
+        "concert",
+        "movie",
+        "admission",
+        "adult",
+        "student"
+      ],
+      "prop_types": [
+        "ticket"
+      ],
+      "file": "ticket.svg",
+      "accent_color": "#F59E0B"
+    },
+    {
+      "id": "pizza_fraction",
+      "name": "Fractions & Proportions",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem"
+      ],
+      "keywords": [
+        "pizza",
+        "slice",
+        "slices",
+        "fraction",
+        "ratio",
+        "proportion",
+        "share",
+        "split",
+        "percent",
+        "percentage"
+      ],
+      "prop_types": [
+        "pizza_fraction"
+      ],
+      "file": "pizza_fraction.svg",
+      "accent_color": "#F97316"
+    },
+    {
+      "id": "house_building",
+      "name": "Building & Tower Height",
+      "category": "word_problem",
+      "domains": [
+        "math",
+        "word_problem",
+        "physics"
+      ],
+      "keywords": [
+        "building",
+        "tower",
+        "house",
+        "roof",
+        "shadow",
+        "flagpole",
+        "bridge",
+        "tall",
+        "skyscraper"
+      ],
+      "prop_types": [
+        "house_building"
+      ],
+      "file": "house_building.svg",
+      "accent_color": "#60A5FA"
+    }
+  ]
+}

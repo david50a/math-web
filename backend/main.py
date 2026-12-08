@@ -96,8 +96,18 @@ from voice import (
 )
 from video import render_word_problem_manim
 from engine.word_problem import run_word_problem_pipeline
-from engine.vector_engine import solve_vector_operation, get_vector_presets
-from engine.complex_engine import solve_complex_operation, get_complex_presets
+from engine.vector_engine import (
+    solve_vector_operation,
+    solve_vector_expression,
+    is_vector_expression,
+    get_vector_presets,
+)
+from engine.complex_engine import (
+    solve_complex_operation,
+    solve_complex_expression,
+    is_complex_expression,
+    get_complex_presets,
+)
 from engine.geometry_pipeline import run_geometry_pipeline
 from engine.core import orchestrator, tutor_manager, domain_result_to_manim_scenes
 from engine.logic import validate_user_proof_step
@@ -2040,6 +2050,39 @@ async def get_media(file_path: str, authorization: Optional[str] = Header(None))
         
     return FileResponse(full_path)
 
+
+@app.get("/api/assets/illustrations")
+async def list_illustration_assets_api(
+    q: Optional[str] = None,
+    category: Optional[str] = None,
+    domain: Optional[str] = None,
+    limit: int = 30,
+):
+    """Lists or semantically matches illustrations from the QED Solve SVG/icon dataset."""
+    from engine.assets_dataset import get_illustration_dataset
+    ds = get_illustration_dataset()
+    if q and q.strip():
+        items = ds.match_illustrations(q.strip(), domain=domain, limit=max(1, min(limit, 30)))
+    else:
+        items = ds.list_assets(category=category, domain=domain)[: max(1, min(limit, 100))]
+    return {"success": True, "count": len(items), "assets": items}
+
+
+@app.get("/api/assets/illustrations/{filename}")
+async def serve_illustration_asset_api(filename: str):
+    """Serves a crisp vector SVG or PNG illustration from the on-disk dataset."""
+    from engine.assets_dataset import ASSETS_DIR, ensure_dataset_files
+    ensure_dataset_files()
+    safe_name = os.path.basename(filename)
+    if safe_name != filename or not safe_name.lower().endswith((".svg", ".png")):
+        raise HTTPException(status_code=400, detail="Invalid illustration filename.")
+    full_path = os.path.abspath(os.path.join(ASSETS_DIR, safe_name))
+    base_dir = os.path.abspath(ASSETS_DIR)
+    if not full_path.startswith(base_dir + os.sep) or not os.path.isfile(full_path):
+        raise HTTPException(status_code=404, detail="Illustration asset not found.")
+    media_type = "image/svg+xml" if safe_name.lower().endswith(".svg") else "image/png"
+    return FileResponse(full_path, media_type=media_type, headers={"Cache-Control": "public, max-age=86400"})
+
 @app.middleware("http")
 async def security_and_logging_middleware(request: Request, call_next):
     try:
@@ -2083,6 +2126,7 @@ class SolveRequest(BaseModel):
 
 class OCRRequest(BaseModel):
     imageBase64: str
+    mode: Optional[str] = "auto"  # "auto" | "question" | "math"
 
 class ShapeOCRRequest(BaseModel):
     imageBase64: str
@@ -2110,6 +2154,7 @@ class ChatRequest(BaseModel):
     api_key: Optional[str] = None
     apiKey: Optional[str] = None
     use_engine: bool = True
+    imageBase64: Optional[str] = None
 
 class ChatResponse(BaseModel):
     reply: str
@@ -2645,17 +2690,53 @@ async def chat_api(request: ChatRequest, raw_req: Request):
             last_user_message = m["content"]
             break
 
+    # 3.2. Optional Uploaded Image Handling (Vision OCR + Multimodal context)
+    uploaded_img_bytes: Optional[bytes] = None
+    uploaded_img_mime: str = "image/jpeg"
+    extracted_image_text: str = ""
+    if request.imageBase64:
+        clean_b64 = sanitize_base64_image(request.imageBase64)
+        mime_m = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,", clean_b64)
+        if mime_m:
+            uploaded_img_mime = mime_m.group(1)
+        raw_b64 = re.sub(r"^data:image/[^;]+;base64,", "", clean_b64)
+        try:
+            uploaded_img_bytes = base64.b64decode(raw_b64)
+            extracted_image_text = _extract_text_from_image_bytes(
+                uploaded_img_bytes,
+                mime_type=uploaded_img_mime,
+                custom_gemini_key=(custom_key if (custom_key and custom_key.startswith("AIzaSy")) else None),
+            )
+        except Exception as img_err:
+            print(f"Chat image decode/OCR notice: {img_err}")
+
+    effective_query = last_user_message.strip()
+    if extracted_image_text:
+        if not effective_query or effective_query.lower() in ("solve this image", "solve this", "help", "what is this?"):
+            effective_query = extracted_image_text
+        else:
+            effective_query = f"{effective_query}\n{extracted_image_text}"
+
     # 3.5. Engine-First Routing: If the verified QED Core Engine can solve this
     # deterministically (Math, Calculus, Linear Algebra, Stats, Physics, Coding, Logic),
     # return the engine's verified answer immediately; otherwise fall back to AI.
-    if request.use_engine and last_user_message:
+    if request.use_engine and (extracted_image_text or effective_query):
         try:
             from engine.core.chat_router import try_solve_for_chat
 
-            engine_ans = try_solve_for_chat(last_user_message)
+            # Try exact extracted OCR expression first when an image was uploaded
+            engine_ans = None
+            if extracted_image_text:
+                engine_ans = try_solve_for_chat(extracted_image_text)
+            if engine_ans is None and effective_query:
+                engine_ans = try_solve_for_chat(effective_query)
+
             if engine_ans is not None:
+                reply_out = engine_ans["reply"]
+                if extracted_image_text:
+                    reply_out = f"**Extracted from Image:** `{extracted_image_text}`\n\n{reply_out}"
                 return ChatResponse(
-                    reply=sanitize_ai_response(engine_ans["reply"]),
+                    reply=sanitize_ai_response(reply_out),
                     reasoning=sanitize_ai_response(engine_ans["reasoning"]) if engine_ans.get("reasoning") else None,
                     source="engine",
                     engine_domain=engine_ans.get("engine_domain"),
@@ -2673,13 +2754,15 @@ async def chat_api(request: ChatRequest, raw_req: Request):
     )
     if sanitized_context:
         system_content += f"\nCurrent Problem / Screen Context:\n{sanitized_context}"
+    if extracted_image_text:
+        system_content += f"\nExtracted Text / Equation from User's Uploaded Image:\n{extracted_image_text}"
 
     messages_payload.append({"role": "system", "content": system_content})
 
     for m in sanitized_messages:
         messages_payload.append({"role": m["role"], "content": m["content"]})
 
-    # 0. Check for Gemini Key directly if supplied or configured
+    # 0. Check for Gemini Key directly if supplied or configured (supports direct multimodal image vision!)
     gemini_key = (custom_key if (custom_key and custom_key.startswith("AIzaSy")) else None) or os.environ.get("GEMINI_API_KEY")
     if gemini_key and genai is not None:
         try:
@@ -2687,12 +2770,18 @@ async def chat_api(request: ChatRequest, raw_req: Request):
             prompt = (
                 f"You are Axiom, a friendly, brilliant, human-like AI Math Tutor.\n"
                 f"Context: {sanitized_context or ''}\n"
-                f"User: {last_user_message}\n"
-                f"Answer concisely and intuitively in 2-3 sentences using LaTeX where helpful."
+                f"User: {effective_query or 'Solve and explain the attached image.'}\n"
+                f"Answer concisely and intuitively in 2-4 sentences using LaTeX where helpful."
             )
+            contents_payload: Any = prompt
+            if uploaded_img_bytes is not None and types is not None:
+                contents_payload = [
+                    types.Part.from_bytes(data=uploaded_img_bytes, mime_type=uploaded_img_mime),
+                    prompt,
+                ]
             resp = client.models.generate_content(
                 model="gemini-2.5-flash",
-                contents=prompt
+                contents=contents_payload
             )
             if resp and resp.text:
                 return ChatResponse(reply=sanitize_ai_response(resp.text.strip()))
@@ -2844,6 +2933,73 @@ def normalize_matrix_latex(text: str) -> str:
     s = re.sub(r'(\[\[[\s\S]*?\]\])\^\{-1\}', r'inv(\1)', s)
     return s
 
+def _extract_text_from_image_bytes(
+    img_data: bytes,
+    mime_type: str = "image/jpeg",
+    custom_gemini_key: Optional[str] = None,
+) -> str:
+    """Extract an equation or STEM problem statement from raw image bytes using Gemini Vision or Tesseract OCR."""
+    gemini_key = custom_gemini_key or os.environ.get("GEMINI_API_KEY")
+    if gemini_key and genai is not None and types is not None:
+        try:
+            client = genai.Client(api_key=gemini_key)
+            prompt = (
+                "You are an expert mathematical, physics, coding, and formal logic visual reasoning engine.\n"
+                "Analyze this image and extract or formulate the exact problem/equation text needed to solve it in QED Solve.\n"
+                "OUTPUT ONLY the clean plain-text equation or problem statement without markdown or backticks.\n"
+                "Rules:\n"
+                "- Right Triangle: pythagorean(a, b)\n"
+                "- General Triangle: triangle(a, b, c)\n"
+                "- Circle: circle(r)\n"
+                "- Trig Equations/Values: sin(x) = 0.5, unit_circle(pi/3)\n"
+                "- Matrices: det([[...]]), inv([[...]]), eigen([[...]])\n"
+                "- Calculus: integrate(expr), derive(expr)\n"
+                "- Algebra: x^2 - 5x + 6 = 0, x^x = 25\n"
+                "- Physics / Coding / Logic / Word Problems: transcribe the concise problem statement clearly."
+            )
+            resp = client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=[
+                    types.Part.from_bytes(data=img_data, mime_type=mime_type),
+                    prompt,
+                ],
+            )
+            if resp and resp.text:
+                eq_text = resp.text.strip()
+                eq_text = re.sub(r'^```[a-zA-Z]*\n?', '', eq_text)
+                eq_text = re.sub(r'\n?```$', '', eq_text).strip(' "\'')
+                eq_text = normalize_matrix_latex(eq_text)
+                if eq_text:
+                    return eq_text
+        except Exception as e:
+            print(f"Backend Gemini OCR fallback: {e}")
+
+    img = Image.open(BytesIO(img_data)).convert('RGB')
+    equation = ''
+    try:
+        equation = pytesseract.image_to_string(img, config='--psm 6').strip()
+    except Exception as e:
+        print(f'OCR failed: {e}')
+
+    equation = equation.replace('\n', ' ')
+    equation = re.sub(r'\s+', ' ', equation).strip()
+    equation = equation.replace("—", "-").replace("–", "-").replace("−", "-").strip()
+    equation = re.sub(r'([a-zA-Z0-9\)])[°º]', r'\1^2', equation)
+    equation = re.sub(r'([a-zA-Z0-9\)])²', r'\1^2', equation)
+    equation = re.sub(r'([a-zA-Z0-9\)])³', r'\1^3', equation)
+    equation = re.sub(r'([a-zA-Z])\s*([2-9])(?=\s*[-+=*/]|$)', r'\1^\2', equation)
+    equation = re.sub(r'=\s*[Oo]\b', '= 0', equation)
+    equation = re.sub(r'([0-9a-zA-Z\)])\s*([+\-=])\s*([0-9a-zA-Z\(])', r'\1 \2 \3', equation).strip()
+    return equation
+
+
+@app.get("/api/ocr/status")
+async def ocr_status_api():
+    """Reports availability of PaddleOCR, Pix2Tex, Gemini Vision, and Tesseract OCR."""
+    from engine.ocr_engine import get_ocr_engine_status
+    return {"success": True, "engines": get_ocr_engine_status()}
+
+
 @app.post("/api/ocr")
 async def ocr_api(request: OCRRequest, raw_req: Request):
     client_ip = get_client_ip(raw_req)
@@ -2853,71 +3009,37 @@ async def ocr_api(request: OCRRequest, raw_req: Request):
 
     request.imageBase64 = sanitize_base64_image(request.imageBase64)
     try:
-        base64_str = re.sub(r'^data:image/\w+;base64,', '', request.imageBase64)
+        from engine.ocr_engine import extract_question_from_image
+
+        mime_m = re.match(r'^data:(image/[a-zA-Z0-9.+-]+);base64,', request.imageBase64)
+        mime_type = mime_m.group(1) if mime_m else "image/jpeg"
+        base64_str = re.sub(r'^data:image/[^;]+;base64,', '', request.imageBase64)
         img_data = base64.b64decode(base64_str)
 
-        gemini_key = os.environ.get("GEMINI_API_KEY")
-        if gemini_key and genai is not None and types is not None:
-            try:
-                client = genai.Client(api_key=gemini_key)
-                prompt = (
-                    "You are an expert mathematical, geometric, and trigonometric visual reasoning engine.\n"
-                    "Analyze this image and extract or formulate the exact mathematical query needed to solve it in the Axiom Engine.\n"
-                    "OUTPUT ONLY the final plain text math string or function call without markdown or backticks.\n"
-                    "Rules:\n"
-                    "- Right Triangle: pythagorean(a, b) (e.g. pythagorean(3, 4))\n"
-                    "- General Triangle: triangle(a, b, c) (e.g. triangle(5, 7, 8))\n"
-                    "- Circle: circle(r) (e.g. circle(5))\n"
-                    "- Rectangle/Square: rectangle(w, h) or square(s)\n"
-                    "- Distance: distance([x1, y1], [x2, y2])\n"
-                    "- Unit Circle: unit_circle(angle) (e.g. unit_circle(pi/3), unit_circle(45))\n"
-                    "- Trig Equations: sin(x) = 0.5, 2*sin(x) - 1 = 0, sin(2*x) = 1, sin(x) = cos(x)\n"
-                    "- Trig Values: sin(pi/6), cos(45), tan(pi/4)\n"
-                    "- Matrices: [[row1], [row2]], det([[...]]), inv([[...]]), eigen([[...]])\n"
-                    "- Calculus: integrate(expr), derive(expr)\n"
-                    "- Algebra: x^2 - 5x + 6 = 0\n"
-                    "- Word Problems: Formulate the equation to solve directly."
-                )
-                resp = client.models.generate_content(
-                    model="gemini-2.5-flash",
-                    contents=[
-                        types.Part.from_bytes(data=img_data, mime_type="image/jpeg"),
-                        prompt
-                    ]
-                )
-                if resp and resp.text:
-                    eq_text = resp.text.strip()
-                    eq_text = re.sub(r'^```[a-zA-Z]*\n?', '', eq_text)
-                    eq_text = re.sub(r'\n?```$', '', eq_text).strip(' "\'')
-                    eq_text = normalize_matrix_latex(eq_text)
-                    if eq_text:
-                        return {'equation': eq_text, 'format': 'latex'}
-            except Exception as e:
-                print(f"Backend Gemini OCR fallback: {e}")
+        def _gemini_vision_fallback(raw_bytes: bytes, raw_mime: str) -> str:
+            return _extract_text_from_image_bytes(raw_bytes, mime_type=raw_mime)
 
-        img = Image.open(BytesIO(img_data)).convert('RGB')
+        ocr_res = await asyncio.to_thread(
+            extract_question_from_image,
+            img_data,
+            mime_type,
+            request.mode or "auto",
+            _gemini_vision_fallback,
+        )
 
-        equation = ''
-        try:
-            equation = pytesseract.image_to_string(img, config='--psm 6').strip()
-        except Exception as e:
-            print(f'OCR failed: {e}')
-        
-        equation = equation.replace('\n', ' ')
-        equation = re.sub(r'\s+', ' ', equation).strip()
-        equation = equation.replace("—", "-").replace("–", "-").replace("−", "-").strip()
-        # Normalize degree/superscripts to powers (e.g. 6x° -> 6x^2, x² -> x^2)
-        equation = re.sub(r'([a-zA-Z0-9\)])[°º]', r'\1^2', equation)
-        equation = re.sub(r'([a-zA-Z0-9\)])²', r'\1^2', equation)
-        equation = re.sub(r'([a-zA-Z0-9\)])³', r'\1^3', equation)
-        equation = re.sub(r'([a-zA-Z])\s*([2-9])(?=\s*[-+=*/]|$)', r'\1^\2', equation)
-        equation = re.sub(r'=\s*[Oo]\b', '= 0', equation)
-        equation = re.sub(r'([0-9a-zA-Z\)])\s*([+\-=])\s*([0-9a-zA-Z\(])', r'\1 \2 \3', equation).strip()
-
+        equation = (ocr_res.get("equation") or ocr_res.get("question") or "").strip()
         if not equation:
-            raise HTTPException(status_code=422, detail="No equation detected")
-        
-        return {'equation': equation, 'format': 'latex'}
+            raise HTTPException(status_code=422, detail="No question or equation detected in the uploaded image.")
+
+        return {
+            "equation": equation,
+            "question": ocr_res.get("question") or equation,
+            "latex": ocr_res.get("latex") or "",
+            "format": ocr_res.get("format") or "latex",
+            "engine_used": ocr_res.get("engine_used") or "unknown",
+            "confidence": ocr_res.get("confidence", 0.0),
+            "engines_available": ocr_res.get("engines_available", {}),
+        }
     except HTTPException:
         raise
     except Exception as e:
@@ -3071,6 +3193,7 @@ class EquationSolution(BaseModel):
     finalAnswer: str
     scenes: List[VideoScene]
     methods: Optional[List[MethodSolutionModel]] = []
+    illustrations: Optional[List[Dict[str, Any]]] = []
     demoMode: bool = False
     needsKey: bool = False
 
@@ -3524,88 +3647,123 @@ def generate_multi_methods(input_str: str, equation_type: str, allow_complex: bo
     # 5. LINEAR ALGEBRA & MATRICES
     elif '[' in input_str and equation_type not in ["Geometry", "Statistics"]:
         try:
-            matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
-            if matrices:
-                parsed_matrices = [ast.literal_eval(m) for m in matrices]
-                # Check if it's a 2D matrix (list of lists)
-                if parsed_matrices and isinstance(parsed_matrices[0], list) and len(parsed_matrices[0]) > 0 and isinstance(parsed_matrices[0][0], list):
-                    matrix = parsed_matrices[0]
-                    # Check if augmented system [A | b] where cols == rows + 1
-                    if len(matrix[0]) == len(matrix) + 1:
-                        A = [row[:-1] for row in matrix]
-                        b = [row[-1] for row in matrix]
-                        try:
-                            x_rref, s_rref = solvers.solve_linear_system(A, b)
-                            sol_rref = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_rref)])
-                            methods.append(MethodSolutionModel(
-                                methodId="linear-rref",
-                                methodName="Method 1: Gaussian Elimination (RREF)",
-                                badgeTag="Row Reduction Standard",
-                                techniqueSummary="Transforms augmented matrix [A | b] into reduced row echelon form [I | x*].",
-                                formulaLatex=r"[A \mid b] \xrightarrow{\text{Row Operations}} [I \mid x^*]",
-                                steps=to_step_models(s_rref),
-                                finalResultLatex=sol_rref,
-                                prosAndCons=MethodProsCons(
-                                    pros="Most numerically stable and computationally efficient method for systems of any size.",
-                                    cons="Requires manual step-by-step arithmetic row manipulations."
-                                )
-                            ))
-                        except Exception as e:
-                            print(f"Error in rref method: {e}")
-                        try:
-                            x_cramer, s_cramer = solvers.cremer(A, b)
-                            sol_cramer = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_cramer)])
-                            methods.append(MethodSolutionModel(
-                                methodId="linear-cramer",
-                                methodName="Method 2: Cramer's Rule (Determinant Ratio)",
-                                badgeTag="Exact Determinant Ratio",
-                                techniqueSummary="Computes each variable individually as the ratio of modified column determinant to main matrix determinant.",
-                                formulaLatex=r"x_i = \frac{\det(A_i)}{\det(A)}",
-                                steps=to_step_models(s_cramer),
-                                finalResultLatex=sol_cramer,
-                                prosAndCons=MethodProsCons(
-                                    pros="Provides closed-form explicit formulas for individual unknown variables.",
-                                    cons="Requires det(A) != 0."
-                                )
-                            ))
-                        except Exception as e:
-                            print(f"Error in cramer method: {e}")
-                    elif len(matrix[0]) == len(matrix):
-                        # Square matrix
-                        try:
-                            val_det, s_det = solvers.determinant(matrix)
-                            methods.append(MethodSolutionModel(
-                                methodId="matrix-det",
-                                methodName="Method 1: Laplace / Row-Reduction Determinant",
-                                badgeTag="Determinant Engine",
-                                techniqueSummary="Computes matrix scalar determinant via row reduction.",
-                                formulaLatex=r"\det(A) = |A|",
-                                steps=to_step_models(s_det),
-                                finalResultLatex=f"\\det(A) = {val_det:.4g}",
-                                prosAndCons=MethodProsCons(
-                                    pros="Evaluates matrix singularity and volume scaling factor.",
-                                    cons="Requires square n x n matrix."
-                                )
-                            ))
-                        except Exception as e:
-                            print(f"Error in det method: {e}")
-                        try:
-                            val_rref, s_rref = solvers.reduced_row_echelon(matrix)
-                            methods.append(MethodSolutionModel(
-                                methodId="matrix-rref",
-                                methodName="Method 2: Reduced Row Echelon Form (RREF)",
-                                badgeTag="Echelon Form",
-                                techniqueSummary="Reduces matrix into canonical row echelon form.",
-                                formulaLatex=r"A \xrightarrow{\text{RREF}} R",
-                                steps=to_step_models(s_rref),
-                                finalResultLatex=solvers.matrix_to_latex(val_rref),
-                                prosAndCons=MethodProsCons(
-                                    pros="Shows matrix rank, nullspace, and linear dependencies directly.",
-                                    cons="Requires extensive row pivots."
-                                )
-                            ))
-                        except Exception as e:
-                            print(f"Error in rref single method: {e}")
+            mul_op = solvers.parse_matrix_operation(input_str)
+            if mul_op is not None:
+                if mul_op[0] == "matrix_mul":
+                    _, A_mat, B_mat = mul_op
+                    prod_mat, s_mul = solvers.matrix_multiplication_steps(A_mat, B_mat)
+                    methods.append(MethodSolutionModel(
+                        methodId="matrix-multiply",
+                        methodName="Method 1: Row-by-Column Dot Product Multiplication",
+                        badgeTag="Matrix Product",
+                        techniqueSummary="Computes each entry C[i,j] as the dot product of row i of A and column j of B.",
+                        formulaLatex=r"(AB)_{ij} = \sum_{k=1}^{p} A_{ik} B_{kj}",
+                        steps=to_step_models(s_mul),
+                        finalResultLatex=solvers.matrix_to_latex(prod_mat),
+                        prosAndCons=MethodProsCons(
+                            pros="Exact, general for any compatible m×p and p×n matrices.",
+                            cons="Not commutative in general (AB ≠ BA)."
+                        )
+                    ))
+                else:
+                    _, c_val, A_mat = mul_op
+                    scaled_mat, s_scl = solvers.multiply_by_constant_steps(A_mat, c_val)
+                    methods.append(MethodSolutionModel(
+                        methodId="matrix-scalar-multiply",
+                        methodName="Method 1: Entry-Wise Scalar Multiplication",
+                        badgeTag="Scalar Scaling",
+                        techniqueSummary="Scales every entry of matrix A uniformly by the constant c.",
+                        formulaLatex=r"(cA)_{ij} = c \cdot A_{ij}",
+                        steps=to_step_models(s_scl),
+                        finalResultLatex=solvers.matrix_to_latex(scaled_mat),
+                        prosAndCons=MethodProsCons(
+                            pros="Works for any matrix dimension in O(m·n) time.",
+                            cons="Linear scaling only; preserves subspace structure."
+                        )
+                    ))
+            else:
+                matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
+                if matrices:
+                    parsed_matrices = [ast.literal_eval(m) for m in matrices]
+                    # Check if it's a 2D matrix (list of lists)
+                    if parsed_matrices and isinstance(parsed_matrices[0], list) and len(parsed_matrices[0]) > 0 and isinstance(parsed_matrices[0][0], list):
+                        matrix = parsed_matrices[0]
+                        # Check if augmented system [A | b] where cols == rows + 1
+                        if len(matrix[0]) == len(matrix) + 1:
+                            A = [row[:-1] for row in matrix]
+                            b = [row[-1] for row in matrix]
+                            try:
+                                x_rref, s_rref = solvers.solve_linear_system(A, b)
+                                sol_rref = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_rref)])
+                                methods.append(MethodSolutionModel(
+                                    methodId="linear-rref",
+                                    methodName="Method 1: Gaussian Elimination (RREF)",
+                                    badgeTag="Row Reduction Standard",
+                                    techniqueSummary="Transforms augmented matrix [A | b] into reduced row echelon form [I | x*].",
+                                    formulaLatex=r"[A \mid b] \xrightarrow{\text{Row Operations}} [I \mid x^*]",
+                                    steps=to_step_models(s_rref),
+                                    finalResultLatex=sol_rref,
+                                    prosAndCons=MethodProsCons(
+                                        pros="Most numerically stable and computationally efficient method for systems of any size.",
+                                        cons="Requires manual step-by-step arithmetic row manipulations."
+                                    )
+                                ))
+                            except Exception as e:
+                                print(f"Error in rref method: {e}")
+                            try:
+                                x_cramer, s_cramer = solvers.cremer(A, b)
+                                sol_cramer = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_cramer)])
+                                methods.append(MethodSolutionModel(
+                                    methodId="linear-cramer",
+                                    methodName="Method 2: Cramer's Rule (Determinant Ratio)",
+                                    badgeTag="Exact Determinant Ratio",
+                                    techniqueSummary="Computes each variable individually as the ratio of modified column determinant to main matrix determinant.",
+                                    formulaLatex=r"x_i = \frac{\det(A_i)}{\det(A)}",
+                                    steps=to_step_models(s_cramer),
+                                    finalResultLatex=sol_cramer,
+                                    prosAndCons=MethodProsCons(
+                                        pros="Provides closed-form explicit formulas for individual unknown variables.",
+                                        cons="Requires det(A) != 0."
+                                    )
+                                ))
+                            except Exception as e:
+                                print(f"Error in cramer method: {e}")
+                        elif len(matrix[0]) == len(matrix):
+                            # Square matrix
+                            try:
+                                val_det, s_det = solvers.determinant(matrix)
+                                methods.append(MethodSolutionModel(
+                                    methodId="matrix-det",
+                                    methodName="Method 1: Laplace / Row-Reduction Determinant",
+                                    badgeTag="Determinant Engine",
+                                    techniqueSummary="Computes matrix scalar determinant via row reduction.",
+                                    formulaLatex=r"\det(A) = |A|",
+                                    steps=to_step_models(s_det),
+                                    finalResultLatex=f"\\det(A) = {val_det:.4g}",
+                                    prosAndCons=MethodProsCons(
+                                        pros="Evaluates matrix singularity and volume scaling factor.",
+                                        cons="Requires square n x n matrix."
+                                    )
+                                ))
+                            except Exception as e:
+                                print(f"Error in det method: {e}")
+                            try:
+                                val_rref, s_rref = solvers.reduced_row_echelon(matrix)
+                                methods.append(MethodSolutionModel(
+                                    methodId="matrix-rref",
+                                    methodName="Method 2: Reduced Row Echelon Form (RREF)",
+                                    badgeTag="Echelon Form",
+                                    techniqueSummary="Reduces matrix into canonical row echelon form.",
+                                    formulaLatex=r"A \xrightarrow{\text{RREF}} R",
+                                    steps=to_step_models(s_rref),
+                                    finalResultLatex=solvers.matrix_to_latex(val_rref),
+                                    prosAndCons=MethodProsCons(
+                                        pros="Shows matrix rank, nullspace, and linear dependencies directly.",
+                                        cons="Requires extensive row pivots."
+                                    )
+                                ))
+                            except Exception as e:
+                                print(f"Error in rref single method: {e}")
         except Exception as e:
             print(f"Error in matrix multi-methods: {e}")
 
@@ -4038,11 +4196,30 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
         geo_keywords = ['translate', 'rotate', 'scale', 'reflect', 'distance', 'midpoint', 'slope', 'circle', 'triangle', 'pythagor', 'hypotenuse', 'rectangle', 'square', 'sphere', 'cylinder', 'cone', 'radius', 'diameter', 'perimeter']
         trig_pattern = r'\b(sin|cos|tan|sec|csc|cot|arcsin|arccos|arctan|asin|acos|atan|unit_circle|unitcircle)\b'
         
+        is_vec_expr = is_vector_expression(input_str) and not any(
+            sh in input_str.lower() for sh in ("circle", "triangle", "rectangle", "square", "polygon", "translate(", "rotate(", "reflect(")
+        )
+        is_cx_expr = is_complex_expression(input_str)
+
         is_geom = any(g in input_str.lower() for g in geo_keywords) or ('dist(' in input_str.lower()) or ('mid(' in input_str.lower())
         is_trig = bool(re.search(trig_pattern, input_str.lower())) and not input_str.lower().startswith('derive') and not input_str.lower().startswith('integrate')
 
+        # 0. Complex Numbers Engine (handles 3+4i, (3+4i)*(1-2i), (1-i)^4, roots(-8,3), polar(z), z^2-4z+13=0, etc.)
+        if is_cx_expr and not is_vec_expr:
+            equation_type = "Complex Numbers"
+            c_res = solve_complex_expression(input_str)
+            solution = c_res['final_answer']
+            steps = [MathStep(description=st['description'], latex=st['latex'], type='equation') for st in c_res['steps']]
+
+        # 0b. Vector Algebra Engine (handles vector([3,4]), [3,4]+[1,2], 2*[3,4], dot, cross, proj, angle, triple, plane, lincomb)
+        elif is_vec_expr:
+            equation_type = "Vectors"
+            vec_res = solve_vector_expression(input_str)
+            solution = vec_res['final_answer']
+            steps = [MathStep(description=st['description'], latex=st['latex'], type='equation') for st in vec_res['steps']]
+
         # 1. Geometry Engine (Check if explicitly geometric)
-        if is_geom and not is_trig:
+        elif is_geom and not is_trig:
             equation_type = "Geometry"
             solution, steps = geometry.solve_geometry(input_str)
             
@@ -4113,97 +4290,76 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
 
         elif any(vk in input_str.lower() for vk in ['dot(', 'cross(', 'proj(', 'angle(', 'triple(', 'vector(']):
             equation_type = "Vectors"
-            lower_s = input_str.lower()
-            if 'cross' in lower_s:
-                v_op = 'cross'
-            elif 'proj' in lower_s:
-                v_op = 'projection'
-            elif 'angle' in lower_s:
-                v_op = 'angle'
-            elif 'triple' in lower_s:
-                v_op = 'triple_product'
-            else:
-                v_op = 'dot'
-
-            inner = re.sub(r'^(?:dot|cross|proj|projection|angle|triple)\s*\((.*)\)\s*$', r'\1', input_str, flags=re.I)
-            vecs = re.findall(r'\[.*?\]', inner)
-            if not vecs:
-                vecs = re.findall(r'\(.*?\)', inner)
-            if not vecs:
-                vecs = [p.strip() for p in inner.split(',') if p.strip()]
-
-            u_arg = vecs[0] if len(vecs) > 0 else "[1, 0]"
-            v_arg = vecs[1] if len(vecs) > 1 else "[0, 1]"
-            w_arg = vecs[2] if len(vecs) > 2 else None
-
-            vec_res = solve_vector_operation(v_op, u_arg, v_arg, w_arg)
+            vec_res = solve_vector_expression(input_str)
             solution = vec_res['final_answer']
             steps = [MathStep(description=st['description'], latex=st['latex'], type='equation') for st in vec_res['steps']]
 
         elif any(ck in input_str.lower() for ck in ['polar(', 'cis(', 'roots(']):
             equation_type = "Complex Numbers"
-            if 'roots' in input_str.lower():
-                m_root = re.search(r'roots\(([^,]+),\s*(\d+)\)', input_str, re.I)
-                if m_root:
-                    z_val, n_val = m_root.group(1), int(m_root.group(2))
-                else:
-                    z_val, n_val = input_str.replace("roots(", "").rstrip(")"), 3
-                c_res = solve_complex_operation('roots', z_val, n_val=n_val)
-            elif 'polar' in input_str.lower():
-                z_val = re.sub(r'^polar\s*\((.*)\)\s*$', r'\1', input_str, flags=re.I)
-                c_res = solve_complex_operation('details', z_val)
-            else:
-                c_res = solve_complex_operation('details', input_str)
+            c_res = solve_complex_expression(input_str)
             solution = c_res['final_answer']
             steps = [MathStep(description=st['description'], latex=st['latex'], type='equation') for st in c_res['steps']]
             
         elif 'det' in input_str.lower() or 'inv' in input_str.lower() or 'cramer' in input_str.lower() or 'cremer' in input_str.lower() or 'solve' in input_str.lower() or '[' in input_str:
             equation_type = "Linear Algebra"
-            matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
-            if not matrices:
-                raise ValueError("No matrix found in input. Example format: [[2, 3, 8], [1, -1, -1]]")
-            
-            parsed_matrices = [ast.literal_eval(m) for m in matrices]
-            
-            lower_str = input_str.lower()
-            if 'cramer' in lower_str or 'cremer' in lower_str:
-                if len(parsed_matrices) >= 2:
+            mul_op = solvers.parse_matrix_operation(input_str)
+            if mul_op is not None:
+                if mul_op[0] == "matrix_mul":
+                    _, A_mat, B_mat = mul_op
+                    prod_mat, m_steps = solvers.matrix_multiplication_steps(A_mat, B_mat)
+                    solution = solvers.matrix_to_latex(prod_mat)
+                    steps = m_steps
+                else:
+                    _, c_val, A_mat = mul_op
+                    scaled_mat, m_steps = solvers.multiply_by_constant_steps(A_mat, c_val)
+                    solution = solvers.matrix_to_latex(scaled_mat)
+                    steps = m_steps
+            else:
+                matrices = re.findall(r'\[\[.*?\]\]|\[.*?\]', input_str)
+                if not matrices:
+                    raise ValueError("No matrix found in input. Example format: [[2, 3, 8], [1, -1, -1]]")
+                
+                parsed_matrices = [ast.literal_eval(m) for m in matrices]
+                
+                lower_str = input_str.lower()
+                if 'cramer' in lower_str or 'cremer' in lower_str:
+                    if len(parsed_matrices) >= 2:
+                        A, b = parsed_matrices[0], parsed_matrices[1]
+                    else:
+                        matrix = parsed_matrices[0]
+                        A = [row[:-1] for row in matrix]
+                        b = [row[-1] for row in matrix]
+                    x_sol, m_steps = solvers.cremer(A, b)
+                    sol_str = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_sol)])
+                    solution = sol_str
+                    steps = m_steps
+                elif 'inv' in lower_str:
+                    matrix = parsed_matrices[0]
+                    inv_mat, m_steps = solvers.inverse(matrix)
+                    solution = solvers.matrix_to_latex(inv_mat)
+                    steps = m_steps
+                elif 'det' in lower_str:
+                    matrix = parsed_matrices[0]
+                    val, m_steps = solvers.determinant(matrix)
+                    solution = f"det(A) = {val:.4g}"
+                    steps = m_steps
+                elif 'solve' in lower_str and len(parsed_matrices) >= 2:
                     A, b = parsed_matrices[0], parsed_matrices[1]
+                    x_sol, m_steps = solvers.solve_linear_system(A, b)
+                    sol_str = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_sol)])
+                    solution = sol_str
+                    steps = m_steps
                 else:
                     matrix = parsed_matrices[0]
-                    A = [row[:-1] for row in matrix]
-                    b = [row[-1] for row in matrix]
-                x_sol, m_steps = solvers.cremer(A, b)
-                sol_str = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_sol)])
-                solution = sol_str
-                steps = m_steps
-            elif 'inv' in lower_str:
-                matrix = parsed_matrices[0]
-                inv_mat, m_steps = solvers.inverse(matrix)
-                solution = solvers.matrix_to_latex(inv_mat)
-                steps = m_steps
-            elif 'det' in lower_str:
-                matrix = parsed_matrices[0]
-                val, m_steps = solvers.determinant(matrix)
-                solution = f"det(A) = {val:.4g}"
-                steps = m_steps
-            elif 'solve' in lower_str and len(parsed_matrices) >= 2:
-                A, b = parsed_matrices[0], parsed_matrices[1]
-                x_sol, m_steps = solvers.solve_linear_system(A, b)
-                sol_str = ", ".join([f"x_{idx+1} = {val:.4g}" for idx, val in enumerate(x_sol)])
-                solution = sol_str
-                steps = m_steps
-            else:
-                matrix = parsed_matrices[0]
-                val, m_steps = solvers.reduced_row_echelon(matrix)
-                # If augmented matrix (cols == rows + 1), format solution nicely
-                if len(matrix) > 0 and len(matrix[0]) == len(matrix) + 1:
-                    sol_vals = [val[r][-1] for r in range(len(matrix))]
-                    sol_str = ", ".join([f"x_{idx+1} = {val_v:.4g}" for idx, val_v in enumerate(sol_vals)])
-                    solution = sol_str
-                else:
-                    solution = "RREF complete"
-                steps = m_steps
+                    val, m_steps = solvers.reduced_row_echelon(matrix)
+                    # If augmented matrix (cols == rows + 1), format solution nicely
+                    if len(matrix) > 0 and len(matrix[0]) == len(matrix) + 1:
+                        sol_vals = [val[r][-1] for r in range(len(matrix))]
+                        sol_str = ", ".join([f"x_{idx+1} = {val_v:.4g}" for idx, val_v in enumerate(sol_vals)])
+                        solution = sol_str
+                    else:
+                        solution = "RREF complete"
+                    steps = m_steps
         else:
             equation_type = "Calculus"
             node = parse_expr(input_str)
@@ -4380,13 +4536,21 @@ async def solve_api(request: SolveRequest, raw_req: Request, authorization: Opti
             except Exception:
                 pass
 
+        matched_illusts = []
+        try:
+            from engine.assets_dataset import match_illustrations
+            matched_illusts = match_illustrations(input_str, domain=equation_type, limit=3)
+        except Exception:
+            pass
+
         return EquationSolution(
             equation=input_str,
             equationType=equation_type,
             summary="Mathematical solution generated by Axiom Engine.",
             finalAnswer=solution,
             scenes=response_scenes,
-            methods=multi_methods
+            methods=multi_methods,
+            illustrations=matched_illusts,
         )
 
     except Exception as e:

@@ -11,6 +11,7 @@ import {
   Check,
   RefreshCw,
   AlertCircle,
+  ImagePlus,
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";
 import { ThemeType } from "../types";
@@ -20,7 +21,12 @@ import DottedOrbCanvas from "./DottedOrbCanvas";
 interface Message {
   role: "user" | "assistant";
   content: string;
+  image?: string;
   reasoning?: string;
+  source?: "engine" | "ai";
+  engineDomain?: string;
+  engineMethod?: string;
+  verified?: boolean;
 }
 
 const THINKING_LABELS = ["Thinking", "Searching", "Analyzing", "Composing"];
@@ -64,25 +70,74 @@ function ThinkingAccordion({ reasoning }: { reasoning?: string }) {
   );
 }
 
+const FormattedInlineText: React.FC<{ text: string }> = ({ text }) => {
+  const tokens = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  return (
+    <>
+      {tokens.map((tok, i) => {
+        if (!tok) return null;
+        if (tok.startsWith("**") && tok.endsWith("**") && tok.length > 4) {
+          return (
+            <strong key={i} className="font-semibold text-white">
+              {tok.slice(2, -2)}
+            </strong>
+          );
+        }
+        if (tok.startsWith("`") && tok.endsWith("`") && tok.length > 2) {
+          return (
+            <code
+              key={i}
+              className="px-1.5 py-0.5 rounded-md bg-white/[0.08] border border-white/10 font-mono text-[12px] text-cyan-200"
+            >
+              {tok.slice(1, -1)}
+            </code>
+          );
+        }
+        return <span key={i}>{tok}</span>;
+      })}
+    </>
+  );
+};
+
 function FormattedChatMessage({ content }: { content?: string }) {
   if (!content) return null;
-  const regex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\)|(?:\$[^$\n]+\$))/g;
-  const parts = content.split(regex);
+  const codeSegments = content.split(/(```[\s\S]*?```)/g);
 
   return (
-    <div className="whitespace-pre-wrap leading-relaxed">
-      {parts.map((part, index) => {
-        if (!part) return null;
-        if (
-          part.startsWith("$$") ||
-          part.startsWith("\\[") ||
-          part.startsWith("\\(") ||
-          part.startsWith("$")
-        ) {
-          const isBlock = part.startsWith("$$") || part.startsWith("\\[");
-          return <KatexMath key={index} math={part} block={isBlock} />;
+    <div className="space-y-2 leading-relaxed">
+      {codeSegments.map((segment, sIdx) => {
+        if (!segment) return null;
+        if (segment.startsWith("```") && segment.endsWith("```")) {
+          const inner = segment.slice(3, -3).replace(/^[a-zA-Z]+\n/, "").trim();
+          return (
+            <pre
+              key={sIdx}
+              className="p-3 rounded-xl bg-black/60 border border-white/[0.12] font-mono text-[12px] text-sky-100 overflow-x-auto leading-relaxed"
+            >
+              <code>{inner}</code>
+            </pre>
+          );
         }
-        return <span key={index}>{part}</span>;
+
+        const regex = /(\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\(.*?\\\)|(?:\$[^$\n]+\$))/g;
+        const parts = segment.split(regex);
+        return (
+          <div key={sIdx} className="whitespace-pre-wrap">
+            {parts.map((part, index) => {
+              if (!part) return null;
+              if (
+                part.startsWith("$$") ||
+                part.startsWith("\\[") ||
+                part.startsWith("\\(") ||
+                part.startsWith("$")
+              ) {
+                const isBlock = part.startsWith("$$") || part.startsWith("\\[");
+                return <KatexMath key={index} math={part} block={isBlock} />;
+              }
+              return <FormattedInlineText key={index} text={part} />;
+            })}
+          </div>
+        );
       })}
     </div>
   );
@@ -108,6 +163,9 @@ export default function AIChat({
   const [isOpen, setIsOpen] = useState(standalone);
   const [mode, setMode] = useState<"chat" | "orb">("orb");
   const [message, setMessage] = useState("");
+  const [attachedImage, setAttachedImage] = useState<string | null>(null);
+  const [attachedImageName, setAttachedImageName] = useState<string>("");
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [history, setHistory] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [thinkLabelIdx, setThinkLabelIdx] = useState(0);
@@ -119,6 +177,19 @@ export default function AIChat({
   const [testResult, setTestResult] = useState<{ success: boolean; message: string; latency?: number } | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const chatInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const loadImageFile = (file: File | null | undefined) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAttachedImage(reader.result);
+        setAttachedImageName(file.name || "Uploaded image");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Cycle MorphOrb-style status labels while Chat Tutor is thinking
   useEffect(() => {
@@ -160,6 +231,7 @@ export default function AIChat({
         body: JSON.stringify({
           messages: [{ role: "user", content: "What is 2+2?" }],
           apiKey: activeKey,
+          use_engine: false,
         }),
       });
 
@@ -206,16 +278,24 @@ export default function AIChat({
   };
 
   const handleSend = async (textToSend?: string) => {
-    const text = (textToSend || message).trim();
-    if (!text || loading) return;
+    const imgToSend = textToSend ? null : attachedImage;
+    const rawText = (textToSend || message).trim();
+    const text = rawText || (imgToSend ? "Solve this image" : "");
+    if ((!text && !imgToSend) || loading) return;
 
     const userMessage: Message = {
       role: "user",
       content: text,
+      image: imgToSend || undefined,
     };
 
-    setHistory((prev) => [...prev, userMessage]);
-    if (!textToSend) setMessage("");
+    const nextHistory = [...history, userMessage];
+    setHistory(nextHistory);
+    if (!textToSend) {
+      setMessage("");
+      setAttachedImage(null);
+      setAttachedImageName("");
+    }
     setLoading(true);
 
     try {
@@ -233,9 +313,10 @@ export default function AIChat({
         method: "POST",
         headers,
         body: JSON.stringify({
-          messages: [...history, userMessage],
+          messages: nextHistory.map((m) => ({ role: m.role, content: m.content })),
           context: contextStr,
           apiKey: activeKey || undefined,
+          imageBase64: imgToSend || undefined,
         }),
       });
 
@@ -251,6 +332,10 @@ export default function AIChat({
         role: "assistant",
         content: replyText,
         reasoning: reasoningText,
+        source: data.source === "engine" ? "engine" : "ai",
+        engineDomain: data.engine_domain || undefined,
+        engineMethod: data.engine_method || undefined,
+        verified: typeof data.verified === "boolean" ? data.verified : undefined,
       };
 
       setHistory((prev) => [...prev, modelMessage]);
@@ -268,6 +353,53 @@ export default function AIChat({
 
   const handleOrbSolve = async (text: string): Promise<string> => {
     try {
+      // 1. Try verified Core Engine + AI fallback through /api/chat (handles Math, Physics, Coding, Logic, & AI)
+      const activeKey = customApiKey || localStorage.getItem("math_api_key") || "";
+      const chatHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      if (activeKey) chatHeaders["X-API-Key"] = activeKey;
+
+      const chatRes = await fetch("/api/chat", {
+        method: "POST",
+        headers: chatHeaders,
+        body: JSON.stringify({
+          messages: [...history, { role: "user", content: text }],
+          apiKey: activeKey || undefined,
+          use_engine: true,
+        }),
+      });
+
+      if (chatRes.ok) {
+        const data = await chatRes.json();
+        const isEngine = data.source === "engine";
+        if (isEngine && onSolveEquation && data.engine_domain === "math") {
+          onSolveEquation(text);
+        }
+
+        const replyStr = String(data.reply || "Solved").trim();
+        setHistory((prev) => [
+          ...prev,
+          { role: "user", content: text },
+          {
+            role: "assistant",
+            content: replyStr,
+            reasoning: data.reasoning || undefined,
+            source: isEngine ? "engine" : "ai",
+            engineDomain: data.engine_domain || undefined,
+            engineMethod: data.engine_method || undefined,
+            verified: typeof data.verified === "boolean" ? data.verified : undefined,
+          },
+        ]);
+
+        // Concise first-line summary for the compact MorphOrb answer card
+        const firstLine = replyStr
+          .split("\n")[0]
+          .replace(/\*\*/g, "")
+          .replace(/\$/g, "")
+          .trim();
+        return firstLine || replyStr.slice(0, 140);
+      }
+
+      // 2. Secondary fallback to /api/solve if /api/chat was unavailable
       const token = localStorage.getItem("math_token");
       const headers: Record<string, string> = { "Content-Type": "application/json" };
       if (token) headers["Authorization"] = `Bearer ${token}`;
@@ -278,21 +410,13 @@ export default function AIChat({
         body: JSON.stringify({ equation: text }),
       });
 
-      if (res.status === 403) {
-        const err = await res.json().catch(() => ({}));
-        return err.detail || "Pro subscription required for advanced equation types.";
-      }
-
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        return err.detail || `Unable to solve "${text}". Check syntax (e.g. x^2 - 5x + 6, det([[1,2],[3,4]])).`;
+        return err.detail || `Unable to answer "${text}" right now.`;
       }
 
       const data = await res.json();
-      if (onSolveEquation) {
-        onSolveEquation(text);
-      }
-
+      if (onSolveEquation) onSolveEquation(text);
       const ans = data.finalAnswer ? `Ans: ${data.finalAnswer}` : "Solved";
       const summary = data.summary ? ` • ${data.summary}` : "";
       const resultString = `${ans}${summary}`;
@@ -300,7 +424,7 @@ export default function AIChat({
       setHistory((prev) => [
         ...prev,
         { role: "user", content: text },
-        { role: "assistant", content: `Thinking Orb Solver:\n${resultString}` },
+        { role: "assistant", content: resultString, source: "engine", engineDomain: "math", verified: true },
       ]);
 
       return resultString;
@@ -309,7 +433,7 @@ export default function AIChat({
     }
   };
 
-  const ready = message.trim().length > 0 && !loading;
+  const ready = (message.trim().length > 0 || Boolean(attachedImage)) && !loading;
 
   return (
     <>
@@ -475,7 +599,20 @@ export default function AIChat({
               </div>
             </div>
           ) : (
-            <div className="flex-1 flex flex-col min-h-0 relative z-10">
+            <div
+              className={`flex-1 flex flex-col min-h-0 relative z-10 transition-colors ${isDraggingImage ? "ring-2 ring-inset ring-blue-400/60 bg-blue-500/5" : ""}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDraggingImage(true);
+              }}
+              onDragLeave={() => setIsDraggingImage(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsDraggingImage(false);
+                const dropped = e.dataTransfer.files?.[0];
+                loadImageFile(dropped);
+              }}
+            >
               {/* Chat Stream Area */}
               <div className="flex-1 overflow-y-auto px-5 sm:px-8 py-4 space-y-4 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
                 {history.length === 0 && !loading ? (
@@ -497,7 +634,7 @@ export default function AIChat({
                       Ask QED Solve Tutor
                     </h3>
                     <p className="text-[12.5px] text-[#94a3b8] mt-1 max-w-sm leading-relaxed">
-                      Step-by-step math proofs, physics laws, code walkthroughs, and formal logic — powered by the Thinking Orb.
+                      Solved deterministically by the verified <span className="text-[#4ade80] font-medium">Core Engine</span> whenever possible — with automatic <span className="text-[#60a5fa] font-medium">AI Tutor</span> fallback for open questions.
                     </p>
 
                     {/* Frosted MorphOrb-Styled Suggestion Chips */}
@@ -536,30 +673,51 @@ export default function AIChat({
                                   "radial-gradient(circle at 20% 50%, rgba(59,130,246,0.35), transparent 55%), radial-gradient(circle at 85% 50%, rgba(168,85,247,0.28), transparent 55%)",
                               }}
                             />
-                            <div className="relative z-10">
+                            <div className="relative z-10 space-y-2">
+                              {msg.image && (
+                                <img
+                                  src={msg.image}
+                                  alt="Uploaded math problem"
+                                  className="max-h-44 rounded-xl border border-white/15 object-contain bg-black/40"
+                                />
+                              )}
                               <FormattedChatMessage content={msg.content} />
                             </div>
                           </div>
                         ) : (
                           /* Assistant Answer Card — mirrors MorphOrb `.mo-card` + `.mo-a-head` + `.mo-a-dot` */
                           <div className="relative max-w-[92%] w-full sm:w-auto">
-                            {/* Subtle emerald halo glow matching `.mo-halo-green` */}
+                            {/* Subtle emerald (Engine) or blue (AI) halo bloom */}
                             <div
                               className="absolute -inset-2 rounded-[26px] pointer-events-none opacity-25 blur-md"
                               style={{
                                 background:
-                                  "radial-gradient(circle at 14% 10%, rgba(34, 197, 94, 0.35) 0%, transparent 55%)",
+                                  msg.source === "engine"
+                                    ? "radial-gradient(circle at 14% 10%, rgba(34, 197, 94, 0.38) 0%, transparent 55%)"
+                                    : "radial-gradient(circle at 14% 10%, rgba(59, 130, 246, 0.32) 0%, transparent 55%)",
                               }}
                             />
                             <div className="relative rounded-[20px] px-5 py-4 bg-[rgba(15,20,30,0.94)] border border-white/[0.14] shadow-[0_16px_36px_-8px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.10)] backdrop-blur-2xl text-[#f1f5f9]">
-                              {/* Exact `.mo-a-head` + `.mo-a-dot` header */}
-                              <div className="flex items-center justify-between mb-2.5">
-                                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-[#4ade80]">
-                                  <span className="w-[6px] h-[6px] rounded-full bg-[#22c55e] shadow-[0_0_8px_#22c55e]" />
-                                  <span>Answer</span>
+                              {/* Exact `.mo-a-head` + `.mo-a-dot` header with Engine vs AI source badge */}
+                              <div className="flex items-center justify-between gap-3 mb-2.5">
+                                <div
+                                  className={`flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] ${
+                                    msg.source === "engine" ? "text-[#4ade80]" : "text-[#60a5fa]"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-[6px] h-[6px] rounded-full ${
+                                      msg.source === "engine"
+                                        ? "bg-[#22c55e] shadow-[0_0_8px_#22c55e]"
+                                        : "bg-[#3b82f6] shadow-[0_0_8px_#3b82f6]"
+                                    }`}
+                                  />
+                                  <span>{msg.source === "engine" ? "Verified Engine" : "AI Tutor"}</span>
                                 </div>
-                                <span className="text-[10px] font-mono text-[#64748b] tracking-wider">
-                                  QED ORB
+                                <span className="text-[10px] font-mono text-[#64748b] tracking-wider uppercase truncate max-w-[180px]">
+                                  {msg.source === "engine"
+                                    ? `CORE • ${msg.engineDomain || "SOLVER"}`
+                                    : "AI FALLBACK"}
                                 </span>
                               </div>
 
@@ -603,7 +761,51 @@ export default function AIChat({
               </div>
 
               {/* Exact MorphOrb Floating Aurora Glass Input Pill */}
-              <div className="relative z-20 px-4 sm:px-6 pb-5 pt-2 flex flex-col items-center">
+              <div className="relative z-20 px-4 sm:px-6 pb-5 pt-2 flex flex-col items-center gap-2">
+                {/* Hidden File Input */}
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    loadImageFile(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+
+                {/* Uploaded Image Preview Chip */}
+                {attachedImage && (
+                  <div className="w-full max-w-[520px] flex items-center justify-between gap-3 px-3 py-2 rounded-2xl bg-[rgba(15,20,30,0.92)] border border-white/[0.15] shadow-lg backdrop-blur-xl animate-in fade-in slide-in-from-bottom-1 duration-200">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={attachedImage}
+                        alt="Attached preview"
+                        className="w-10 h-10 rounded-lg object-cover border border-white/15 shrink-0 bg-black/40"
+                      />
+                      <div className="min-w-0">
+                        <div className="text-xs font-medium text-slate-100 truncate">
+                          {attachedImageName || "Image attached"}
+                        </div>
+                        <div className="text-[10px] text-emerald-400 font-mono">
+                          Ready for Vision OCR &amp; Engine Solve
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAttachedImage(null);
+                        setAttachedImageName("");
+                      }}
+                      className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                      title="Remove image"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+
                 <div className="relative w-full max-w-[520px] h-[60px] rounded-full group">
                   {/* `.mo-underglow` */}
                   <div
@@ -631,7 +833,7 @@ export default function AIChat({
                     aria-hidden="true"
                   />
 
-                  {/* `.mo-input` form with exact `.mo-spark`, `.mo-field`, and `.mo-send` */}
+                  {/* `.mo-input` form with exact `.mo-spark`, `.mo-field`, Image Upload button, and `.mo-send` */}
                   <form
                     className="mo-input"
                     onSubmit={(e) => {
@@ -658,12 +860,36 @@ export default function AIChat({
                       type="text"
                       value={message}
                       onChange={(e) => setMessage(e.target.value)}
+                      onPaste={(e) => {
+                        const items = e.clipboardData?.items;
+                        if (!items) return;
+                        for (let i = 0; i < items.length; i++) {
+                          if (items[i].type.startsWith("image/")) {
+                            loadImageFile(items[i].getAsFile());
+                            break;
+                          }
+                        }
+                      }}
                       disabled={loading}
-                      placeholder="Ask anything…"
+                      placeholder={attachedImage ? "Add a question about this image…" : "Ask anything or paste/upload an image…"}
                       aria-label="Ask anything"
                       spellCheck={false}
                       className="mo-field"
                     />
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => imageInputRef.current?.click()}
+                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-all cursor-pointer border ${
+                        attachedImage
+                          ? "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+                          : "bg-white/[0.06] hover:bg-white/[0.14] text-slate-300 hover:text-white border-white/10"
+                      }`}
+                      title="Upload image (or drag & drop / paste)"
+                      aria-label="Upload image"
+                    >
+                      <ImagePlus className="w-4 h-4" />
+                    </button>
                     <button
                       type="submit"
                       disabled={!ready}

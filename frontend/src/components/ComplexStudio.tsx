@@ -135,6 +135,33 @@ export default function ComplexStudio({
   const toSvgX = (real: number) => center + real * scale;
   const toSvgY = (imag: number) => center - imag * scale;
 
+  const buildStudioFormula = (): string => {
+    const z1 = z1Input.trim() || "3 + 4i";
+    const z2 = z2Input.trim() || "1 - 2i";
+    switch (operation) {
+      case "add":
+        return `(${z1}) + (${z2})`;
+      case "subtract":
+        return `(${z1}) - (${z2})`;
+      case "multiply":
+        return `(${z1}) * (${z2})`;
+      case "divide":
+        return `(${z1}) / (${z2})`;
+      case "power":
+        return `(${z1})^${powerN}`;
+      case "roots":
+        return `roots(${z1}, ${rootN})`;
+      case "distance":
+        return `complex_dist(${z1}, ${z2})`;
+      case "quadratic":
+        return z1;
+      case "details":
+      case "convert":
+      default:
+        return `polar(${z1})`;
+    }
+  };
+
   return (
     <div
       className="flex-1 flex flex-col h-full overflow-hidden"
@@ -367,11 +394,11 @@ export default function ComplexStudio({
 
               {onSendToStudio && (
                 <button
-                  onClick={() => onSendToStudio(solution.final_answer)}
-                  className="w-full mt-2 py-2 px-3 rounded-lg border border-cyan-500/30 hover:bg-cyan-500/10 text-cyan-400 flex items-center justify-center gap-1.5 transition-all text-xs font-semibold"
+                  onClick={() => onSendToStudio(buildStudioFormula())}
+                  className="w-full mt-2 py-2 px-3 rounded-lg border border-cyan-500/30 hover:bg-cyan-500/10 text-cyan-400 flex items-center justify-center gap-1.5 transition-all text-xs font-semibold cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Solution to Math Studio</span>
+                  <span>Open Problem in Math Studio</span>
                 </button>
               )}
             </div>

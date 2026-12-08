@@ -593,3 +593,85 @@ def get_complex_presets() -> List[Dict[str, Any]]:
             "n": 3
         }
     ]
+
+
+_IMAG_UNIT_RE = re.compile(r"(?<![a-zA-Z])(?:\d+(?:\.\d+)?\s*\*?\s*)?i(?![a-zA-Z])")
+
+
+def is_complex_expression(expr: str) -> bool:
+    """Return True if `expr` represents a complex-number problem or operation."""
+    s = (expr or "").strip()
+    if not s:
+        return False
+    low = s.lower()
+    if any(k in low for k in ("polar(", "cis(", "roots(", "complex_dist(", "conj(", "conjugate(", "arg(")):
+        return True
+    # Quadratic equation explicitly in complex variable z (e.g., z^2 - 4*z + 13 = 0)
+    if "=" in s and re.search(r"(?<![a-zA-Z])z(?![a-zA-Z])", s) and not re.search(r"(?<![a-zA-Z])[xy](?![a-zA-Z])", s):
+        return True
+    # Standalone imaginary unit `i` (excludes words like sin, pi, limit, matrix, circle)
+    if _IMAG_UNIT_RE.search(s) and "[" not in s and not any(
+        kw in low for kw in ("derive(", "integrate(", "limit ", "sum(", "sum of ", "mean(", "median(", "ode")
+    ):
+        return True
+    return False
+
+
+def solve_complex_expression(expr: str) -> Dict[str, Any]:
+    """
+    Universal parser & solver for free-form complex expressions typed in the Math Studio
+    or sent from ComplexStudio (e.g., `(3 + 4i) * (1 - 2i)`, `(1 - sqrt(3)*i)^4`,
+    `roots(-8, 3)`, `polar(3 + 4i)`, `complex_dist(3+4i, 1-2i)`, `z^2 - 4z + 13 = 0`, `3 + 4i`).
+    """
+    s = (expr or "").strip()
+    low = s.lower()
+
+    # 1. Explicit roots(z, n)
+    m_roots = re.match(r"^roots\s*\((.+),\s*(\d+)\s*\)$", s, re.I)
+    if m_roots:
+        return solve_complex_operation("roots", m_roots.group(1).strip(), n_val=int(m_roots.group(2)))
+
+    # 2. Explicit polar(z) / convert(z) / details(z) / conj(z) / arg(z)
+    m_unary = re.match(r"^(?:polar|convert|details|conj|conjugate|arg|modulus)\s*\((.+)\)$", s, re.I)
+    if m_unary:
+        return solve_complex_operation("details", m_unary.group(1).strip())
+
+    # 3. Explicit |z| modulus notation
+    m_abs = re.match(r"^\|(.+)\|$", s)
+    if m_abs:
+        return solve_complex_operation("details", m_abs.group(1).strip())
+
+    # 4. Explicit complex_dist(z1, z2) or distance(z1, z2) with complex args
+    m_dist = re.match(r"^(?:complex_dist|dist_complex|distance)\s*\((.+),\s*(.+)\)$", s, re.I)
+    if m_dist:
+        return solve_complex_operation("distance", m_dist.group(1).strip(), z2_str=m_dist.group(2).strip())
+
+    # 5. Complex quadratic equation with '=' (e.g. z^2 - 4*z + 13 = 0)
+    if "=" in s:
+        return solve_complex_operation("quadratic", s)
+
+    # 6. Power: (z)^n or (z)**n
+    m_pow = re.match(r"^\((.+)\)\s*(?:\^|\*\*)\s*(-?\d+)$", s)
+    if m_pow:
+        return solve_complex_operation("power", m_pow.group(1).strip(), n_val=int(m_pow.group(2)))
+
+    # 7. Binary parenthesized operations: (z1) op (z2) or (z1)(z2)
+    m_bin = re.match(r"^\(([^()]+)\)\s*([+\-*/])\s*\(([^()]+)\)$", s)
+    if m_bin:
+        z1_s, op_ch, z2_s = m_bin.group(1).strip(), m_bin.group(2), m_bin.group(3).strip()
+        op_map = {"+": "add", "-": "subtract", "*": "multiply", "/": "divide"}
+        return solve_complex_operation(op_map[op_ch], z1_s, z2_str=z2_s)
+
+    m_imp_mul = re.match(r"^\(([^()]+)\)\s*\(([^()]+)\)$", s)
+    if m_imp_mul:
+        return solve_complex_operation("multiply", m_imp_mul.group(1).strip(), z2_str=m_imp_mul.group(2).strip())
+
+    # 8. Unparenthesized division: z1 / z2
+    if "/" in s and "(" not in s:
+        l_s, r_s = s.split("/", 1)
+        if _IMAG_UNIT_RE.search(l_s) or _IMAG_UNIT_RE.search(r_s):
+            return solve_complex_operation("divide", l_s.strip(), z2_str=r_s.strip())
+
+    # 9. Standalone complex number (Cartesian, polar cis, or Euler e^(i*theta))
+    return solve_complex_operation("details", s)
+

@@ -705,6 +705,47 @@ class AxiomAdapter:
         )
 
     def _solve_linear_algebra(self, expr: str) -> NormalizedSolution:
+        mul_op = linalg.parse_matrix_operation(expr)
+        if mul_op is not None:
+            if mul_op[0] == "matrix_mul":
+                _, A_mat, B_mat = mul_op
+                prod_mat, raw_steps = linalg.matrix_multiplication_steps(A_mat, B_mat)
+                final_latex = linalg.matrix_to_latex(prod_mat)
+                final_str = str(prod_mat)
+                problem_latex = rf"{linalg.matrix_to_latex(A_mat)} \cdot {linalg.matrix_to_latex(B_mat)}"
+                topic = "matrix_multiply"
+                method = "Matrix Multiplication (A · B)"
+                source = "linear_algebra_solver.matrix_multiplication_steps"
+            else:
+                _, c_val, A_mat = mul_op
+                scaled_mat, raw_steps = linalg.multiply_by_constant_steps(A_mat, c_val)
+                final_latex = linalg.matrix_to_latex(scaled_mat)
+                final_str = str(scaled_mat)
+                problem_latex = rf"{linalg._fmt_scalar(c_val)} \cdot {linalg.matrix_to_latex(A_mat)}"
+                topic = "matrix_scalar_multiply"
+                method = "Scalar Matrix Multiplication (c · A)"
+                source = "linear_algebra_solver.multiply_by_constant_steps"
+
+            steps = _normalize_math_steps(raw_steps, SolutionDomain.LINEAR_ALGEBRA)
+            return NormalizedSolution(
+                solution_id=_make_solution_id(expr, SolutionDomain.LINEAR_ALGEBRA.value),
+                problem_input=expr,
+                problem_latex=problem_latex,
+                domain=SolutionDomain.LINEAR_ALGEBRA,
+                topic=topic,
+                method_used=method,
+                final_answer=final_str,
+                final_answer_latex=final_latex,
+                variables=["x"],
+                steps=steps,
+                verification=SolutionVerification(
+                    is_verified=True,
+                    method=f"Axiom {method}",
+                    summary=f"Computed {final_str}.",
+                ),
+                source_engine=source,
+            )
+
         matrices = re.findall(r"\[\[.*?\]\]|\[.*?\]", expr)
         if not matrices:
             raise ValueError(f"No matrix found in linear algebra expression: {expr}")

@@ -66,13 +66,33 @@ const backendProxy = (req: express.Request, res: express.Response) => {
   });
 };
 
-// Math OCR endpoint needs to be registered BEFORE the catch-all /api proxy.
-// We apply express.json() only to this endpoint to prevent consuming the stream for proxy requests.
+// Math OCR endpoint: forwards FIRST to Python FastAPI backend (PaddleOCR + Pix2Tex),
+// with Node Gemini / Tesseract.js as resilient fallback if backend OCR is unavailable.
 app.post('/api/ocr', express.json({ limit: "10mb" }), async (req, res) => {
   try {
-    const { imageBase64 } = req.body;
+    const { imageBase64, mode } = req.body;
     if (!imageBase64) {
       return res.status(400).json({ error: "No image provided." });
+    }
+
+    // 1. Try Python Backend OCR first (PaddleOCR + Pix2Tex)
+    try {
+      const isBackendHttps = process.env.BACKEND_USE_HTTPS === "true";
+      const backendProto = isBackendHttps ? "https" : "http";
+      const pyRes = await fetch(`${backendProto}://127.0.0.1:4000/api/ocr`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageBase64, mode: mode || "auto" }),
+      });
+      if (pyRes.ok) {
+        const pyData: any = await pyRes.json();
+        if (pyData && (pyData.equation || pyData.question)) {
+          console.log(`Python OCR (${pyData.engine_used || "paddleocr/pix2tex"}) result:`, pyData.equation || pyData.question);
+          return res.json(pyData);
+        }
+      }
+    } catch (pyErr: any) {
+      console.warn("Python backend OCR unavailable, falling back to Node OCR:", pyErr?.message || pyErr);
     }
 
     if (ai) {

@@ -235,7 +235,10 @@ def extract_rule_quantities(text: str) -> List[Dict[str, Any]]:
             if not unit_norm:
                 after_match = text[m.end():min(len(text), m.end()+20)].lower()
                 before_match = text[max(0, m.start()-20):m.start()].lower()
-                if any(w in after_match for w in ["angle", "deg", "degree", "°"]) or any(w in before_match for w in ["angle of", "angle ", "elevation of", "depression of"]):
+                if (
+                    re.search(r"\b(?:angle|deg|degrees?)\b|°", after_match)
+                    or re.search(r"\b(?:angle(?:\s+of)?|elevation(?:\s+of)?|depression(?:\s+of)?)\b", before_match)
+                ):
                     unit_norm = "deg"
             
             quantities.append({
@@ -509,7 +512,7 @@ def understand_natural_language_rules(problem_text: str) -> NLUResult:
         detected_cat = "geometry"
         detected_sub = "trapezoid_area"
     elif any(k in t_lower for k in ["hypotenuse", "leg", "right triangle", "pythagor", "ladder"]):
-        if any(k in t_lower for k in ["angle", "degree", "degrees", "°", "elevation", "depression", "inclined", "incline", "tilt"]):
+        if re.search(r"\b(?:angle|degrees?|elevation|depression|inclined?|tilt)\b|°", t_lower):
             detected_cat = "geometry"
             detected_sub = "right_triangle_trig"
         else:

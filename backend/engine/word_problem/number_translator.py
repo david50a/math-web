@@ -331,8 +331,19 @@ def translate_words_to_numbers(text: str) -> str:
         re.IGNORECASE
     )
 
+    _one_referent_re = re.compile(
+        r'^\s+(?:of\b|(?:leg|side|edge|base|angle|diagonal|radius|diameter|dimension|arm|'
+        r'number|integer|value|root|factor|term|part|piece|end|'
+        r'car|train|pipe|worker|tap|pump|cyclist|runner|plane|boat|vehicle|person|box|tank|container|solution)\b)',
+        re.IGNORECASE,
+    )
+
     def repl_num_seq(m):
         matched = m.group(0)
+        # Preserve English determiner/pronoun "one" before entity/geometric nouns or "of"
+        # e.g. "one leg is 5 cm", "one of the sides" — NOT a numeric measurement of 1.
+        if matched.lower() == "one" and _one_referent_re.match(s[m.end():]):
+            return matched
         num = parse_words_number(matched)
         if num is not None:
             if isinstance(num, float) and num.is_integer():

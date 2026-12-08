@@ -69,6 +69,10 @@ export default function WordProblemVideoPlayer({
   // Speech Narration Ref
   const speechUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const currentNarratedSceneIdRef = useRef<string | null>(null);
+  const showSubtitlesRef = useRef<boolean>(showSubtitles);
+  const isRecordingRef = useRef<boolean>(isRecording);
+  // Cached SVG/PNG dataset illustrations for 60FPS canvas drawing
+  const illustrationImgCacheRef = useRef<Record<string, HTMLImageElement>>({});
 
   const totalDuration = videoScript.total_duration_sec || 30.0;
 
@@ -82,11 +86,88 @@ export default function WordProblemVideoPlayer({
   }, [isPlaying]);
 
   useEffect(() => {
+    showSubtitlesRef.current = showSubtitles;
+  }, [showSubtitles]);
+
+  useEffect(() => {
+    isRecordingRef.current = isRecording;
+  }, [isRecording]);
+
+  useEffect(() => {
     playbackSpeedRef.current = playbackSpeed;
     if (speechUtteranceRef.current && window.speechSynthesis) {
       speechUtteranceRef.current.rate = playbackSpeed;
     }
   }, [playbackSpeed]);
+
+  // Lazy-load & cache any dataset SVG/PNG sprite by filename or URL
+  const getDatasetSprite = useCallback((fileOrUrl: string): HTMLImageElement | null => {
+    if (!fileOrUrl) return null;
+    const url = fileOrUrl.startsWith("/") || fileOrUrl.startsWith("http")
+      ? fileOrUrl
+      : `/api/assets/illustrations/${fileOrUrl}`;
+    let img = illustrationImgCacheRef.current[url];
+    if (!img) {
+      img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = url;
+      illustrationImgCacheRef.current[url] = img;
+    }
+    return img.complete && img.naturalWidth > 0 ? img : null;
+  }, []);
+
+  const matchSpriteFromText = (text: string): string | null => {
+    const t = (text || "").toLowerCase();
+    if (t.includes("rocket") || t.includes("spaceship")) return "rocket.svg";
+    if (t.includes("plane") || t.includes("airplane") || t.includes("jet") || t.includes("flight")) return "airplane.svg";
+    if (t.includes("boat") || t.includes("ship") || t.includes("kayak") || t.includes("river")) return "boat.svg";
+    if (t.includes("runner") || t.includes("jogger") || t.includes("hiker") || t.includes("walk")) return "runner.svg";
+    if (t.includes("bus") || t.includes("shuttle")) return "bus.svg";
+    if (t.includes("cyclist") || t.includes("bike") || t.includes("bicycle")) return "bicycle.svg";
+    if (t.includes("train") || t.includes("locomotive")) return "train.svg";
+    if (t.includes("car") || t.includes("truck") || t.includes("automobile")) return "car.svg";
+    return null;
+  };
+
+  const pickVehicleSpriteFile = (actorName: string, questionText: string, fallback: string): string => {
+    return matchSpriteFromText(actorName) || matchSpriteFromText(questionText) || fallback;
+  };
+
+  // Preload dataset SVG/PNG illustrations referenced in videoScript scenes
+  useEffect(() => {
+    const scenes = videoScript?.scenes || [];
+    scenes.forEach((sc) => {
+      const illusts = (sc.visual_params as any)?.illustrations;
+      if (Array.isArray(illusts)) {
+        illusts.forEach((asset: any) => {
+          if (asset?.svg_url) getDatasetSprite(asset.svg_url);
+        });
+      }
+      if (sc.visual_type === "motion_race" || sc.visual_type === "motion_convergence") {
+        getDatasetSprite("train.svg");
+        getDatasetSprite("car.svg");
+        getDatasetSprite("bicycle.svg");
+      } else if (sc.visual_type === "extremum_graph") {
+        getDatasetSprite("ball.svg");
+        getDatasetSprite("rocket.svg");
+      }
+    });
+  }, [videoScript, getDatasetSprite]);
+
+  // Reset player cleanly when a new word problem videoScript arrives
+  useEffect(() => {
+    setIsPlaying(false);
+    isPlayingRef.current = false;
+    setCurrentTime(0);
+    currentTimeRef.current = 0;
+    lastTimestampRef.current = null;
+    setManimVideoUrl(null);
+    setManimStatusMsg("");
+    if (window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+    currentNarratedSceneIdRef.current = null;
+  }, [videoScript]);
 
   // Current Scene Helper
   const currentScene: VideoScene = useMemo(() => {
@@ -142,6 +223,28 @@ export default function WordProblemVideoPlayer({
       window.speechSynthesis.cancel();
     }
     currentNarratedSceneIdRef.current = null;
+  }, []);
+
+  // Automatically narrate each new scene as playback advances across chapters
+  useEffect(() => {
+    if (
+      isPlaying &&
+      !isMuted &&
+      !isRecording &&
+      currentScene.scene_id &&
+      currentNarratedSceneIdRef.current !== currentScene.scene_id
+    ) {
+      speakCurrentScene(currentScene);
+    }
+  }, [isPlaying, isMuted, isRecording, currentScene, speakCurrentScene]);
+
+  // Cleanup speech only on unmount
+  useEffect(() => {
+    return () => {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
   }, []);
 
   // Play / Pause toggle
@@ -217,6 +320,13 @@ export default function WordProblemVideoPlayer({
 
     // Determine current scene & progress within scene
     const scenes = videoScript.scenes;
+    if (!scenes || scenes.length === 0) {
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "bold 14px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("No video scenes available for this problem.", width / 2, height / 2);
+      return;
+    }
     let scene = scenes[0];
     for (let i = scenes.length - 1; i >= 0; i--) {
       if (time >= scenes[i].start_time_sec - 0.05) {
@@ -225,11 +335,11 @@ export default function WordProblemVideoPlayer({
       }
     }
 
-    const sceneProgress = Math.min(1.0, Math.max(0.0, (time - scene.start_time_sec) / scene.duration_sec));
-    const globalProgress = Math.min(1.0, Math.max(0.0, time / totalDuration));
+    const sceneProgress = Math.min(1.0, Math.max(0.0, (time - scene.start_time_sec) / Math.max(0.1, scene.duration_sec)));
+    const globalProgress = Math.min(1.0, Math.max(0.0, time / Math.max(0.1, totalDuration)));
 
     // ──────────────────────────────────────────────────────────────────────────
-    // VISUAL RENDERER: MOTION RACE (Train A & Train B Catch-up)
+    // VISUAL RENDERER: MOTION RACE 
     // ──────────────────────────────────────────────────────────────────────────
     if (scene.visual_type === "motion_race") {
       const p = scene.visual_params;
@@ -264,29 +374,78 @@ export default function WordProblemVideoPlayer({
         ctx.fill();
       }
 
-      // Draw Railway Track
-      ctx.strokeStyle = "rgba(71, 85, 105, 0.8)";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(startX - 20, trackY);
-      ctx.lineTo(endX + 20, trackY);
-      ctx.stroke();
+      const actor1Label = String(p.actor1 || "Object A").slice(0, 14);
+      const actor2Label = String(p.actor2 || "Object B").slice(0, 14);
+      const sprite1File = pickVehicleSpriteFile(actor1Label, pipelineResponse?.original_question || "", "car.svg");
+      const sprite2File = pickVehicleSpriteFile(actor2Label, pipelineResponse?.original_question || "", "car.svg");
+      const hasDistinctVehicles = sprite1File !== sprite2File;
+      const lane1Y = hasDistinctVehicles ? trackY - 46 : trackY;
+      const lane2Y = hasDistinctVehicles ? trackY + 18 : trackY;
 
-      ctx.strokeStyle = "rgba(51, 65, 85, 0.6)";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(startX - 20, trackY + 8);
-      ctx.lineTo(endX + 20, trackY + 8);
-      ctx.stroke();
+      const drawPathSurface = (spriteFile: string, laneY: number) => {
+        if (spriteFile === "train.svg") {
+          ctx.strokeStyle = "rgba(71, 85, 105, 0.8)";
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(startX - 20, laneY);
+          ctx.lineTo(endX + 20, laneY);
+          ctx.stroke();
 
-      // Railway Ties
-      ctx.strokeStyle = "rgba(100, 116, 139, 0.5)";
-      ctx.lineWidth = 2;
-      for (let tx = startX; tx <= endX; tx += 24) {
-        ctx.beginPath();
-        ctx.moveTo(tx, trackY - 4);
-        ctx.lineTo(tx, trackY + 12);
-        ctx.stroke();
+          ctx.strokeStyle = "rgba(51, 65, 85, 0.6)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(startX - 20, laneY + 8);
+          ctx.lineTo(endX + 20, laneY + 8);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.5)";
+          ctx.lineWidth = 2;
+          for (let tx = startX; tx <= endX; tx += 24) {
+            ctx.beginPath();
+            ctx.moveTo(tx, laneY - 4);
+            ctx.lineTo(tx, laneY + 12);
+            ctx.stroke();
+          }
+        } else if (spriteFile === "boat.svg") {
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          for (let wx = startX - 20; wx <= endX + 20; wx += 12) {
+            const wy = laneY + Math.sin(wx * 0.08 + time * 4) * 3.5;
+            if (wx === startX - 20) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+        } else if (spriteFile === "airplane.svg" || spriteFile === "rocket.svg") {
+          ctx.save();
+          ctx.setLineDash([8, 6]);
+          ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(startX - 20, laneY);
+          ctx.lineTo(endX + 20, laneY);
+          ctx.stroke();
+          ctx.restore();
+        } else {
+          // Generic road / path with dashed center lane
+          ctx.fillStyle = "rgba(30, 41, 59, 0.75)";
+          ctx.fillRect(startX - 20, laneY - 5, trackLength + 40, 16);
+          ctx.save();
+          ctx.setLineDash([12, 10]);
+          ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(startX - 16, laneY + 3);
+          ctx.lineTo(endX + 16, laneY + 3);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+
+      // Draw one shared surface if same vehicle type, or two tailored lanes if different vehicles
+      drawPathSurface(sprite1File, lane1Y);
+      if (hasDistinctVehicles) {
+        drawPathSurface(sprite2File, lane2Y);
       }
 
       // Distance Markers Along Track
@@ -332,8 +491,8 @@ export default function WordProblemVideoPlayer({
 
       const hasCaughtUp = Math.abs(train1X - train2X) < 4 && simulatedHours >= meetTime * 0.98;
 
-      // ── Draw Train A (Orange/Gold Locomotive) ──
-      const t1Y = trackY - 24;
+      // ── Draw Actor 1 (Generic Moving Object / Vehicle) ──
+      const t1Y = lane1Y - 24;
       // Ambient glow
       const g1 = ctx.createRadialGradient(train1X, t1Y, 5, train1X, t1Y, 45);
       g1.addColorStop(0, "rgba(245, 158, 11, 0.3)");
@@ -341,31 +500,37 @@ export default function WordProblemVideoPlayer({
       ctx.fillStyle = g1;
       ctx.fillRect(train1X - 45, t1Y - 45, 90, 90);
 
-      // Smoke puffs
-      ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
-      for (let s = 1; s <= 3; s++) {
-        const puffX = train1X - 25 - s * 14;
-        const puffY = t1Y - 14 - Math.sin(time * 5 + s) * 4;
-        ctx.beginPath();
-        ctx.arc(puffX, puffY, 5 + s * 3, 0, Math.PI * 2);
-        ctx.fill();
+      // Locomotive smoke puffs only when the actor is actually a train
+      if (sprite1File === "train.svg") {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+        for (let s = 1; s <= 3; s++) {
+          const puffX = train1X - 25 - s * 14;
+          const puffY = t1Y - 14 - Math.sin(time * 5 + s) * 4;
+          ctx.beginPath();
+          ctx.arc(puffX, puffY, 5 + s * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Train A Body
-      ctx.fillStyle = "#f59e0b";
-      ctx.beginPath();
-      ctx.roundRect(train1X - 30, t1Y - 16, 50, 20, 4);
-      ctx.fill();
-      ctx.fillStyle = "#b45309";
-      ctx.fillRect(train1X + 10, t1Y - 12, 8, 16);
+      // Actor 1 Sprite from SVG Dataset (fallback to generic vector body)
+      const sprite1 = getDatasetSprite(sprite1File);
+      if (sprite1) {
+        ctx.drawImage(sprite1, train1X - 42, t1Y - 26, 84, 52);
+      } else {
+        ctx.fillStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.roundRect(train1X - 30, t1Y - 16, 50, 20, 4);
+        ctx.fill();
+        ctx.fillStyle = "#b45309";
+        ctx.fillRect(train1X + 10, t1Y - 12, 8, 16);
 
-      // Wheels
-      ctx.fillStyle = "#1e293b";
-      ctx.beginPath();
-      ctx.arc(train1X - 18, t1Y + 6, 5, 0, Math.PI * 2);
-      ctx.arc(train1X - 2, t1Y + 6, 5, 0, Math.PI * 2);
-      ctx.arc(train1X + 14, t1Y + 6, 5, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(train1X - 18, t1Y + 6, 5, 0, Math.PI * 2);
+        ctx.arc(train1X - 2, t1Y + 6, 5, 0, Math.PI * 2);
+        ctx.arc(train1X + 14, t1Y + 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       // Headlight beam
       const beamGrad1 = ctx.createLinearGradient(train1X + 20, t1Y, train1X + 80, t1Y);
@@ -379,25 +544,38 @@ export default function WordProblemVideoPlayer({
       ctx.lineTo(train1X + 20, t1Y + 6);
       ctx.fill();
 
-      // Train A HUD Badge
+      // Actor 1 Dynamic HUD Badge
+      ctx.font = "bold 9px monospace";
+      const badge1Text = `${actor1Label}: ${v1} ${speedUnit}`;
+      const badge1W = Math.max(76, ctx.measureText(badge1Text).width + 16);
       ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
       ctx.strokeStyle = "#f59e0b";
       ctx.beginPath();
-      ctx.roundRect(train1X - 35, t1Y - 44, 70, 20, 6);
+      ctx.roundRect(train1X - badge1W / 2, t1Y - 44, badge1W, 20, 6);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#fef08a";
-      ctx.font = "bold 9px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(`Train A: ${v1} ${speedUnit}`, train1X, t1Y - 30);
+      ctx.fillText(badge1Text, train1X, t1Y - 30);
 
-      // Distance tag under track for Train A
+      // Distance tag under track for Actor 1
       ctx.fillStyle = "#f59e0b";
       ctx.font = "9px monospace";
       ctx.fillText(`d1 = ${Math.round(d1)} ${distUnitShort}`, train1X, trackY + 44);
 
-      // ── Draw Train B (Cyan High-Speed Bullet Train) ──
-      const t2Y = trackY - 24;
+      // ── Draw Actor 2 (Generic Moving Object / Vehicle) ──
+      const t2Y = lane2Y - 24;
+      // Locomotive smoke puffs for Actor 2 if Actor 2 is a train
+      if (sprite2File === "train.svg" && simulatedHours > 0) {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.15)";
+        for (let s = 1; s <= 3; s++) {
+          const puffX = train2X - 25 - s * 14;
+          const puffY = t2Y - 14 - Math.sin(time * 5 + s) * 4;
+          ctx.beginPath();
+          ctx.arc(puffX, puffY, 5 + s * 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       // Boost trail
       if (simulatedHours > 0) {
         const trailGrad = ctx.createLinearGradient(train2X - 50, t2Y, train2X, t2Y);
@@ -407,23 +585,27 @@ export default function WordProblemVideoPlayer({
         ctx.fillRect(train2X - 50, t2Y - 14, 50, 18);
       }
 
-      // Train B Body
-      ctx.fillStyle = "#06b6d4";
-      ctx.beginPath();
-      ctx.roundRect(train2X - 32, t2Y - 16, 54, 20, 5);
-      ctx.fill();
-      ctx.fillStyle = "#0891b2";
-      ctx.fillRect(train2X - 20, t2Y - 12, 30, 8);
+      // Actor 2 Sprite from SVG Dataset (fallback to generic vector body)
+      const sprite2 = getDatasetSprite(sprite2File);
+      if (sprite2) {
+        ctx.drawImage(sprite2, train2X - 42, t2Y - 26, 84, 52);
+      } else {
+        ctx.fillStyle = "#06b6d4";
+        ctx.beginPath();
+        ctx.roundRect(train2X - 32, t2Y - 16, 54, 20, 5);
+        ctx.fill();
+        ctx.fillStyle = "#0891b2";
+        ctx.fillRect(train2X - 20, t2Y - 12, 30, 8);
 
-      // Wheels
-      ctx.fillStyle = "#0f172a";
-      ctx.beginPath();
-      ctx.arc(train2X - 18, t2Y + 6, 5, 0, Math.PI * 2);
-      ctx.arc(train2X, t2Y + 6, 5, 0, Math.PI * 2);
-      ctx.arc(train2X + 16, t2Y + 6, 5, 0, Math.PI * 2);
-      ctx.fill();
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(train2X - 18, t2Y + 6, 5, 0, Math.PI * 2);
+        ctx.arc(train2X, t2Y + 6, 5, 0, Math.PI * 2);
+        ctx.arc(train2X + 16, t2Y + 6, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
-      // Train B Headlight
+      // Actor 2 Headlight
       const beamGrad2 = ctx.createLinearGradient(train2X + 22, t2Y, train2X + 90, t2Y);
       beamGrad2.addColorStop(0, "rgba(103, 232, 249, 0.6)");
       beamGrad2.addColorStop(1, "transparent");
@@ -435,18 +617,21 @@ export default function WordProblemVideoPlayer({
       ctx.lineTo(train2X + 22, t2Y + 6);
       ctx.fill();
 
-      // Train B HUD Badge
+      // Actor 2 Dynamic HUD Badge
+      ctx.font = "bold 9px monospace";
+      const badge2Text = `${actor2Label}: ${v2} ${speedUnit}`;
+      const badge2W = Math.max(76, ctx.measureText(badge2Text).width + 16);
       ctx.fillStyle = "rgba(6, 182, 212, 0.2)";
       ctx.strokeStyle = "#06b6d4";
       ctx.beginPath();
-      ctx.roundRect(train2X - 35, t2Y - 72, 70, 20, 6);
+      ctx.roundRect(train2X - badge2W / 2, t2Y - 72, badge2W, 20, 6);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = "#a5f3fc";
-      ctx.font = "bold 9px monospace";
-      ctx.fillText(`Train B: ${v2} ${speedUnit}`, train2X, t2Y - 58);
+      ctx.textAlign = "center";
+      ctx.fillText(badge2Text, train2X, t2Y - 58);
 
-      // Distance tag under track for Train B
+      // Distance tag under track for Actor 2
       ctx.fillStyle = "#06b6d4";
       ctx.font = "9px monospace";
       ctx.fillText(`d2 = ${Math.round(d2)} ${distUnitShort}`, train2X, trackY + 58);
@@ -493,22 +678,31 @@ export default function WordProblemVideoPlayer({
     // VISUAL RENDERER: GEOMETRY PYTHAGOREAN (Right Triangle & Square Proof)
     // ──────────────────────────────────────────────────────────────────────────
     else if (scene.visual_type === "geometry_pythagorean") {
-      const p = scene.visual_params;
-      const a = p.a || 5;
-      const b = p.b || 12;
-      const c = p.c || 13;
+      const p = scene.visual_params || {};
+      const a = Number(p.a) || 5;
+      const b = Number(p.b) || 12;
+      const c = Number(p.c) || Math.hypot(a, b);
+      const areaVal = Number(p.area) || 0.5 * a * b;
       const unit = p.unit || "cm";
+      const askingHyp = Boolean(p.asking_for_hyp);
+      const fmtVal = (v: number) => (Math.abs(v - Math.round(v)) < 1e-4 ? `${Math.round(v)}` : `${Number(v.toFixed(2))}`);
 
-      const scale = Math.min(width, height) * 0.022;
-      const originX = width * 0.42;
-      const originY = height * 0.65;
+      // Dynamic scaling so ANY triangle dimensions fit neatly inside the canvas
+      const maxLegH = height * 0.34;
+      const maxLegW = width * 0.36;
+      const rawScale = Math.min(maxLegH / Math.max(a, 1e-3), maxLegW / Math.max(b, 1e-3));
+      const drawA = Math.max(60, Math.min(maxLegH, a * rawScale));
+      const drawB = Math.max(85, Math.min(maxLegW, b * rawScale));
+
+      const originX = width * 0.5 - drawB * 0.38;
+      const originY = height * 0.68;
 
       const legAX = originX;
-      const legAY = originY - a * scale;
-      const legBX = originX + b * scale;
+      const legAY = originY - drawA;
+      const legBX = originX + drawB;
       const legBY = originY;
 
-      // Draw Triangle Legs Line by Line
+      // Draw Triangle
       ctx.strokeStyle = "#38bdf8";
       ctx.lineWidth = 3.5;
       ctx.beginPath();
@@ -517,7 +711,7 @@ export default function WordProblemVideoPlayer({
       ctx.lineTo(legBX, legBY); // Hypotenuse C
       ctx.lineTo(originX, originY); // Leg B
       ctx.closePath();
-      ctx.fillStyle = "rgba(56, 189, 248, 0.12)";
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
       ctx.fill();
       ctx.stroke();
 
@@ -527,56 +721,79 @@ export default function WordProblemVideoPlayer({
       ctx.lineWidth = 2;
       ctx.strokeRect(originX, originY - sqSize, sqSize, sqSize);
 
-      // Dimension labels with glowing pills
+      // Dimension labels
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 12px monospace";
+      ctx.textAlign = "right";
+      ctx.fillText(`a = ${fmtVal(a)} ${unit}`, originX - 12, (originY + legAY) / 2 + 4);
+
       ctx.textAlign = "center";
-
-      // Leg A Label (left)
-      ctx.fillText(`a = ${a} ${unit}`, originX - 35, (originY + legAY) / 2);
-
-      // Leg B Label (bottom)
+      ctx.fillStyle = scene.scene_id === "situation" && !askingHyp ? "#facc15" : "#4ade80";
       ctx.fillText(
-        scene.scene_id === "situation" ? `b = ? ${unit}` : `b = ${b} ${unit}`,
+        scene.scene_id === "situation" && !askingHyp ? `b = ? ${unit}` : `b = ${fmtVal(b)} ${unit}`,
         (originX + legBX) / 2,
-        originY + 24
+        originY + 22
       );
 
-      // Hypotenuse C Label (along hypotenuse)
-      ctx.fillStyle = "#f43f5e";
-      ctx.fillText(`c = ${c} ${unit}`, (legAX + legBX) / 2 + 15, (legAY + legBY) / 2 - 15);
+      ctx.fillStyle = scene.scene_id === "situation" && askingHyp ? "#facc15" : "#f43f5e";
+      ctx.textAlign = "left";
+      ctx.fillText(
+        scene.scene_id === "situation" && askingHyp ? `c = ? ${unit}` : `c = ${fmtVal(c)} ${unit}`,
+        (legAX + legBX) / 2 + 12,
+        (legAY + legBY) / 2 - 10
+      );
 
-      // Square areas on sides (Pythagorean Proof Visualization)
+      // Square areas on sides & Theorem Banner
       if (scene.scene_id !== "situation") {
-        // Square on side a (5x5 = 25)
-        ctx.fillStyle = "rgba(245, 158, 11, 0.2)";
-        ctx.strokeStyle = "#f59e0b";
-        ctx.lineWidth = 1.5;
-        ctx.fillRect(originX - a * scale, originY - a * scale, a * scale, a * scale);
-        ctx.strokeRect(originX - a * scale, originY - a * scale, a * scale, a * scale);
-        ctx.fillStyle = "#fef08a";
-        ctx.font = "bold 11px monospace";
-        ctx.fillText(`a² = ${a * a}`, originX - (a * scale) / 2, originY - (a * scale) / 2);
+        // Square on side a (clamped so it never clips off the left edge)
+        const sqA = Math.min(drawA, originX - 24);
+        if (sqA >= 36) {
+          ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
+          ctx.strokeStyle = "#f59e0b";
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(originX - sqA, originY - sqA, sqA, sqA);
+          ctx.strokeRect(originX - sqA, originY - sqA, sqA, sqA);
+          ctx.fillStyle = "#fef08a";
+          ctx.font = "bold 11px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(`a² = ${fmtVal(a * a)}`, originX - sqA / 2, originY - sqA / 2 + 4);
+        }
 
-        // Square on side b (12x12 = 144)
-        ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
-        ctx.strokeStyle = "#10b981";
-        ctx.fillRect(originX, originY, b * scale, b * scale * 0.5);
-        ctx.strokeRect(originX, originY, b * scale, b * scale * 0.5);
-        ctx.fillStyle = "#a7f3d0";
-        ctx.fillText(`b² = ${b * b}`, originX + (b * scale) / 2, originY + (b * scale * 0.25) + 4);
+        // Area / b² strip under leg b
+        const sqBH = Math.min(48, height - originY - 68);
+        if (sqBH >= 24) {
+          ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+          ctx.strokeStyle = "#10b981";
+          ctx.fillRect(originX, originY + 28, drawB, sqBH);
+          ctx.strokeRect(originX, originY + 28, drawB, sqBH);
+          ctx.fillStyle = "#a7f3d0";
+          ctx.font = "bold 11px monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            scene.scene_id === "conclusion"
+              ? `Area = ½(${fmtVal(a)})(${fmtVal(b)}) = ${fmtVal(areaVal)} ${unit}²`
+              : `b² = ${fmtVal(b * b)}`,
+            originX + drawB / 2,
+            originY + 28 + sqBH / 2 + 4
+          );
+        }
 
         // Top Banner Theorem
         ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
         ctx.strokeStyle = "#38bdf8";
         ctx.beginPath();
-        ctx.roundRect(width * 0.5 - 140, 20, 280, 44, 10);
+        ctx.roundRect(width * 0.5 - 165, 20, 330, 44, 10);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = "#38bdf8";
         ctx.font = "bold 12px monospace";
-        ctx.fillText(`${a}² + ${b}² = ${a * a} + ${b * b} = ${c * c} = ${c}²`, width * 0.5, 46);
+        ctx.textAlign = "center";
+        ctx.fillText(
+          `${fmtVal(a)}² + ${fmtVal(b)}² = ${fmtVal(a * a)} + ${fmtVal(b * b)} = ${fmtVal(c * c)} = ${fmtVal(c)}²`,
+          width * 0.5,
+          46
+        );
       }
     }
 
@@ -929,7 +1146,26 @@ export default function WordProblemVideoPlayer({
       ctx.fill();
       ctx.fillText(`${funcName}(x)`, zeroX + 8, originY - plotH * 0.46 + 4);
 
-      // 2. Plot Objective Function Curve f(x)
+      // 2b. Animated Dataset Projectile Sprite flying along the curve (ball/rocket)
+      const isProjectileCurve = funcName === "h" || (pipelineResponse?.original_question || "").toLowerCase().includes("ball") || (pipelineResponse?.original_question || "").toLowerCase().includes("rocket");
+      if (isProjectileCurve) {
+        const projFile = (pipelineResponse?.original_question || "").toLowerCase().includes("rocket") ? "rocket.svg" : "ball.svg";
+        const projImg = getDatasetSprite(projFile);
+        if (projImg) {
+          const tTravel = Math.max(0, Math.min(2 * xCrit, (globalProgress * 1.15) * (2 * Math.max(0.5, xCrit))));
+          const curX = Math.min(xMax - 0.2, Math.max(0, tTravel));
+          const curY = evalY(curX);
+          const bx = toPxX(curX);
+          const by = toPxY(curY);
+          ctx.save();
+          ctx.shadowColor = "#f97316";
+          ctx.shadowBlur = 14;
+          ctx.drawImage(projImg, bx - 18, by - 18, 36, 36);
+          ctx.restore();
+        }
+      }
+
+      // 3. Plot Objective Function Curve f(x)
       ctx.shadowColor = "#38bdf8";
       ctx.shadowBlur = 12;
       ctx.strokeStyle = "#38bdf8";
@@ -1452,21 +1688,33 @@ export default function WordProblemVideoPlayer({
       ctx.lineTo(p2X, trackY);
       ctx.stroke();
 
-      // Vehicle 1 (Cyan - moving right)
-      ctx.fillStyle = "#38bdf8";
-      ctx.fillRect(p1X - 25, trackY - 26, 40, 20);
-      ctx.fillStyle = "#ffffff";
+      // Vehicle 1 (moving right) — SVG dataset sprite
+      const convSprite1 = getDatasetSprite(pickVehicleSpriteFile(actor1, pipelineResponse?.original_question || "", "car.svg"));
+      if (convSprite1) {
+        ctx.drawImage(convSprite1, p1X - 36, trackY - 40, 72, 42);
+      } else {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(p1X - 25, trackY - 26, 40, 20);
+      }
+      ctx.fillStyle = "#e0f2fe";
       ctx.font = "bold 9px monospace";
       ctx.textAlign = "center";
-      ctx.fillText(actor1.slice(0, 10), p1X - 5, trackY - 32);
-      ctx.fillText(`➔ ${v1} ${speedUnit}`, p1X - 5, trackY - 12);
+      ctx.fillText(`${actor1.slice(0, 10)} ➔ ${v1} ${speedUnit}`, p1X, trackY - 46);
 
-      // Vehicle 2 (Purple - moving left)
-      ctx.fillStyle = "#a855f7";
-      ctx.fillRect(p2X - 15, trackY - 26, 40, 20);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(actor2.slice(0, 10), p2X + 5, trackY - 32);
-      ctx.fillText(`⬅ ${v2} ${speedUnit}`, p2X + 5, trackY - 12);
+      // Vehicle 2 (moving left) — horizontally flipped SVG dataset sprite
+      const convSprite2 = getDatasetSprite(pickVehicleSpriteFile(actor2, pipelineResponse?.original_question || "", "train.svg"));
+      if (convSprite2) {
+        ctx.save();
+        ctx.translate(p2X, trackY - 19);
+        ctx.scale(-1, 1);
+        ctx.drawImage(convSprite2, -36, -21, 72, 42);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = "#a855f7";
+        ctx.fillRect(p2X - 15, trackY - 26, 40, 20);
+      }
+      ctx.fillStyle = "#f3e8ff";
+      ctx.fillText(`${actor2.slice(0, 10)} ⬅ ${v2} ${speedUnit}`, p2X, trackY - 46);
 
       // Meeting Marker Flag
       ctx.strokeStyle = "rgba(74, 222, 128, 0.4)";
@@ -1551,17 +1799,43 @@ export default function WordProblemVideoPlayer({
       ctx.textAlign = "right";
       ctx.fillText(scene.title || "Universal Modeling Engine", boxX + boxW - 16, boxY + 23);
 
-      // 3. Dynamic Phase-Specific Content
+      // 3. Dynamic Phase-Specific Content (with animated SVG dataset illustrations!)
+      const genericIllusts = Array.isArray((scene.visual_params as any)?.illustrations)
+        ? (scene.visual_params as any).illustrations
+        : [];
       if (scene.scene_id === "situation") {
+        // Draw animated dataset illustrations prominently across the top of the stage
+        if (genericIllusts.length > 0) {
+          const shown = genericIllusts.slice(0, 3);
+          const iconBox = 56;
+          const gap = 18;
+          const totalW = shown.length * iconBox + (shown.length - 1) * gap;
+          const startIX = width * 0.5 - totalW / 2;
+          shown.forEach((asset: any, i: number) => {
+            const img = asset?.svg_url ? getDatasetSprite(asset.svg_url) : null;
+            const ix = startIX + i * (iconBox + gap);
+            const iy = boxY + 46 + Math.sin(time * 2.5 + i * 1.1) * 3.5;
+            ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+            ctx.strokeStyle = asset?.accent_color || "#38bdf8";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(ix, iy, iconBox, iconBox, 12);
+            ctx.fill();
+            ctx.stroke();
+            if (img) {
+              ctx.drawImage(img, ix + 6, iy + 6, iconBox - 12, iconBox - 12);
+            }
+          });
+        }
         ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 13px sans-serif";
+        ctx.font = "bold 12px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("PROBLEM QUANTITIES & VARIABLE MAPPING", width * 0.5, boxY + 68);
+        ctx.fillText("PROBLEM QUANTITIES & VARIABLE MAPPING", width * 0.5, boxY + (genericIllusts.length > 0 ? 120 : 68));
 
         const vars = pipelineResponse.structured_model?.variables || [];
         const pillW = Math.min(boxW * 0.44, 230);
-        const pillH = 46;
-        const startY = boxY + 86;
+        const pillH = 44;
+        const startY = boxY + (genericIllusts.length > 0 ? 132 : 86);
 
         vars.slice(0, 6).forEach((v: any, idx: number) => {
           const col = idx % 2;
@@ -1774,10 +2048,33 @@ export default function WordProblemVideoPlayer({
     ctx.textAlign = "left";
     ctx.fillText(scene.phase_label, width - 220, 34);
 
+    // Dataset Illustration Badge (bottom-right floating vector icon animated gently with sine bob)
+    const sceneIllusts = (scene.visual_params as any)?.illustrations;
+    if (Array.isArray(sceneIllusts) && sceneIllusts.length > 0) {
+      const primaryAsset = sceneIllusts[0];
+      const img = primaryAsset?.svg_url ? illustrationImgCacheRef.current[primaryAsset.svg_url] : null;
+      if (img && img.complete && img.naturalWidth > 0) {
+        const iconSize = scene.visual_type === "generic" ? 62 : 48;
+        const bobY = Math.sin(time * 2.6) * 3.5;
+        const bx = width - iconSize - 24;
+        const by = height - iconSize - 76 + bobY;
+        ctx.save();
+        ctx.fillStyle = "rgba(15, 23, 42, 0.82)";
+        ctx.strokeStyle = primaryAsset.accent_color || "#38bdf8";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(bx - 8, by - 8, iconSize + 16, iconSize + 16, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.drawImage(img, bx, by, iconSize, iconSize);
+        ctx.restore();
+      }
+    }
+
     // ──────────────────────────────────────────────────────────────────────────
     // ON-CANVAS SUBTITLES / CAPTIONS BANNER (Burned into Canvas & Video Exports)
     // ──────────────────────────────────────────────────────────────────────────
-    if (showSubtitles || isRecording) {
+    if (showSubtitlesRef.current || isRecordingRef.current) {
       let subText = "";
       if (scene.subtitles && scene.subtitles.length > 0) {
         const match = scene.subtitles.find(s => time >= s.start_sec && time <= s.end_sec);
@@ -1840,7 +2137,7 @@ export default function WordProblemVideoPlayer({
       }
     }
 
-  }, [videoScript, totalDuration, pipelineResponse, showSubtitles, isRecording]);
+  }, [videoScript, totalDuration, pipelineResponse, getDatasetSprite]);
 
   // Main 60FPS Animation Loop
   useEffect(() => {
@@ -1870,15 +2167,17 @@ export default function WordProblemVideoPlayer({
       const dpr = window.devicePixelRatio || 1;
       const displayWidth = canvas.clientWidth;
       const displayHeight = canvas.clientHeight;
-      if (canvas.width !== displayWidth * dpr || canvas.height !== displayHeight * dpr) {
+      if (displayWidth > 0 && displayHeight > 0 && (canvas.width !== displayWidth * dpr || canvas.height !== displayHeight * dpr)) {
         canvas.width = displayWidth * dpr;
         canvas.height = displayHeight * dpr;
       }
 
-      ctx.save();
-      ctx.scale(dpr, dpr);
-      renderFrame(ctx, displayWidth, displayHeight, currentTimeRef.current);
-      ctx.restore();
+      if (displayWidth > 0 && displayHeight > 0) {
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        renderFrame(ctx, displayWidth, displayHeight, currentTimeRef.current);
+        ctx.restore();
+      }
 
       animId = requestAnimationFrame(loop);
     };
@@ -1886,7 +2185,6 @@ export default function WordProblemVideoPlayer({
     animId = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(animId);
-      stopSpeech();
     };
   }, [totalDuration, renderFrame, stopSpeech]);
 
@@ -2029,7 +2327,10 @@ export default function WordProblemVideoPlayer({
       }
 
       const data = await res.json();
-      setManimStatusMsg("Downloading Studio MP4...");
+      setManimVideoUrl(data.video_url);
+      setIsPlaying(false);
+      stopSpeech();
+      setManimStatusMsg("Studio MP4 Ready! Downloading & Playing Inline...");
 
       const vRes = await fetch(data.video_url);
       const blob = await vRes.blob();
@@ -2039,7 +2340,7 @@ export default function WordProblemVideoPlayer({
       a.download = `${videoScript.title.replace(/[^a-zA-Z0-9_-]/g, "_")}_studio_${qualityLabel}.mp4`;
       a.click();
       URL.revokeObjectURL(url);
-      setManimStatusMsg("Studio MP4 Export Complete!");
+      setManimStatusMsg("Studio MP4 Ready!");
       setTimeout(() => setManimStatusMsg(""), 4000);
     } catch (err: any) {
       console.error("Manim studio export error:", err);
@@ -2101,55 +2402,75 @@ export default function WordProblemVideoPlayer({
         </div>
       </div>
 
-      {/* Main Video Viewport (Canvas + Floating Math Overlay) */}
+      {/* Main Video Viewport (Studio MP4 Player OR Live 60FPS Canvas + Floating Math Overlay) */}
       <div className="relative w-full aspect-video min-h-[360px] sm:min-h-[460px] bg-black flex items-center justify-center overflow-hidden">
-        <canvas
-          ref={canvasRef}
-          className="w-full h-full block cursor-pointer"
-          onClick={togglePlay}
-        />
-
-        {/* Large Play Overlay on Pause */}
-        {!isPlaying && (
-          <button
-            onClick={togglePlay}
-            className="absolute inset-0 m-auto w-20 h-20 rounded-full bg-indigo-600/90 hover:bg-indigo-500 text-white flex items-center justify-center shadow-2xl shadow-indigo-500/50 backdrop-blur-sm transition-all transform hover:scale-110 cursor-pointer border border-indigo-400/40 z-20"
-          >
-            <Play className="w-9 h-9 fill-white ml-1" />
-          </button>
-        )}
-
-        {/* Floating Mathematical HUD Overlay (Upper Left) */}
-        {currentScene.latex_callout && (
-          <div className="absolute top-4 left-4 z-10 max-w-sm p-3.5 rounded-2xl bg-black/75 border border-indigo-500/30 backdrop-blur-md shadow-2xl animate-fade-in space-y-1.5 pointer-events-none">
-            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-400">
-              <Sparkles className="w-3 h-3 text-amber-400" />
-              <span>Governing Mathematical Model</span>
-            </div>
-            <div className="font-mono text-cyan-200 text-sm overflow-x-auto">
-              <KatexMath math={currentScene.latex_callout} block={false} />
-            </div>
+        {manimVideoUrl ? (
+          <div className="relative w-full h-full flex items-center justify-center bg-black">
+            <video
+              key={manimVideoUrl}
+              src={manimVideoUrl}
+              controls
+              autoPlay
+              className="w-full h-full object-contain"
+            />
+            <button
+              onClick={() => setManimVideoUrl(null)}
+              className="absolute top-4 right-4 z-30 px-3 py-1.5 rounded-xl bg-black/80 hover:bg-indigo-600 text-white border border-white/20 text-xs font-mono font-bold transition-all cursor-pointer shadow-lg"
+            >
+              Back to Live 60FPS Canvas
+            </button>
           </div>
-        )}
+        ) : (
+          <>
+            <canvas
+              ref={canvasRef}
+              className="w-full h-full block cursor-pointer"
+              onClick={togglePlay}
+            />
 
-        {/* Floating Step Details Card in Scene 3 (Solving) */}
-        {currentScene.scene_id === "solving" && currentScene.step_details && (
-          <div className="absolute top-4 right-4 z-10 max-w-xs p-3.5 rounded-2xl bg-black/80 border border-emerald-500/30 backdrop-blur-md shadow-2xl space-y-2 pointer-events-none hidden sm:block">
-            <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
-              <CheckCircle2 className="w-3 h-3" />
-              Algebraic Derivation
-            </span>
-            <div className="space-y-1.5">
-              {currentScene.step_details.slice(0, 3).map((st, i) => (
-                <div key={i} className="text-[11px] font-mono p-1.5 rounded-lg bg-white/5 border border-white/5">
-                  <div className="text-cyan-300">
-                    <KatexMath math={st.latex} block={false} />
-                  </div>
-                  <span className="text-[9px] text-slate-400 block">{st.rule}</span>
+            {/* Large Play Overlay on Pause */}
+            {!isPlaying && (
+              <button
+                onClick={togglePlay}
+                className="absolute inset-0 m-auto w-20 h-20 rounded-full bg-indigo-600/90 hover:bg-indigo-500 text-white flex items-center justify-center shadow-2xl shadow-indigo-500/50 backdrop-blur-sm transition-all transform hover:scale-110 cursor-pointer border border-indigo-400/40 z-20"
+              >
+                <Play className="w-9 h-9 fill-white ml-1" />
+              </button>
+            )}
+
+            {/* Floating Mathematical HUD Overlay (Upper Left) */}
+            {currentScene.latex_callout && (
+              <div className="absolute top-4 left-4 z-10 max-w-sm p-3.5 rounded-2xl bg-black/75 border border-indigo-500/30 backdrop-blur-md shadow-2xl animate-fade-in space-y-1.5 pointer-events-none">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-400">
+                  <Sparkles className="w-3 h-3 text-amber-400" />
+                  <span>Governing Mathematical Model</span>
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="font-mono text-cyan-200 text-sm overflow-x-auto">
+                  <KatexMath math={currentScene.latex_callout} block={false} />
+                </div>
+              </div>
+            )}
+
+            {/* Floating Step Details Card in Scene 3 (Solving) */}
+            {currentScene.scene_id === "solving" && currentScene.step_details && (
+              <div className="absolute top-4 right-4 z-10 max-w-xs p-3.5 rounded-2xl bg-black/80 border border-emerald-500/30 backdrop-blur-md shadow-2xl space-y-2 pointer-events-none hidden sm:block">
+                <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" />
+                  Algebraic Derivation
+                </span>
+                <div className="space-y-1.5">
+                  {currentScene.step_details.slice(0, 3).map((st, i) => (
+                    <div key={i} className="text-[11px] font-mono p-1.5 rounded-lg bg-white/5 border border-white/5">
+                      <div className="text-cyan-300">
+                        <KatexMath math={st.latex} block={false} />
+                      </div>
+                      <span className="text-[9px] text-slate-400 block">{st.rule}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* Studio Export Notification Toast */}

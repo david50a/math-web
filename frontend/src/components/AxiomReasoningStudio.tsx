@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Atom,
   Binary,
@@ -9,6 +9,7 @@ import {
   Download,
   Film,
   HelpCircle,
+  ImagePlus,
   Loader2,
   Play,
   Sparkles,
@@ -158,8 +159,41 @@ export default function AxiomReasoningStudio({ theme, onOpenInVideoStudio }: Axi
   const [interactive, setInteractive] = useState<boolean>(true);
   const [query, setQuery] = useState<string>(PRESETS.programming[0].query);
   const [loading, setLoading] = useState<boolean>(false);
+  const [ocrLoading, setOcrLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DomainResult | null>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageUpload = (file: File | null | undefined) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      if (typeof reader.result !== "string") return;
+      setOcrLoading(true);
+      setError(null);
+      try {
+        const res = await fetch("/api/ocr", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageBase64: reader.result, mode: "question" }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.detail || err.error || "Could not extract text from image.");
+        }
+        const data = await res.json();
+        const extracted = data.question || data.equation;
+        if (extracted) {
+          setQuery(String(extracted).trim());
+        }
+      } catch (err: any) {
+        setError(err.message || "Image scan failed.");
+      } finally {
+        setOcrLoading(false);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
 
   // Interactive Tutor State
   const [tutorSessionId, setTutorSessionId] = useState<string | null>(null);
@@ -383,7 +417,17 @@ export default function AxiomReasoningStudio({ theme, onOpenInVideoStudio }: Axi
           </div>
         </div>
 
-        {/* Prompt Input */}
+        {/* Prompt Input + Upload Image */}
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={(e) => {
+            handleImageUpload(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
         <div className="flex flex-col sm:flex-row gap-2.5">
           <textarea
             value={query}
@@ -395,14 +439,29 @@ export default function AxiomReasoningStudio({ theme, onOpenInVideoStudio }: Axi
                 : "bg-black/40 border-white/15 text-white placeholder:text-slate-500"
               }`}
           />
-          <button
-            onClick={() => handleSolve()}
-            disabled={loading || !query.trim()}
-            className="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs font-mono flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
-            <span>{loading ? "Reasoning..." : "Reason & Verify"}</span>
-          </button>
+          <div className="flex sm:flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => imageInputRef.current?.click()}
+              disabled={ocrLoading || loading}
+              className={`px-4 py-2.5 rounded-xl border text-xs font-mono font-semibold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 ${isLight
+                  ? "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700"
+                  : "bg-white/[0.06] hover:bg-white/[0.12] border-white/15 text-slate-200"
+                }`}
+              title="Upload photo of a physics, coding, or logic problem"
+            >
+              {ocrLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5 text-cyan-400" />}
+              <span>{ocrLoading ? "Scanning..." : "Upload Image"}</span>
+            </button>
+            <button
+              onClick={() => handleSolve()}
+              disabled={loading || !query.trim()}
+              className="flex-1 px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600 to-indigo-600 hover:from-cyan-500 hover:to-indigo-500 text-white font-bold text-xs font-mono flex items-center justify-center gap-2 shadow-lg cursor-pointer disabled:opacity-50"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Play className="w-4 h-4" />}
+              <span>{loading ? "Reasoning..." : "Reason & Verify"}</span>
+            </button>
+          </div>
         </div>
 
         {/* Preset Pills */}
@@ -512,18 +571,38 @@ export default function AxiomReasoningStudio({ theme, onOpenInVideoStudio }: Axi
 
           {/* Verification & Final Answer Summary */}
           <div className={`rounded-2xl border p-5 flex flex-wrap items-center justify-between gap-4 ${cardBg}`}>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-xs font-mono">
-                {result.verification.verified ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                ) : (
-                  <XCircle className="w-4 h-4 text-amber-400" />
-                )}
-                <span className="uppercase font-bold text-cyan-300">{result.domain}</span>
-                <span className="opacity-50">•</span>
-                <span className="opacity-80">{result.verification.method}</span>
+            <div className="flex items-center gap-3.5">
+              {Array.isArray(result.metadata?.illustrations) && result.metadata.illustrations.length > 0 && (
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {result.metadata.illustrations.slice(0, 2).map((asset: any) => (
+                    <div
+                      key={asset.id}
+                      title={asset.name}
+                      className="w-11 h-11 rounded-xl bg-black/40 border border-white/15 p-1.5 flex items-center justify-center shadow-inner"
+                      style={{ borderColor: asset.accent_color ? `${asset.accent_color}55` : undefined }}
+                    >
+                      <img
+                        src={asset.svg_url}
+                        alt={asset.name}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="space-y-1">
+                <div className="flex items-center gap-2 text-xs font-mono">
+                  {result.verification.verified ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <XCircle className="w-4 h-4 text-amber-400" />
+                  )}
+                  <span className="uppercase font-bold text-cyan-300">{result.domain}</span>
+                  <span className="opacity-50">•</span>
+                  <span className="opacity-80">{result.verification.method}</span>
+                </div>
+                <div className="text-sm font-semibold">{result.verification.summary}</div>
               </div>
-              <div className="text-sm font-semibold">{result.verification.summary}</div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

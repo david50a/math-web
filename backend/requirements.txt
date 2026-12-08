@@ -18,6 +18,9 @@ edge-tts>=6.1.0
 pydub>=0.25.1
 scipy>=1.11.0
 numpy>=1.26.0
+paddlepaddle>=2.6.0
+paddleocr>=2.7.0
+pix2tex>=0.1.2
 # Optional production extras for ThetaWise Video Engine:
 # piper-tts>=1.2.0       # Local neural TTS (or install piper binary + ONNX models)
 # python-bidi>=0.6.0     # Enhanced Hebrew RTL BiDi shaping

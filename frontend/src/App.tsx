@@ -93,6 +93,8 @@ const PRESET_EQUATIONS = [
   { name: "Derive Quadratic", expr: "x^2 - 5x + 6" },
   { name: "Integrate Quadratic", expr: "integrate(x^2 - 5x + 6)" },
   { name: "2×2 Determinant", expr: "det([[1, 2], [3, 4]])" },
+  { name: "Matrix × Matrix", expr: "[[1, 2], [3, 4]] * [[5, 6], [7, 8]]" },
+  { name: "Constant × Matrix", expr: "3 * [[1, 2], [3, 4]]" },
   { name: "3×3 3D Matrix", expr: "[[2, 0, 1], [0, 1, 0], [1, 0, 2]]" },
   { name: "4×4 4D Tesseract", expr: "[[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]" },
   { name: "Matrix Eigenvalue", expr: "eigen([[1, 2], [2, 1]])" },
@@ -1649,7 +1651,7 @@ export default function App() {
       ) : currentView === "complex" ? (
         <ComplexStudio
           theme={theme}
-          initialZ={equationInput || "3 + 4i"}
+          initialZ={/(?<![a-zA-Z])i(?![a-zA-Z])|polar\(|cis\(|roots\(/i.test(equationInput) ? equationInput : "3 + 4i"}
           onSendToStudio={(formula) => {
             setEquationInput(formula);
             handleSolve(formula);
@@ -1659,7 +1661,7 @@ export default function App() {
       ) : currentView === "vectors" ? (
         <VectorStudio
           theme={theme}
-          initialU={equationInput || "[3, 4]"}
+          initialU={/^\s*\[[^\[\]]+\]\s*$/.test(equationInput) ? equationInput : "[3, 4]"}
           onSendToStudio={(formula) => {
             setEquationInput(formula);
             handleSolve(formula);
@@ -1956,8 +1958,8 @@ export default function App() {
                 <button
                   onClick={() => setIsOcrModalOpen(true)}
                   disabled={isOcrLoading}
-                  title="Math Image OCR Scanner"
-                  className={`p-3.5 transition-colors cursor-pointer rounded-xl flex items-center justify-center border disabled:opacity-40 ${isChalkboard
+                  title="Upload Image or Scan Math with Camera"
+                  className={`px-3.5 py-3 transition-colors cursor-pointer rounded-xl flex items-center justify-center gap-1.5 border text-xs font-medium disabled:opacity-40 ${isChalkboard
                     ? "bg-[#13221a] hover:bg-[#1b3427] text-amber-300 border-amber-900/40"
                     : isLightAcademic
                       ? "bg-white hover:bg-slate-50 text-blue-600 border-slate-200 shadow-xs"
@@ -1969,10 +1971,11 @@ export default function App() {
                     }`}
                 >
                   {isOcrLoading ? (
-                    <RefreshCw className={`w-5 h-5 animate-spin ${isChalkboard ? "text-amber-400" : "text-blue-400"}`} />
+                    <RefreshCw className={`w-4 h-4 animate-spin ${isChalkboard ? "text-amber-400" : "text-blue-400"}`} />
                   ) : (
-                    <Scan className={`w-5 h-5 ${isChalkboard ? "text-amber-300" : isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-stone-700" : "text-blue-400"}`} />
+                    <ImagePlus className={`w-4 h-4 ${isChalkboard ? "text-amber-300" : isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-stone-700" : "text-blue-400"}`} />
                   )}
+                  <span className="hidden sm:inline">Upload Image</span>
                 </button>
 
                 {/* Shape Vision & Geometric Solver Button */}

@@ -56,5 +56,20 @@ class TestAxiom5Layers(unittest.TestCase):
         self.assertEqual(res_train.math_model.system_type, "kinematic")
         self.assertEqual(res_spaceship.math_model.system_type, "kinematic")
 
+    def test_right_triangle_pythagorean_leg_and_area(self):
+        # Regression: "triangle" must not trigger "angle" trig mode, and "one leg" must not inject 1.0
+        q = (
+            "The hypotenuse of a right triangle is 13 cm and one leg is 5 cm. "
+            "What is the length of the other leg and the triangle area?"
+        )
+        result = solve_axiom(q)
+        self.assertTrue(result.success)
+        self.assertEqual(result.math_model.system_type, "geometric")
+        self.assertAlmostEqual(result.reasoning_state.solved_values.get("b"), 12.0, places=3)
+        self.assertAlmostEqual(result.reasoning_state.solved_values.get("A"), 30.0, places=3)
+        self.assertIn("12 cm", result.explanation.final_answer)
+        self.assertIn("30", result.explanation.final_answer)
+        self.assertTrue(result.verification.is_verified)
+
 if __name__ == "__main__":
     unittest.main()

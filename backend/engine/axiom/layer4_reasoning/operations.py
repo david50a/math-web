@@ -364,6 +364,23 @@ class SolveSystemOperation(Operation):
             solved_pairs.append(f"{name} = {num_val:g}")
 
         if solved_pairs:
+            # Show substituted equations before the final solved values when known parameters exist
+            if subs_dict:
+                sub_latex = r",\quad ".join(
+                    f"{sp.latex(c.lhs_expr.subs(subs_dict))} = {sp.latex(c.rhs_expr.subs(subs_dict))}"
+                    for c in new_state.system.constraints
+                    if c.lhs_expr is not None and c.rhs_expr is not None
+                )
+                if sub_latex:
+                    new_state.step_count += 1
+                    new_state.derivation_steps.append(MathStepRecord(
+                        step_number=new_state.step_count,
+                        title=f"Step {new_state.step_count}: Substitute Known Quantities",
+                        latex=sub_latex,
+                        explanation=f"Substitute known values ({', '.join(f'{k} = {v:g}' for k, v in subs_dict.items())}) into the governing equations.",
+                        rule="Substitution Property of Equality",
+                        operation_name=self.name,
+                    ))
             new_state.step_count += 1
             new_state.derivation_steps.append(MathStepRecord(
                 step_number=new_state.step_count,

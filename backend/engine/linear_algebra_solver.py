@@ -1,14 +1,42 @@
+import ast
 from fractions import Fraction
 import math
+import re
 from math_models import MathStep
+
+
+def _fmt_scalar(val) -> str:
+    if isinstance(val, Fraction):
+        if val.denominator == 1:
+            return str(val.numerator)
+        return rf"\frac{{{val.numerator}}}{{{val.denominator}}}"
+    if isinstance(val, float):
+        if abs(val - round(val)) < 1e-9:
+            return str(int(round(val)))
+        return f"{val:.4g}"
+    return str(val)
+
+
+def _fmt_scalar_plain(val) -> str:
+    if isinstance(val, Fraction):
+        if val.denominator == 1:
+            return str(val.numerator)
+        return f"{val.numerator}/{val.denominator}"
+    if isinstance(val, float):
+        if abs(val - round(val)) < 1e-9:
+            return str(int(round(val)))
+        return f"{val:.4g}"
+    return str(val)
+
 
 def matrix_to_latex(matrix):
     if not matrix:
         return ""
     latex = r"\begin{pmatrix} "
+    rows_tex = []
     for row in matrix:
-        latex += " & ".join([f"{val:.2f}" if isinstance(val, float) and abs(val - int(val)) > 1e-9 else str(int(val)) for val in row])
-        latex += r" \\ "
+        rows_tex.append(" & ".join(_fmt_scalar(val) for val in row))
+    latex += r" \\ ".join(rows_tex)
     latex += r" \end{pmatrix}"
     return latex
 
@@ -62,6 +90,148 @@ def sub(A, B):
 def multiply_by_constant(A, C):
     return [[A[i][j] * C for j in range(len(A[0]))] for i in range(len(A))]
 
+
+def multiply_by_constant_steps(A, C):
+    """
+    Multiply matrix A (m x n) by scalar constant C with full step-by-step LaTeX breakdown.
+    Returns (result, steps).
+    """
+    if not A or not A[0]:
+        raise ValueError("Matrix cannot be empty")
+    m, n = len(A), len(A[0])
+    c_tex = _fmt_scalar(C)
+    c_plain = _fmt_scalar_plain(C)
+    result = [[A[i][j] * C for j in range(n)] for i in range(m)]
+
+    steps = []
+    # Step 1: Problem statement (c * A)
+    steps.append(MathStep(
+        description=f"Multiply every entry of the {m}x{n} matrix A by the constant {c_plain}",
+        latex=rf"{c_tex} \cdot {matrix_to_latex(A)}",
+        type="equation",
+        data={"matrix": _copy(A), "extra": {"scalar": C}},
+    ))
+
+    # Step 2: Explicit element-wise multiplication matrix
+    expanded_rows = []
+    for i in range(m):
+        expanded_rows.append(" & ".join(rf"{c_tex} \cdot {_fmt_scalar(A[i][j])}" for j in range(n)))
+    expanded_latex = r"\begin{pmatrix} " + r" \\ ".join(expanded_rows) + r" \end{pmatrix}"
+    steps.append(MathStep(
+        description=f"Apply scalar multiplication entry-by-entry: (cA)_{{ij}} = {c_plain} * A_{{ij}}",
+        latex=expanded_latex,
+        type="equation",
+        data={"matrix": _copy(result), "extra": {"scalar": C}},
+    ))
+
+    # Step 3: Final result matrix
+    steps.append(Step(result, f"Scalar multiplication complete: {c_plain} * A"))
+    return result, steps
+
+
+def _parse_scalar_token(tok: str):
+    """Parses a numeric constant like '3', '-2.5', '(1/2)', or '-3/4' into int/float."""
+    s = tok.strip()
+    if s.startswith("(") and s.endswith(")"):
+        s = s[1:-1].strip()
+    if "/" in s:
+        parts = s.split("/")
+        if len(parts) == 2:
+            num = float(parts[0].strip())
+            den = float(parts[1].strip())
+            if abs(den) < 1e-12:
+                raise ValueError("Division by zero in scalar constant")
+            val = num / den
+            return int(round(val)) if abs(val - round(val)) < 1e-9 else val
+    val = float(s)
+    return int(round(val)) if abs(val - round(val)) < 1e-9 else val
+
+
+def parse_matrix_operation(expr: str):
+    """
+    Detects matrix-by-matrix multiplication or scalar-by-matrix multiplication in a user expression.
+    Returns one of:
+      - ("matrix_mul", A, B)
+      - ("scalar_mul", scalar, A)
+      - None (if expression is another matrix operation like det/inv/rref/cramer/eigen)
+    """
+    if not expr or "[" not in expr:
+        return None
+    low = expr.lower().strip()
+    if any(k in low for k in ("det", "inv", "cramer", "cremer", "eigen", "char", "rref", "rank", "transpose", "solve")):
+        return None
+
+    # Find all 2D matrices [[...], [...]]
+    mat_matches = list(re.finditer(r"\[\s*\[[^\]]*\](?:\s*,\s*\[[^\]]*\])*\s*\]", expr))
+    if not mat_matches:
+        return None
+
+    parsed_2d = []
+    for m in mat_matches:
+        try:
+            val = ast.literal_eval(m.group(0))
+            if isinstance(val, list) and val and all(isinstance(row, list) and row for row in val):
+                parsed_2d.append((m, val))
+        except Exception:
+            continue
+
+    if not parsed_2d:
+        return None
+
+    # Case 1: Matrix x Matrix (two 2D matrices with *, x, ×, ·, @, multiply/matmul, or adjacent)
+    if len(parsed_2d) >= 2:
+        m1, A = parsed_2d[0]
+        m2, B = parsed_2d[1]
+        between = expr[m1.end():m2.start()].strip()
+        is_mul_op = (
+            between in ("", "*", "x", "X", "×", "·", "@", ",", "by", "times")
+            or any(kw in low for kw in ("multiply", "matmul", "product", "times"))
+        )
+        if is_mul_op:
+            return ("matrix_mul", A, B)
+
+    # Case 2: Scalar x Matrix OR Matrix x Scalar (one 2D matrix plus a scalar constant outside it)
+    if len(parsed_2d) == 1:
+        m1, A = parsed_2d[0]
+        prefix = expr[:m1.start()].strip()
+        suffix = expr[m1.end():].strip()
+
+        scalar_pat = r"[+-]?\s*(?:\(\s*[+-]?\d+(?:\.\d+)?(?:\s*/\s*[+-]?\d+(?:\.\d+)?)?\s*\)|[+-]?\d+(?:\.\d+)?(?:\s*/\s*[+-]?\d+(?:\.\d+)?)?)"
+
+        # e.g. "3 * [[1, 2], [3, 4]]", "-2 [[1, 2], [3, 4]]", "(1/2) * [[2, 4], [6, 8]]"
+        # or "scale(3, [[...]])", "multiply(3, [[...]])"
+        pre_match = re.search(
+            rf"(?:(?:scale|multiply|scalar_mul|const_mul)\s*\(\s*)?({scalar_pat})\s*(?:\*|×|·|x|,|\btimes\b|\bby\b)?\s*$",
+            prefix,
+            flags=re.IGNORECASE,
+        )
+        if pre_match and pre_match.group(1).strip():
+            # Ensure prefix is actually a scalar expression (not leftover words like "rref 2")
+            cleaned_prefix = re.sub(
+                r"^(?:scale|multiply|scalar_mul|const_mul|compute|calculate|evaluate|find)\s*\(?\s*",
+                "",
+                prefix,
+                flags=re.IGNORECASE,
+            ).strip()
+            if re.fullmatch(rf"({scalar_pat})\s*(?:\*|×|·|x|,|\btimes\b|\bby\b)?", cleaned_prefix, flags=re.IGNORECASE):
+                c_val = _parse_scalar_token(pre_match.group(1))
+                return ("scalar_mul", c_val, A)
+
+        # e.g. "[[1, 2], [3, 4]] * 3", "[[1, 2], [3, 4]] * (-2)", "multiply([[1, 2], [3, 4]], 5)"
+        suf_clean = suffix.strip()
+        if prefix.count("(") > prefix.count(")") and suf_clean.endswith(")"):
+            suf_clean = suf_clean[:-1].strip()
+        suf_match = re.fullmatch(
+            rf"(?:\*|×|·|x|,|\btimes\b|\bby\b)\s*({scalar_pat})",
+            suf_clean,
+            flags=re.IGNORECASE,
+        )
+        if suf_match:
+            c_val = _parse_scalar_token(suf_match.group(1))
+            return ("scalar_mul", c_val, A)
+
+    return None
+
 def _copy(A):
     return [row[:] for row in A]
 
@@ -108,22 +278,29 @@ def matrix_multiplication_steps(A, B):
     Multiply A (m x k) by B (k x n) with full per-cell dot-product steps.
     Returns (result, steps).
     """
+    if not A or not A[0] or not B or not B[0]:
+        raise ValueError("Matrices cannot be empty")
     if len(A[0]) != len(B):
-        raise ValueError("Invalid dimensions")
+        raise ValueError(f"Cannot multiply {len(A)}x{len(A[0])} matrix by {len(B)}x{len(B[0])} matrix: inner dimensions must match")
     m, k, n = len(A), len(B), len(B[0])
     result = _zeros(m, n)
     steps = []
-    steps.append(Step([], f"Start: A is {m}x{k}, B is {k}x{n} -> result will be {m}x{n}"))
+    steps.append(MathStep(
+        description=f"Multiply {m}x{k} matrix A by {k}x{n} matrix B -> result has dimension {m}x{n}",
+        latex=rf"{matrix_to_latex(A)} \cdot {matrix_to_latex(B)}",
+        type="equation",
+        data={"matrix": _copy(A), "extra": {"matrix_B": _copy(B)}},
+    ))
     for i in range(m):
         for j in range(n):
-            terms = [f"{A[i][c]:.4g}x{B[c][j]:.4g}" for c in range(k)]
+            terms_plain = [f"{_fmt_scalar_plain(A[i][c])}*{_fmt_scalar_plain(B[c][j])}" for c in range(k)]
             val = sum(A[i][c] * B[c][j] for c in range(k))
             result[i][j] = val
             steps.append(Step(
                 _copy(result),
-                f"result[{i+1}][{j+1}] = {' + '.join(terms)} = {val:.4g}"
+                f"C[{i+1},{j+1}] = {' + '.join(terms_plain)} = {_fmt_scalar_plain(val)}"
             ))
-    steps.append(Step(result, "Multiplication complete"))
+    steps.append(Step(result, "Matrix multiplication complete"))
     return result, steps
 
 

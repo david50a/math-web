@@ -1967,11 +1967,324 @@ def solve_biquadratic(poly: PurePoly, allow_complex: bool = True) -> Tuple[List,
                         ))
     return x_sols, steps
 
+def _lambert_w0(z: float) -> float:
+    """Principal branch W_0(z) of the Lambert W function for z >= -1/e using Halley's method."""
+    neg_inv_e = -1.0 / math.e
+    if z < neg_inv_e - 1e-12:
+        raise ValueError("Lambert W0 is not real for z < -1/e")
+    if abs(z - neg_inv_e) <= 1e-12:
+        return -1.0
+    if abs(z) < 1e-12:
+        return 0.0
+
+    # High-accuracy initial guess
+    if z < 1.0:
+        w = z
+    else:
+        l1 = math.log(z)
+        l2 = math.log(l1) if l1 > 1.0 else 0.0
+        w = l1 - l2 + (l2 / l1 if l1 > 1.0 else 0.0)
+
+    for _ in range(50):
+        ew = math.exp(w)
+        wew = w * ew
+        f = wew - z
+        denom = ew * (w + 1.0) - (w + 2.0) * f / (2.0 * w + 2.0)
+        if abs(denom) < 1e-15:
+            break
+        dw = f / denom
+        w -= dw
+        if abs(dw) < 1e-13 * (1.0 + abs(w)):
+            break
+    return w
+
+
+def _lambert_wm1(z: float) -> float:
+    """Lower real branch W_{-1}(z) of the Lambert W function for -1/e <= z < 0 via Halley's method."""
+    neg_inv_e = -1.0 / math.e
+    if z < neg_inv_e - 1e-12 or z >= 0.0:
+        raise ValueError("Lambert W_{-1} is only real on [-1/e, 0)")
+    if abs(z - neg_inv_e) <= 1e-12:
+        return -1.0
+
+    l1 = math.log(-z)
+    l2 = math.log(-l1) if l1 < -1.0 else 0.0
+    w = min(-1.05, l1 - l2)
+
+    for _ in range(60):
+        ew = math.exp(w)
+        wew = w * ew
+        f = wew - z
+        denom = ew * (w + 1.0) - (w + 2.0) * f / (2.0 * w + 2.0)
+        if abs(denom) < 1e-15:
+            break
+        dw = f / denom
+        w -= dw
+        if w >= -1.0:
+            w = -1.0 - 1e-6
+        if abs(dw) < 1e-13 * (1.0 + abs(w)):
+            break
+    return w
+
+
+def is_transcendental_equation(input_str: str) -> bool:
+    """Detect non-polynomial equations such as x^x = 25, 2^x = 10, e^x = 5, ln(x) = 3, x*e^x = 7."""
+    s = (input_str or "").strip()
+    if "=" not in s:
+        return False
+    low = s.lower().replace(" ", "")
+    # Variable actually inside an exponent: ^x, ^-x, ^(2x+1), **x, e^x, 2^x, x^x
+    # (Must NOT span across outer +/- terms like x^2 - 5x + 6 = 0!)
+    if re.search(r"(?:\^|\*\*)\s*(?:[+-]?[a-z]|\([^()]*[a-z][^()]*\))", low):
+        return True
+    # Explicit transcendental functions
+    if re.search(r"\b(?:exp|ln|log|sqrt|sin|cos|tan)\s*\(", low):
+        return True
+    return False
+
+
+def _fmt_real_solution(val: float) -> str:
+    if abs(val - round(val)) < 1e-7:
+        return str(int(round(val)))
+    return f"{val:.5f}".rstrip("0").rstrip(".")
+
+
+def solve_transcendental_equation(input_str: str) -> Tuple[str, List[MathStep]]:
+    """
+    Pure-Python solver for transcendental equations (self-powers x^x = c via Lambert W,
+    exponentials a^x = b, logarithms ln(x) = c, and general 1-variable equations via
+    bracketed Newton-Raphson / bisection).
+    """
+    from math_models import eval_ast
+
+    clean = input_str.strip()
+    lhs_raw, rhs_raw = clean.split("=", 1)
+    lhs_s = lhs_raw.strip()
+    rhs_s = rhs_raw.strip()
+    compact = clean.replace(" ", "").replace("**", "^")
+
+    steps: List[MathStep] = [
+        MathStep("Write down the transcendental equation", f"{lhs_s} = {rhs_s}", "equation")
+    ]
+
+    # Case 1: Self-power x^x = c (or c = x^x)
+    m_xx = re.fullmatch(r"([a-zA-Z])\^\1=([+-]?\d+(?:\.\d+)?)", compact) or re.fullmatch(
+        r"([+-]?\d+(?:\.\d+)?)=([a-zA-Z])\^\2", compact
+    )
+    if m_xx:
+        if m_xx.group(1).isalpha():
+            var, c_val = m_xx.group(1), float(m_xx.group(2))
+        else:
+            c_val, var = float(m_xx.group(1)), m_xx.group(2)
+
+        c_lbl = _fmt_real_solution(c_val)
+        min_val = math.exp(-1.0 / math.e)
+
+        if c_val <= 0.0:
+            steps.append(
+                MathStep(
+                    f"For real positive {var}, {var}^{var} is strictly positive (> 0), so no real solution exists",
+                    rf"{var}^{{{var}}} > 0 \implies \text{{No real solution}}",
+                    "equation",
+                )
+            )
+            return r"\text{No real solution}", steps
+
+        ln_c = math.log(c_val)
+        steps.append(
+            MathStep(
+                "Take the natural logarithm of both sides to bring the exponent down",
+                rf"\ln\left({var}^{{{var}}}\right) = \ln({c_lbl}) \implies {var}\ln({var}) = \ln({c_lbl})",
+                "equation",
+            )
+        )
+
+        if c_val < min_val - 1e-12:
+            steps.append(
+                MathStep(
+                    f"The minimum value of {var}^{var} for {var} > 0 is e^(-1/e) ≈ 0.6922 at {var} = 1/e, which is greater than {c_lbl}",
+                    rf"\ln({c_lbl}) \approx {ln_c:.5f} < -\frac{{1}}{{e}} \approx -0.36788 \implies \text{{No real solution}}",
+                    "equation",
+                )
+            )
+            return r"\text{No real solution}", steps
+
+        steps.append(
+            MathStep(
+                f"Substitute u = ln({var}), so {var} = e^u, to obtain the Lambert W standard form",
+                rf"u\,e^u = \ln({c_lbl})",
+                "equation",
+            )
+        )
+        steps.append(
+            MathStep(
+                "Apply the Lambert W function: u = W(ln(c)), therefore x = e^{W(ln(c))} = ln(c) / W(ln(c))",
+                rf"{var} = e^{{W(\ln {c_lbl})}} = \frac{{\ln({c_lbl})}}{{W(\ln({c_lbl}))}}",
+                "equation",
+            )
+        )
+
+        w0 = _lambert_w0(ln_c)
+        x0 = math.exp(w0)
+        roots: List[float] = [x0]
+        if min_val + 1e-12 < c_val < 1.0 - 1e-12:
+            wm1 = _lambert_wm1(ln_c)
+            roots.append(math.exp(wm1))
+
+        if len(roots) == 1:
+            x_str = _fmt_real_solution(x0)
+            check_val = x0 ** x0
+            steps.append(
+                MathStep(
+                    f"Evaluate W_0(ln({c_lbl})) ≈ {w0:.6f} using Halley's method to find {var}",
+                    rf"{var} = e^{{{w0:.6f}}} \approx {x_str}",
+                    "equation",
+                )
+            )
+            steps.append(
+                MathStep(
+                    "Verify the solution by substituting back into the original equation",
+                    rf"{x_str}^{{{x_str}}} \approx {check_val:.5f} = {c_lbl}\;\checkmark",
+                    "equation",
+                )
+            )
+            exact_sym = rf"{var} = {x_str}" if abs(x0 - round(x0)) < 1e-7 else rf"{var} = e^{{W(\ln {c_lbl})}} \approx {x_str}"
+            return exact_sym, steps
+        else:
+            r_strs = [_fmt_real_solution(r) for r in sorted(roots)]
+            steps.append(
+                MathStep(
+                    f"Since e^(-1/e) < {c_lbl} < 1, both branches W_0 and W_{{-1}} yield real solutions",
+                    rf"{var}_1 \approx {r_strs[0]}, \quad {var}_2 \approx {r_strs[1]}",
+                    "equation",
+                )
+            )
+            return rf"{var}_1 \approx {r_strs[0]}, \quad {var}_2 \approx {r_strs[1]}", steps
+
+    # Case 2: Simple Exponential a^x = b (or e^x = b)
+    m_exp = re.fullmatch(r"(e|\d+(?:\.\d+)?)\^([a-zA-Z])=([+-]?\d+(?:\.\d+)?)", compact)
+    if m_exp:
+        base_s, var, rhs_val = m_exp.group(1), m_exp.group(2), float(m_exp.group(3))
+        base_val = math.e if base_s == "e" else float(base_s)
+        rhs_lbl = _fmt_real_solution(rhs_val)
+        if rhs_val <= 0 or base_val <= 0 or abs(base_val - 1.0) < 1e-12:
+            steps.append(MathStep("No real solution for this exponential domain", r"\text{No real solution}", "equation"))
+            return r"\text{No real solution}", steps
+
+        x_val = math.log(rhs_val) / math.log(base_val)
+        x_str = _fmt_real_solution(x_val)
+        if base_s == "e":
+            steps.append(MathStep("Take the natural logarithm of both sides", rf"{var} = \ln({rhs_lbl}) \approx {x_str}", "equation"))
+            final = rf"{var} = {x_str}" if abs(x_val - round(x_val)) < 1e-7 else rf"{var} = \ln({rhs_lbl}) \approx {x_str}"
+        else:
+            steps.append(MathStep("Take the natural logarithm of both sides", rf"{var}\ln({base_s}) = \ln({rhs_lbl})", "equation"))
+            steps.append(MathStep(f"Divide both sides by ln({base_s})", rf"{var} = \frac{{\ln({rhs_lbl})}}{{\ln({base_s})}} \approx {x_str}", "equation"))
+            final = rf"{var} = {x_str}" if abs(x_val - round(x_val)) < 1e-7 else rf"{var} = \frac{{\ln({rhs_lbl})}}{{\ln({base_s})}} \approx {x_str}"
+        return final, steps
+
+    # Case 3: General 1-variable transcendental equation via AST + bracketed Newton/Bisection
+    lhs_node = parse_expr(lhs_s)
+    rhs_node = parse_expr(rhs_s)
+
+    # Detect variable name
+    vars_found = sorted(set(re.findall(r"(?<![a-zA-Z])([a-zA-Z])(?![a-zA-Z])", re.sub(r"\b(?:sin|cos|tan|sec|csc|cot|exp|ln|log|sqrt|pi|e)\b", "", clean, flags=re.I))))
+    var = vars_found[0] if vars_found else "x"
+
+    def f_eval(val: float) -> Optional[float]:
+        try:
+            res = eval_ast(lhs_node, {var: val}) - eval_ast(rhs_node, {var: val})
+            return res if math.isfinite(res) else None
+        except Exception:
+            return None
+
+    steps.append(
+        MathStep(
+            "Rewrite as a root-finding problem f(x) = LHS - RHS = 0",
+            rf"f({var}) = ({lhs_s}) - ({rhs_s}) = 0",
+            "equation",
+        )
+    )
+
+    # Search grid covering negative, near-zero positive, and large positive domains
+    grid = (
+        [-50.0, -20.0, -10.0, -5.0, -2.0, -1.0, -0.5, -0.1, 0.0]
+        + [0.001, 0.01, 0.05, 0.1, 0.2, 0.367879, 0.5, 0.75]
+        + [i * 0.25 for i in range(4, 80)]
+        + [25.0, 40.0, 60.0, 100.0]
+    )
+    found_roots: List[float] = []
+
+    def _refine_bracket(a: float, b: float) -> Optional[float]:
+        fa, fb = f_eval(a), f_eval(b)
+        if fa is None or fb is None:
+            return None
+        if abs(fa) < 1e-12:
+            return a
+        if abs(fb) < 1e-12:
+            return b
+        lo, hi, flo = a, b, fa
+        mid = 0.5 * (lo + hi)
+        for _ in range(80):
+            mid = 0.5 * (lo + hi)
+            fm = f_eval(mid)
+            if fm is None:
+                break
+            if abs(fm) < 1e-12 or abs(hi - lo) < 1e-12 * (1.0 + abs(mid)):
+                return mid
+            if (flo > 0 and fm > 0) or (flo < 0 and fm < 0):
+                lo, flo = mid, fm
+            else:
+                hi = mid
+        fm = f_eval(mid)
+        return mid if (fm is not None and abs(fm) < 1e-6) else None
+
+    for idx in range(len(grid) - 1):
+        x_a, x_b = grid[idx], grid[idx + 1]
+        fa, fb = f_eval(x_a), f_eval(x_b)
+        if fa is None or fb is None:
+            continue
+        if abs(fa) < 1e-9:
+            r = x_a
+        elif fa * fb < 0:
+            r = _refine_bracket(x_a, x_b)
+        else:
+            continue
+        if r is not None and not any(abs(r - prev) < 1e-4 for prev in found_roots):
+            found_roots.append(r)
+            if len(found_roots) >= 4:
+                break
+
+    if not found_roots:
+        steps.append(MathStep("No real root was found in the real domain", r"\text{No real solution found}", "equation"))
+        return r"\text{No real solution}", steps
+
+    root_strs = [_fmt_real_solution(r) for r in found_roots]
+    if len(found_roots) == 1:
+        r0 = found_roots[0]
+        r_s = root_strs[0]
+        res_err = abs(f_eval(r0) or 0.0)
+        steps.append(
+            MathStep(
+                f"Bracket the sign change and refine the root numerically to machine precision (residual {res_err:.2e})",
+                rf"{var} \approx {r_s}",
+                "equation",
+            )
+        )
+        return rf"{var} \approx {r_s}", steps
+
+    joined = r", \quad ".join(rf"{var}_{i+1} \approx {rs}" for i, rs in enumerate(root_strs))
+    steps.append(MathStep("Refine all bracketed real roots numerically", joined, "equation"))
+    return joined, steps
+
+
 def solve_algebra_pure(input_str: str, allow_complex: bool = True) -> Tuple[str, List[MathStep]]:
     """
     Pure Python algebraic equation solver. Generates full step-by-step mathematical reasoning.
     Zero external dependencies.
     """
+    if is_transcendental_equation(input_str):
+        return solve_transcendental_equation(input_str)
+
     if is_many_vars_system(input_str):
         sol_res, steps = solve_system_of_equations(input_str, allow_complex=allow_complex)
         if isinstance(sol_res, str):
