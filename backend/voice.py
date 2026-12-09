@@ -58,7 +58,6 @@ def _is_tts_network_available() -> bool:
 
 # Available high-quality voices
 DEFAULT_VOICE = "en-US-ChristopherNeural"  # Professional, articulate male teacher
-SECONDARY_VOICE = "en-US-AriaNeural"       # Clear, warm female educator
 
 # Math-to-speech translation dictionary
 MATH_SPEECH_REPLACEMENTS = [

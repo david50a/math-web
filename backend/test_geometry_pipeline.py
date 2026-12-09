@@ -64,8 +64,121 @@ def test_right_triangle_zero_division_guard():
     assert len(d.points) > 0
     print("test_right_triangle_zero_division_guard: PASSED")
 
+
+def test_many_sections_triangle_problem():
+    query = """Given right triangle ABC with right angle at C, AC = 6, BC = 8.
+a. Find the hypotenuse AB.
+b. Calculate the area of triangle ABC.
+c. Find the perimeter of triangle ABC.
+d. Find the inradius r of the inscribed circle.
+e. Find the circumradius R of the circumscribed circle.
+f. Find the altitude from vertex C to the hypotenuse AB.
+g. Find the median from vertex C."""
+    model = parse_geometry_question_heuristic(query)
+    assert len(model.target_questions) == 7, f"Expected 7 sections, got {len(model.target_questions)}"
+
+    parts, steps, ctx = solve_generic_geometry_problem(model)
+    assert len(parts) == 7, f"Expected 7 solved parts, got {len(parts)}"
+    assert [p.part_id for p in parts] == ["a", "b", "c", "d", "e", "f", "g"]
+    assert "10" in parts[0].answer_latex
+    assert "24" in parts[1].answer_latex
+    assert "24" in parts[2].answer_latex
+    assert "2" in parts[3].answer_latex
+    assert "5" in parts[4].answer_latex
+    assert "4.8" in parts[5].answer_latex
+    assert "5" in parts[6].answer_latex
+
+    diagram = build_diagram_for_problem(model, ctx)
+    assert len(diagram.points) >= 3
+    assert "Triangle ABC" in diagram.title and "10" in diagram.title
+    assert len(diagram.circles) == 2
+    val = validate_geometry_solution(ctx, steps)
+    assert val.is_valid, f"Validation failed: {val.warnings}"
+    print("test_many_sections_triangle_problem: PASSED")
+
+
+def test_many_sections_coordinate_and_hebrew():
+    coord_query = """In the coordinate plane, triangle ABC has vertices A(0, 0), B(6, 0), and C(0, 8).
+(1) Find the length of AB.
+(2) Find the midpoint of BC.
+(3) Find the slope of BC.
+(4) Find the equation of line BC.
+(5) Find the centroid of triangle ABC.
+(6) Prove that triangle ABC is a right triangle."""
+    model = parse_geometry_question_heuristic(coord_query)
+    assert len(model.target_questions) == 6, f"Expected 6 sections, got {len(model.target_questions)}"
+    parts, steps, ctx = solve_generic_geometry_problem(model)
+    assert len(parts) == 6
+    assert "6" in parts[0].answer_latex
+    assert "(3, 4)" in parts[1].answer_latex
+    assert "-1.3333" in parts[2].answer_latex
+    assert "y = -1.3333x + 8" in parts[3].answer_latex
+    assert "(2, 2.6667)" in parts[4].answer_latex
+    assert "Right Triangle" in parts[5].answer_latex
+    c_diag = build_diagram_for_problem(model, ctx)
+    assert "Coordinate Geometry" in c_diag.title
+    assert any(p.name == "G" for p in c_diag.points)
+    assert any("A(0, 0)" in p.label for p in c_diag.points)
+
+    hebrew_query = """נתון משולש ישר זווית ABC עם right angle at C, AC = 3, BC = 4.
+א. מצא את היתר AB.
+ב. חשב את שטח המשולש.
+ג. חשב את היקף המשולש.
+ד. מצא את רדיוס המעגל החסום."""
+    h_model = parse_geometry_question_heuristic(hebrew_query)
+    assert len(h_model.target_questions) == 4, f"Expected 4 Hebrew sections, got {len(h_model.target_questions)}"
+    h_parts, _, _ = solve_generic_geometry_problem(h_model)
+    assert len(h_parts) == 4
+    assert "5" in h_parts[0].answer_latex
+    assert "6" in h_parts[1].answer_latex
+    assert "12" in h_parts[2].answer_latex
+    assert "1" in h_parts[3].answer_latex
+
+    # Also test main solver geometry.solve_geometry delegation
+    from engine.geometry import solve_geometry
+    sol_str, sol_steps = solve_geometry(coord_query)
+    assert "(1)" in sol_str and "(6)" in sol_str and len(sol_steps) >= 6
+    print("test_many_sections_coordinate_and_hebrew: PASSED")
+
+
+def test_bagrut_median_triangle_no_space_markers():
+    query = (
+        r'In triangle $ABC$, $BD$ is a median to side $AC$. Point $E$ lies on side $BC$.'
+        r'$BD$ and $AE$ intersect at point $P$ (see diagram).Given: $BP : PD = 3 : 1$ '
+        r'(Note: the "1" shifted in the copied text).Let us denote: $AB = k$, $\angle BAP = \alpha$, '
+        r'$\angle ABP = \beta$ (and $\alpha + \beta < 180^\circ$).a. Express the lengths of segments $AP$ '
+        r'and $BP$ in terms of $\alpha$, $\beta$, and $k$.It is given that $AE$ and $BD$ are perpendicular '
+        r'to each other, and that the area of triangle $ABD$ is $0.28k^2$.b. Find the size of angle $\alpha$.'
+        r'c. Find the ratio between the radius of the circumcircle of triangle $AEC$ and the radius of the '
+        r'circumcircle of triangle $AEB$.d. Find the length of the radius of the circumcircle of triangle $AEC$, '
+        r'given that $\angle ABC = 90^\circ$. Express your answer in terms of $k$.'
+    )
+    model = parse_geometry_question_heuristic(query)
+    assert len(model.target_questions) == 4, f"Expected 4 sections, got {len(model.target_questions)}"
+    assert [q["part_id"] for q in model.target_questions] == ["a", "b", "c", "d"]
+
+    parts, steps, ctx = solve_generic_geometry_problem(model)
+    assert len(parts) == 4
+    assert r"\sin(\alpha + \beta)" in parts[0].answer_latex
+    assert "28.57" in parts[1].answer_latex and "61.43" in parts[1].answer_latex
+    assert "1.7852" in parts[2].answer_latex
+    assert "1.0163" in parts[3].answer_latex and "1.0328" in parts[3].answer_latex
+
+    diagram = build_diagram_for_problem(model, ctx)
+    assert "Median BD" in diagram.title
+    assert {p.name for p in diagram.points} == {"A", "B", "C", "D", "E", "P"}
+    assert any("AE ⊥ BD" in (s.length_label or "") for s in diagram.segments)
+    assert len(diagram.circles) == 1 and "AEC" in diagram.circles[0].label
+    val = validate_geometry_solution(ctx, steps)
+    assert val.is_valid, f"Validation failed: {val.warnings}"
+    print("test_bagrut_median_triangle_no_space_markers: PASSED")
+
+
 if __name__ == "__main__":
     test_3d_plane_problem()
     test_right_triangle_zero_division_guard()
+    test_many_sections_triangle_problem()
+    test_many_sections_coordinate_and_hebrew()
+    test_bagrut_median_triangle_no_space_markers()
     print("ALL GEOMETRY TESTS PASSED!")
 

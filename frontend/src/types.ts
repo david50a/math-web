@@ -198,7 +198,7 @@ export interface EquationBuildingStep {
   explanation: string;
 }
 
-export interface VideoScene {
+export interface WordProblemVideoScene {
   scene_id: "situation" | "model_setup" | "solving" | "conclusion" | string;
   title: string;
   phase_label: string;
@@ -216,7 +216,7 @@ export interface VideoScene {
 export interface VideoScript {
   title: string;
   total_duration_sec: number;
-  scenes: VideoScene[];
+  scenes: WordProblemVideoScene[];
   category: string;
   subcategory: string;
   equation_building_steps: EquationBuildingStep[];
@@ -712,19 +712,3 @@ export interface PaymentInvoice {
   stripe_invoice_id?: string;
   created_at?: string;
 }
-
-export interface SubscriptionInfo {
-  is_premium: boolean;
-  tier: "free" | "fellow" | "patron" | string;
-  cycle: "monthly" | "yearly" | "lifetime" | string;
-  status: "none" | "active" | "canceled" | string;
-  renews_at?: string | null;
-  payment_method_last4?: string | null;
-  payment_method_brand?: string | null;
-  stripe_customer_id?: string | null;
-  stripe_subscription_id?: string | null;
-  recent_invoices?: PaymentInvoice[];
-}
-
-
-

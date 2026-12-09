@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, ShieldCheck, ShieldAlert, Lock, Activity, Server, FileCode, RefreshCw, CheckCircle2, AlertTriangle, KeyRound, Fingerprint, Laptop } from "lucide-react";
+import { X, ShieldCheck, Lock, Activity, RefreshCw, CheckCircle2, AlertTriangle, Fingerprint, Laptop } from "lucide-react";
 
 interface AuditEvent {
   timestamp: number;

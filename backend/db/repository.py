@@ -136,11 +136,6 @@ def set_reset_token(db: Session, user: User, token_hash: str, expires_at: float)
     db.refresh(user)
     return user
 
-def get_user_by_reset_token(db: Session, token_hash: str) -> Optional[User]:
-    if not token_hash:
-        return None
-    return db.query(User).filter(User.reset_token == token_hash).first()
-
 
 # --- Problem History Repository ---
 

@@ -1,6 +1,5 @@
 // component.tsx
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import "../../index.css";
 
 /* ───────────────────────────── copy ───────────────────────────── */
 const COPY = {

@@ -2,7 +2,7 @@ import ast
 import os
 import re
 import sys
-from typing import Any, List, Optional, Tuple
+from typing import Any, List, Optional
 
 import sympy as sp
 from sympy.parsing.sympy_parser import (

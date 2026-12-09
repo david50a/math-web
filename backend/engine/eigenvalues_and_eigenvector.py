@@ -1,5 +1,5 @@
-from linear_algebra_solver import add, sub, multiply_by_constant, determinant, _zeros, matrix_to_latex
-from math_models import Add, Const, Var, Pow, MathStep, to_latex, Node, simplify, Mul
+from linear_algebra_solver import _zeros, matrix_to_latex
+from math_models import Add, Const, Var, MathStep, to_latex, Node, simplify, Mul
 
 def node_matrix_to_latex(matrix):
     if not matrix:

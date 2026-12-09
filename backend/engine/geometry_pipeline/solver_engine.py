@@ -4,6 +4,7 @@ import re
 from typing import List, Dict, Any, Tuple, Optional
 from .axiom_geometry_adapter import solve_with_axiom_geometry_engine
 from .models import GeometryProblemModel, SubQuestionSolution, ProofStep
+from .multi_section_solver import solve_multi_section_geometry_problem
 
 def solve_trapezoid_problem(model: GeometryProblemModel) -> Tuple[List[SubQuestionSolution], List[ProofStep], Dict[str, Any]]:
     """
@@ -1126,19 +1127,20 @@ def solve_3d_plane_analytic_problem(model: GeometryProblemModel) -> Tuple[List[S
 def solve_generic_geometry_problem(model: GeometryProblemModel) -> Tuple[List[SubQuestionSolution], List[ProofStep], Dict[str, Any]]:
     """
     Intelligent master dispatcher that classifies the geometry problem and routes to the dedicated solver.
-    First leverages Axiom's 5-Layer Geometric Knowledge System and Relational Inference Engine.
+    Handles arbitrary multi-section geometry problems (2, 3, 5, 10+ sections) as well as specialized Bagrut studios.
     """
     raw_text = model.raw_question.lower()
+    is_multi_section = len(model.target_questions) >= 2
 
-    # 1. Axiom 5-Layer Geometric Knowledge System & Relational Inference
-    try:
-        axiom_res = solve_with_axiom_geometry_engine(model)
-        if axiom_res is not None and len(axiom_res[1]) >= 1:
-            # If not an explicit multi-part Bagrut exam with sub-parts a, b, c, return Axiom relational derivation
-            if not ("part (a)" in raw_text or "part a" in raw_text or "סעיף" in raw_text):
-                return axiom_res
-    except Exception:
-        pass
+    # 1. Axiom 5-Layer Geometric Knowledge System & Relational Inference (for single-part problems)
+    if not is_multi_section:
+        try:
+            axiom_res = solve_with_axiom_geometry_engine(model)
+            if axiom_res is not None and len(axiom_res[1]) >= 1:
+                if not ("part (a)" in raw_text or "part a" in raw_text or "סעיף" in raw_text):
+                    return axiom_res
+        except Exception:
+            pass
     
     # 0. 3D Coordinate Plane / Analytic & Vector Geometry (Bagrut 582)
     if (
@@ -1161,15 +1163,27 @@ def solve_generic_geometry_problem(model: GeometryProblemModel) -> Tuple[List[Su
     if "argand" in raw_text or "complex plane" in raw_text or "(z - 2)^4" in raw_text or "(z-2)^4" in raw_text or "roots of the complex" in raw_text:
         return solve_complex_square_problem(model)
         
-    # 3. Trapezoid problem (Bagrut 581)
-    if "trapezoid" in raw_text or "parallel" in raw_text or ("abcd" in raw_text and "incircle" in raw_text and "alpha" in raw_text):
+    # 3. Specialized Bagrut Parametric Trapezoid problem (extensions + alpha/beta + incircle)
+    is_bagrut_trapezoid = (
+        ("trapezoid" in raw_text or "abcd" in raw_text)
+        and ("alpha" in raw_text or "beta" in raw_text or "α" in raw_text or "β" in raw_text or "extensions" in raw_text)
+    )
+    if is_bagrut_trapezoid:
         return solve_trapezoid_problem(model)
         
     # 4. Cyclic Quadrilateral
     if "cyclic" in raw_text or ("quadrilateral" in raw_text and "circle" in raw_text) or "ptolemy" in raw_text or "diameter ac" in raw_text:
         return solve_cyclic_quadrilateral_problem(model)
+
+    # 5. General Multi-Section Geometry Solver (handles any number of sections: a..z, 1..N, Hebrew א..י)
+    if is_multi_section:
+        return solve_multi_section_geometry_problem(model)
+
+    # 6. Legacy non-parametric Trapezoid
+    if "trapezoid" in raw_text or "parallel" in raw_text:
+        return solve_trapezoid_problem(model)
         
-    # 5. Right Triangle & Inradius
+    # 7. Right Triangle & Inradius
     if "right triangle" in raw_text or "hypotenuse" in raw_text or ("right angle at c" in raw_text):
         return solve_right_triangle_problem(model)
         

@@ -1,7 +1,6 @@
 from fastapi import FastAPI, HTTPException, Header, Request, Response, Cookie
 from fastapi.responses import StreamingResponse, HTMLResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from datetime import datetime, timedelta
 from pydantic import BaseModel
 from typing import List, Any, Optional, Dict, Tuple
@@ -19,7 +18,6 @@ import traceback
 import asyncio
 import httpx
 import base64
-import requests
 from PIL import Image
 from io import BytesIO
 import pytesseract
@@ -51,7 +49,6 @@ dotenv.load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 import db
 from db import repository
-import security
 from security import (
     limiter,
     password_tracker,
@@ -77,7 +74,6 @@ from security import (
     consume_password_reset_code,
     detect_prompt_injection,
     sanitize_ai_api_key,
-    mask_api_key,
     check_ai_rate_limit,
     validate_and_sanitize_ai_messages,
     sanitize_ai_response,
@@ -85,7 +81,6 @@ from security import (
     record_off_topic_blocked,
     AI_MAX_MESSAGE_CHARS,
     AI_MAX_CONTEXT_CHARS,
-    AI_RATE_LIMIT_WINDOW,
 )
 
 from voice import (
@@ -121,11 +116,10 @@ try:
     import stats_engine as statistics
     import geometry
     import trigonometry
-    import trigoemetry
     import eigenvalues_and_eigenvector as eigen
     import function_analyzer
     import proof_engine
-    from math_models import Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln, to_string, to_latex, simplify, Node, MathStep, parse_expr
+    from math_models import Const, Var, to_string, Node, MathStep, parse_expr
 except ImportError as e:
     print(f"Import error: {e}")
 
@@ -271,14 +265,6 @@ class ChangePasswordRequest(BaseModel):
 class UpdateProfileRequest(BaseModel):
     display_name: Optional[str] = None
     avatar_url: Optional[str] = None
-
-class QuestionRequest(BaseModel):
-    messages: list
-    token: str
-    context: Optional[str] = None
-
-class UpgradeRequest(BaseModel):
-    token: Optional[str] = None
 
 class CheckoutRequest(BaseModel):
     token: Optional[str] = None
@@ -3931,64 +3917,6 @@ def node_to_dict(node):
     if hasattr(node, "exp"): d["exp"] = node.exp
     if hasattr(node, "inner"): d["inner"] = node_to_dict(node.inner)
     return d
-
-def parse_expr(expr_str: str):
-    # Strip y = or f(x) = prefix
-    expr_str = re.sub(r'^(y|f\(x\))\s*=\s*', '', expr_str.strip(), flags=re.IGNORECASE)
-    
-    # Convert implicit multiplication: 2(x+1) -> 2*(x+1), x(x+1) -> x*(x+1), (x+1)(x-2) -> (x+1)*(x-2)
-    expr_str = expr_str.replace(')(', ')*(')
-    expr_str = re.sub(r'(\d)\(', r'\1*(', expr_str)
-    expr_str = re.sub(r'\bx\(', r'x*(', expr_str)
-    
-    # Convert function syntax without parentheses: sin x -> sin(x), cos x -> cos(x), ln x -> ln(x), exp x -> exp(x)
-    for func in ['sin', 'cos', 'ln', 'exp']:
-        expr_str = re.sub(rf'\b{func}\s+([a-zA-Z0-9_]+)', rf'{func}(\1)', expr_str, flags=re.IGNORECASE)
-        
-    expr_str = expr_str.replace('^', '**')
-    # Handle some common math notation differences
-    expr_str = re.sub(r'(\d)([a-zA-Z])', r'\1*\2', expr_str) # 3x -> 3*x
-    
-    tree = ast.parse(expr_str, mode='eval')
-    
-    def transform(node):
-        if isinstance(node, ast.Expression):
-            return transform(node.body)
-        if isinstance(node, ast.BinOp):
-            left = transform(node.left)
-            right = transform(node.right)
-            if isinstance(node.op, ast.Add):
-                return Add(left, right)
-            if isinstance(node.op, ast.Sub):
-                return Add(left, Mul(Const(-1.0), right))
-            if isinstance(node.op, ast.Mult):
-                return Mul(left, right)
-            if isinstance(node.op, ast.Div):
-                return Mul(left, Pow(right, -1))
-            if isinstance(node.op, ast.Pow):
-                if isinstance(right, Const):
-                    return Pow(left, int(right.value))
-                raise ValueError("Exponent must be constant")
-        if isinstance(node, (ast.Num, ast.Constant)):
-            val = node.n if hasattr(node, 'n') else node.value
-            return Const(float(val))
-        if isinstance(node, ast.Name):
-            if node.id == 'x':
-                return Var('x')
-            raise ValueError(f"Unknown variable: {node.id}")
-        if isinstance(node, ast.Call):
-            func = node.func.id.lower()
-            arg = transform(node.args[0])
-            if func == 'sin': return Sin(arg)
-            if func == 'cos': return Cos(arg)
-            if func == 'exp': return Exp(arg)
-            if func == 'ln': return Ln(arg)
-        if isinstance(node, ast.UnaryOp):
-            if isinstance(node.op, ast.USub):
-                return Mul(Const(-1.0), transform(node.operand))
-        raise ValueError(f"Unsupported node type: {type(node)}")
-
-    return transform(tree)
 
 def solve_algebra(input_str: str, allow_complex: bool = True):
     """

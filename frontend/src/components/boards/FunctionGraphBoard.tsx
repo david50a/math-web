@@ -5,13 +5,9 @@ import {
   ZoomIn,
   ZoomOut,
   RotateCcw,
-  Crosshair,
   TrendingUp,
   Table,
-  Eye,
-  Layers,
-  Sparkles,
-  Info
+  Sparkles
 } from "lucide-react";
 
 interface FunctionGraphBoardProps {

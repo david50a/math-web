@@ -9,7 +9,7 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import type { VideoFormat, VideoSceneSummary } from "./types";
+import { formatDurationSec as formatTime, type VideoFormat, type VideoSceneSummary } from "./types";
 
 interface VideoPlayerProps {
   videoBlobUrl: string | null;
@@ -24,13 +24,6 @@ interface VideoPlayerProps {
 }
 
 const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
-
-function formatTime(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, "0")}`;
-}
 
 export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   videoBlobUrl,

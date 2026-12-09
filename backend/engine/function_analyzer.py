@@ -21,7 +21,7 @@ if PARENT_DIR not in sys.path:
     sys.path.append(PARENT_DIR)
 
 try:
-    from math_models import parse_expr, to_string, to_latex, MathStep, Node
+    from math_models import parse_expr, to_string, to_latex
     import derivative
     import algebra
     import integral

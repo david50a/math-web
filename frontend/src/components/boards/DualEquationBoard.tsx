@@ -1,14 +1,20 @@
-import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
+import { useEffect, useRef, useMemo, useCallback } from "react";
 import { ThemeType } from "../../types";
 import { BOARD_THEMES } from "./themePalette";
-import {
-  Scale,
-  Sparkles,
-  TrendingUp,
-  RotateCcw,
-  Maximize2,
-  CheckCircle2
-} from "lucide-react";
+import { Scale, CheckCircle2 } from "lucide-react";
+
+function evalMathExpr(expr: string, xVal: number, fallback: number): number {
+  try {
+    const s = expr
+      .replace(/Math\./g, "")
+      .replace(/\^/g, "**")
+      .replace(/(\d)([a-zA-Z])/g, "$1*$2");
+    const val = new Function("x", `return ${s};`)(xVal);
+    return isNaN(val) || !isFinite(val) ? 0 : val;
+  } catch {
+    return fallback;
+  }
+}
 
 interface DualEquationBoardProps {
   equationStr?: string;
@@ -31,33 +37,8 @@ export default function DualEquationBoard({
   }, [equationStr]);
 
   // Evaluators for LHS and RHS
-  const evalLhs = useCallback((xVal: number): number => {
-    try {
-      let s = lhsStr
-        .replace(/Math\./g, "")
-        .replace(/\^/g, "**")
-        .replace(/(\d)([a-zA-Z])/g, "$1*$2");
-      const fn = new Function("x", `return ${s};`);
-      const val = fn(xVal);
-      return isNaN(val) || !isFinite(val) ? 0 : val;
-    } catch {
-      return 2 * xVal + 5;
-    }
-  }, [lhsStr]);
-
-  const evalRhs = useCallback((xVal: number): number => {
-    try {
-      let s = rhsStr
-        .replace(/Math\./g, "")
-        .replace(/\^/g, "**")
-        .replace(/(\d)([a-zA-Z])/g, "$1*$2");
-      const fn = new Function("x", `return ${s};`);
-      const val = fn(xVal);
-      return isNaN(val) || !isFinite(val) ? 0 : val;
-    } catch {
-      return 15;
-    }
-  }, [rhsStr]);
+  const evalLhs = useCallback((xVal: number): number => evalMathExpr(lhsStr, xVal, 2 * xVal + 5), [lhsStr]);
+  const evalRhs = useCallback((xVal: number): number => evalMathExpr(rhsStr, xVal, 15), [rhsStr]);
 
   // Find intersection point(s) where LHS == RHS
   const intersections = useMemo(() => {

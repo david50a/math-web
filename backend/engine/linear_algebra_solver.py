@@ -52,28 +52,6 @@ def Step(matrix=[], description: str = "", extra=None):
         data={"matrix": [row[:] for row in matrix] if matrix else [], "extra": extra or {}}
     )
 
-def matrix_multiplication_fast_python(A, B):
-    if len(A[0]) != len(B):
-        raise ValueError("Invalid dimensions")
-    B_T = list(zip(*B))
-    result = [
-        [sum(a * b for a, b in zip(row_a, col_b)) for col_b in B_T]
-        for row_a in A
-    ]
-    return result
-
-def matrix_rank(A:[[int]])->[[int]]:
-    if len(A) != len(A[0]):
-        raise ValueError("Invalid dimensions")
-    rows,cols=len(A),len(A[0])
-    for i in range(rows):
-        for j in range(i+1,cols):
-            x,y=A[i][i],A[j][i]
-            if x==0 and y==0:
-                continue
-            A[j]=[y*A[i][k]-x*A[j][k] for k in range(cols)]
-    return A
-
 
 # ──────────────────────────────────────────────
 #  Helpers

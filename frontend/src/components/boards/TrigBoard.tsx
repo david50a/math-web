@@ -2,11 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from "react";
 import { ThemeType } from "../../types";
 import { BOARD_THEMES } from "./themePalette";
 import {
-  RotateCcw,
-  Sparkles,
   Activity,
-  Maximize2,
-  Layers,
   CircleDot
 } from "lucide-react";
 

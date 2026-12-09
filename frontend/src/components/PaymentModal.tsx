@@ -12,7 +12,6 @@ import {
   Receipt,
   ExternalLink,
   ChevronRight,
-  HelpCircle,
   Lock,
   Globe,
   ArrowRight

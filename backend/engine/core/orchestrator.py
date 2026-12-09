@@ -2,7 +2,7 @@ import re
 import time
 from typing import Optional
 
-from .models import DomainResult, SolutionStep, VerificationReport
+from .models import DomainResult
 from .tutor import tutor_manager
 from .math_router import solve_universal_math
 from ..programming.engine import solve_programming

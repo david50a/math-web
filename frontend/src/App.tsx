@@ -8,14 +8,12 @@ import {
   Cpu,
   Volume2,
   VolumeX,
-  HelpCircle,
   RefreshCw,
   ChevronRight,
   Layers,
   AlertCircle,
   Clock,
   Sliders,
-  Maximize2,
   User,
   LogOut,
   Star,
@@ -29,7 +27,6 @@ import {
   Mic,
   MicOff,
   GraduationCap,
-  Scroll,
   Shapes,
   MessageSquare,
   Palette,
@@ -50,7 +47,6 @@ import GeometrySolver from "./components/GeometrySolver";
 import ComplexStudio from "./components/ComplexStudio";
 import VectorStudio from "./components/VectorStudio";
 import AxiomReasoningStudio from "./components/AxiomReasoningStudio";
-import MathGraph from "./components/MathGraph";
 
 import UnifiedBoardContainer from "./components/boards/UnifiedBoardContainer";
 import Whiteboard, { KatexMath } from "./components/Whiteboard";
@@ -312,8 +308,6 @@ export default function App() {
   const [videoQuality, setVideoQuality] = useState<string>("medium");
   const [currentView, setCurrentView] = useState<"dashboard" | "methods" | "matrix" | "aichat" | "word_problems" | "functions" | "proofs" | "geometry" | "complex" | "vectors" | "reasoning" | "video_lesson">("dashboard");
   const [videoSeed, setVideoSeed] = useState<{ problem: string; domainHint?: string; domainResult?: Record<string, any> | null } | null>(null);
-  const [showMatrixBackground, setShowMatrixBackground] = useState<boolean>(true);
-
 
   // Auth & Session States
   const [userToken, setUserToken] = useState<string | null>(localStorage.getItem("math_token"));
@@ -322,7 +316,6 @@ export default function App() {
   const [userName, setUserName] = useState<string | null>(localStorage.getItem("math_user_name"));
   const [authProvider, setAuthProvider] = useState<string | null>(localStorage.getItem("math_provider") || "email");
   const [isPremium, setIsPremium] = useState<boolean>(localStorage.getItem("math_premium") === "true");
-  const [guestSolvesCount, setGuestSolvesCount] = useState<number>(parseInt(localStorage.getItem("math_guest_solves") || "0", 10));
   const [guestLimitNotice, setGuestLimitNotice] = useState<string | null>(null);
 
   // Modal Control States
@@ -850,9 +843,7 @@ export default function App() {
         setStatusMessage("Guest limit reached (5/5). Sign in to continue.");
         return;
       }
-      const newCount = count + 1;
-      setGuestSolvesCount(newCount);
-      localStorage.setItem("math_guest_solves", String(newCount));
+      localStorage.setItem("math_guest_solves", String(count + 1));
     }
 
     setLoading(true);

@@ -10,7 +10,6 @@ import {
   ExternalLink,
   Mic,
   MicOff,
-  Send,
   Check,
   AlertTriangle,
   Workflow,
@@ -20,7 +19,6 @@ import {
   Sparkles,
   Flame,
   Film,
-  PlayCircle,
   ImagePlus,
   X
 } from "lucide-react";
@@ -165,7 +163,6 @@ export default function WordProblemSolver({
   const isLightAcademic = theme === "lightAcademic";
   const isChalkboard = theme === "chalkboard";
   const isBlueprint = theme === "blueprint";
-  const isCosmos = theme === "cosmos";
 
   // Fetch presets or solve initial query on mount
   useEffect(() => {

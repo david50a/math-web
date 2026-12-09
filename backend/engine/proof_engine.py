@@ -13,7 +13,7 @@ Supports:
 import re
 import math
 import time
-from typing import Dict, Any, List, Optional, Tuple, Union
+from typing import Dict, Any, List, Optional, Union
 import sympy as sp
 from sympy.parsing.sympy_parser import (
     parse_expr as sp_parse_expr,
@@ -57,19 +57,6 @@ def safe_parse_math(expr_str: str, custom_locals: Optional[Dict[str, Any]] = Non
         local_dict.update(custom_locals)
 
     return sp_parse_expr(s, transformations=TRANSFORMS, local_dict=local_dict)
-
-
-
-def format_latex(expr: Union[sp.Expr, str, int, float]) -> str:
-    """Convert sympy expression or string to clean LaTeX."""
-    if isinstance(expr, (sp.Expr, sp.Matrix, sp.Basic, sp.Symbol)):
-        return sp.latex(expr)
-    s = str(expr)
-    try:
-        parsed = safe_parse_math(s)
-        return sp.latex(parsed)
-    except Exception:
-        return s
 
 
 # ─────────────────────────────────────────────────────────────────────────────

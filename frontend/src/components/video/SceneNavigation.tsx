@@ -1,7 +1,7 @@
 import React from "react";
 import { HelpCircle, Layers, Play } from "lucide-react";
 import { KatexMath } from "../Whiteboard";
-import type { VideoSceneSummary } from "./types";
+import { formatDurationSec as fmtSec, type VideoSceneSummary } from "./types";
 
 interface SceneNavigationProps {
   scenes: VideoSceneSummary[];
@@ -10,11 +10,6 @@ interface SceneNavigationProps {
   onSelectScene: (scene: VideoSceneSummary) => void;
   onAskAboutScene: (scene: VideoSceneSummary) => void;
   isLight?: boolean;
-}
-
-function fmtSec(sec: number): string {
-  const s = Math.max(0, Math.floor(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 export const SceneNavigation: React.FC<SceneNavigationProps> = ({

@@ -16,11 +16,8 @@ import {
   RefreshCw,
   Check,
   AlertCircle,
-  FileText,
   Lock,
-  Tag,
-  Copy,
-  ExternalLink
+  Tag
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";
 

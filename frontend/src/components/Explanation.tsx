@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import {
   Search,
   Sparkles,
@@ -23,7 +23,7 @@ import {
 import { KatexMath } from "./Whiteboard";
 import { EquationSolution, ThemeType } from "../types";
 import PaymentModal from "./PaymentModal";
-
+import OcrUploadButton from "./OcrUploadButton";
 
 export interface MethodSolution {
   methodId: string;
@@ -53,80 +53,65 @@ export interface QuestionMultiMethodData {
   methods: MethodSolution[];
 }
 
-const THEME_STYLES: Record<ThemeType, { bg: string, card: string, header: string }> = {
+const THEME_STYLES: Record<ThemeType, { bg: string; header: string }> = {
   executive: {
     bg: "bg-[#090B10]",
-    card: "bg-[#11141B] border-[#1F2633] shadow-lg text-[#F4F6FA]",
     header: "bg-[#0C0F16]/95 border-[#1F2633] text-[#F4F6FA]"
   },
   blueprint: {
     bg: "bg-[#041224]",
-    card: "bg-[#061b36] border-cyan-500/40 shadow-xl",
     header: "bg-[#04162e]/95 border-cyan-500/30"
   },
   chalkboard: {
     bg: "bg-[#0b1612]",
-    card: "bg-[#112019] border-amber-900/40 shadow-xl",
     header: "bg-[#0b1612]/95 border-amber-900/30"
   },
   cosmos: {
     bg: "bg-[#060412]",
-    card: "bg-[#0e0724] border-purple-500/40 shadow-xl shadow-purple-950/40",
     header: "bg-[#09051a]/95 border-purple-500/30"
   },
   lightAcademic: {
     bg: "bg-[#F8FAFC]",
-    card: "bg-white border-[#E2E8F0] shadow-md shadow-slate-200/50 text-[#0F172A]",
     header: "bg-white/95 border-[#E2E8F0] text-[#0F172A]"
   },
   darkAI: {
     bg: "bg-[#0B1020]",
-    card: "bg-[#111827] border-[#273449] shadow-xl shadow-indigo-950/40 text-[#F8FAFC]",
     header: "bg-[#0B1020]/95 border-[#273449] text-[#F8FAFC]"
   },
   notebook: {
     bg: "bg-[#FAF8F3]",
-    card: "bg-[#FFFDF8] border-[#E2DAC7] shadow-md shadow-stone-300/40 text-[#242018]",
     header: "bg-[#FAF8F3]/95 border-[#E2DAC7] text-[#242018]"
   },
   glassmorphic: {
     bg: "bg-[#120826]",
-    card: "bg-[#1d0d3d]/60 border-purple-500/30 backdrop-blur-md",
     header: "bg-[#170a30]/90 border-purple-500/30"
   },
   darkroom: {
     bg: "bg-[#09090b]",
-    card: "bg-[#141417] border-zinc-800",
     header: "bg-[#0f0f12]/90 border-zinc-800/50"
   },
   cyberpunk: {
     bg: "bg-[#0d0914]",
-    card: "bg-[#191029] border-purple-500/30",
     header: "bg-[#140b1f]/90 border-purple-500/20"
   },
   sunset: {
     bg: "bg-[#1c0f0a]",
-    card: "bg-[#2b1a10] border-orange-800/40",
     header: "bg-[#22140d]/90 border-orange-800/30"
   },
   synthwave: {
     bg: "bg-[#14061f]",
-    card: "bg-[#27103c] border-pink-500/30",
     header: "bg-[#1d0a2c]/90 border-pink-500/20"
   },
   nordic: {
     bg: "bg-[#0b1219]",
-    card: "bg-[#1a2634] border-slate-700/50",
     header: "bg-[#141e27]/90 border-slate-700/40"
   },
   matrix: {
     bg: "bg-[#020603]",
-    card: "bg-[#091a11] border-green-500/30",
     header: "bg-[#051008]/90 border-green-500/20"
   },
   royal: {
     bg: "bg-[#0a041c]",
-    card: "bg-[#1c1033] border-purple-500/40",
     header: "bg-[#140a24]/90 border-purple-500/30"
   }
 };
@@ -1486,43 +1471,65 @@ const INITIAL_DATABASE: QuestionMultiMethodData[] = COMPREHENSIVE_ENGINE_DATABAS
   ...item
 }));
 
+const CATEGORIES = ["All", "Algebra & Equations", "Trigonometry", "Geometry", "Calculus & Integrals", "Derivatives", "Linear Algebra", "Statistics"];
+
+const DEFAULT_METHOD: MethodSolution = {
+  methodId: "default",
+  methodName: "Method 1: Direct Solution",
+  badgeTag: "Standard",
+  techniqueSummary: "No steps available.",
+  formulaLatex: "",
+  steps: [],
+  finalResultLatex: "",
+  prosAndCons: { pros: "", cons: "" }
+};
+
 export default function Explanation({ onTryExample, onClose, initialEquation, theme = 'chalkboard', currentSolution }: ExplanationPageProps) {
   const [questionsDatabase, setQuestionsDatabase] = useState<QuestionMultiMethodData[]>(INITIAL_DATABASE);
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [activeQuestionIndex, setActiveQuestionIndex] = useState<number>(0);
   const [activeMethodIndex, setActiveMethodIndex] = useState<number>(0);
-  const [userToken, setUserToken] = useState<string | null>(localStorage.getItem("math_token"));
+  const userToken = localStorage.getItem("math_token");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
-  const [historyList, setHistoryList] = useState<Array<{ equation: string, type: string, completed: boolean, date: string }>>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [statusMessage, setStatusMessage] = useState<string>("");
-  const [solution, setSolution] = useState<EquationSolution | null>(currentSolution || null);
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<"single" | "sideBySide">("single");
   const [customWriterInput, setCustomWriterInput] = useState<string>(initialEquation || currentSolution?.equation || 'x^2+2x=15');
   const writerInputRef = useRef<HTMLInputElement>(null);
-  const categories = ["All", "Algebra & Equations", "Trigonometry", "Geometry", "Calculus & Integrals", "Derivatives", "Linear Algebra", "Statistics"];
   const [renderingVideo, setRenderingVideo] = useState<boolean>(false);
   const [renderingMethodId, setRenderingMethodId] = useState<string | null>(null);
   const [videoModalUrl, setVideoModalUrl] = useState<string | null>(null);
   const [videoModalTitle, setVideoModalTitle] = useState<string>("");
+
+  const getJsonHeaders = (): Record<string, string> => ({
+    "Content-Type": "application/json",
+    ...(userToken ? { Authorization: `Bearer ${userToken}` } : {})
+  });
+
+  const prependQuestion = (newQ: QuestionMultiMethodData) => {
+    const normalized = newQ.questionInput.toLowerCase().trim();
+    setQuestionsDatabase((prev) => [
+      newQ,
+      ...prev.filter((q) => q.questionInput.toLowerCase().trim() !== normalized)
+    ]);
+    setActiveQuestionIndex(0);
+    setActiveMethodIndex(0);
+  };
+
+  const closeVideoModal = () => {
+    if (videoModalUrl) URL.revokeObjectURL(videoModalUrl);
+    setVideoModalUrl(null);
+  };
 
   const renderVideoForMethod = async (method: MethodSolution, questionInput: string) => {
     setRenderingVideo(true);
     setRenderingMethodId(method.methodId);
     setStatusMessage(`Compiling Manim video animation for ${method.methodName.split(':')[0]}...`);
     try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json"
-      };
-      if (userToken) {
-        headers["Authorization"] = `Bearer ${userToken}`;
-      }
-
       const response = await fetch("/api/render", {
         method: "POST",
-        headers,
+        headers: getJsonHeaders(),
         body: JSON.stringify({
           equation: questionInput,
           method_id: method.methodId,
@@ -1568,14 +1575,8 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
   // Load current solution or initial equation when entering Explanation page
   useEffect(() => {
     if (currentSolution && currentSolution.scenes && currentSolution.scenes.length > 0) {
-      setSolution(currentSolution);
       const newQ = convertSolutionToQuestionData(currentSolution, initialEquation);
-      setQuestionsDatabase((prev) => [
-        newQ,
-        ...prev.filter(q => q.questionInput.toLowerCase().trim() !== newQ.questionInput.toLowerCase().trim())
-      ]);
-      setActiveQuestionIndex(0);
-      setActiveMethodIndex(0);
+      prependQuestion(newQ);
       setCustomWriterInput(currentSolution.equation || initialEquation);
     } else if (initialEquation && initialEquation.trim()) {
       solve(initialEquation);
@@ -1583,26 +1584,20 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
   }, [currentSolution, initialEquation]);
 
   const insertSymbolIntoWriter = (symbolText: string) => {
-    setCustomWriterInput((prev) => {
-      if (!prev) return symbolText;
-      return prev + symbolText;
-    });
-    if (writerInputRef.current) { writerInputRef.current.focus() }
+    setCustomWriterInput((prev) => (prev ? prev + symbolText : symbolText));
+    writerInputRef.current?.focus();
   };
+
   const solve = async (equation: string) => {
     if (!equation || !equation.trim()) return;
     setLoading(true);
     setStatusMessage("Solving equation... please wait...");
-    stopSpeech();
-    setIsPlaying(false);
     try {
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
-      };
-      if (userToken) {
-        headers["Authorization"] = `Bearer ${userToken}`;
-      }
-      const res = await fetch("/api/solve", { method: "POST", headers, body: JSON.stringify({ equation: equation }) });
+      const res = await fetch("/api/solve", {
+        method: "POST",
+        headers: getJsonHeaders(),
+        body: JSON.stringify({ equation })
+      });
       if (res.status === 403) {
         const errData = await res.json().catch(() => ({}));
         setIsPaymentModalOpen(true);
@@ -1614,70 +1609,25 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
         throw new Error(errData.detail || "Mathematical parsing service returned an error status.");
       }
       const data: EquationSolution = await res.json();
-      setSolution(data);
-
-      const newQuestion = convertSolutionToQuestionData(data, equation);
-
-      setQuestionsDatabase((prev) => [newQuestion, ...prev.filter(q => q.questionInput.toLowerCase() !== equation.toLowerCase().trim())]);
-      setActiveQuestionIndex(0);
-      setActiveMethodIndex(0);
+      prependQuestion(convertSolutionToQuestionData(data, equation));
       setViewMode("single");
-
-      const filtered = historyList.filter((item) => item.equation.toLowerCase() !== equation.toLowerCase().trim());
-      const now = new Date();
-      const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-      setHistoryList([
-        { equation: equation, type: data.equationType || "Parsed Equation", completed: true, date: timeStr },
-        ...filtered.slice(0, 5)
-      ]);
       setStatusMessage("");
     } catch (e: any) {
       setStatusMessage(e.message || "Failed to solve equation.");
-    }
-    finally {
+    } finally {
       setLoading(false);
     }
   };
 
-  const stopSpeech = () => {
-    try {
-      if (typeof window !== 'undefined' && window.speechSynthesis) { window.speechSynthesis.cancel(); }
-    } catch (e) { }
-  };
-
-
-
-
-  const activeQuestion = questionsDatabase[activeQuestionIndex] || questionsDatabase[0];
-  const currentQuestion = activeQuestion || {
+  const currentQuestion = questionsDatabase[activeQuestionIndex] || questionsDatabase[0] || {
     questionInput: "",
     questionTitle: "No problem selected",
     category: "Algebra & Equations" as const,
     latexQuestion: "",
     defaultMethodIndex: 0,
-    methods: [
-      {
-        methodId: "default",
-        methodName: "Method 1: Direct Solution",
-        badgeTag: "Standard",
-        techniqueSummary: "No steps available.",
-        formulaLatex: "",
-        steps: [],
-        finalResultLatex: "",
-        prosAndCons: { pros: "", cons: "" }
-      }
-    ]
+    methods: [DEFAULT_METHOD]
   };
-  const currentMethod = currentQuestion.methods[activeMethodIndex] || currentQuestion.methods[0] || {
-    methodId: "default",
-    methodName: "Method 1: Direct Solution",
-    badgeTag: "Standard",
-    techniqueSummary: "No steps available.",
-    formulaLatex: "",
-    steps: [],
-    finalResultLatex: "",
-    prosAndCons: { pros: "", cons: "" }
-  };
+  const currentMethod = currentQuestion.methods[activeMethodIndex] || currentQuestion.methods[0] || DEFAULT_METHOD;
 
   // Filter questions by category and search query
   const filteredQuestions = questionsDatabase.filter((q) => {
@@ -1699,7 +1649,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
   const activeTheme = THEME_STYLES[theme] || THEME_STYLES.chalkboard;
 
   // Curated theme style classes
-  const bannerCardClass = isLightAcademic
+  const surfaceCardClass = isLightAcademic
     ? "bg-white border border-[#E2E8F0] text-[#0F172A] shadow-md shadow-slate-200/50 academic-light-frame"
     : isDarkAI
     ? "bg-[#111827] border border-[#273449] text-[#F8FAFC] shadow-xl shadow-indigo-950/40 dark-ai-frame"
@@ -1713,19 +1663,62 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
     ? "bg-[#101e17] border border-amber-900/40 text-amber-100 shadow-xl academic-frame"
     : "bg-[#0F0F14] border border-white/15 text-white shadow-2xl";
 
-  const detailedCardClass = isLightAcademic
-    ? "bg-white border border-[#E2E8F0] text-[#0F172A] shadow-md shadow-slate-200/50 academic-light-frame"
+  const dividerBorderClass = isLight ? "border-slate-200" : isDarkAI ? "border-[#273449]" : "border-white/10";
+  const mutedTextClass = isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40";
+  const accentIconClass = isLightAcademic
+    ? "text-blue-600"
     : isDarkAI
-    ? "bg-[#111827] border border-[#273449] text-[#F8FAFC] shadow-xl shadow-indigo-950/40 dark-ai-frame"
+    ? "text-cyan-400"
     : isNotebook
-    ? "bg-[#FFFDF8] border border-[#E2DAC7] text-[#242018] shadow-md shadow-stone-300/40 notebook-frame"
-    : isBlueprint
-    ? "bg-[#061b36] border border-cyan-500/40 text-cyan-50 shadow-xl"
-    : isCosmos
-    ? "bg-[#0e0724] border border-purple-500/40 text-purple-50 shadow-xl"
+    ? "text-blue-800"
+    : "text-blue-400";
+
+  const badgeTagClass = isLightAcademic
+    ? "text-blue-700 bg-blue-50 border-blue-200"
+    : isDarkAI
+    ? "text-cyan-300 bg-indigo-950/60 border-[#273449]"
+    : isNotebook
+    ? "text-blue-900 bg-stone-100 border-[#E2DAC7]"
     : isChalkboard
-    ? "bg-[#101e17] border border-amber-900/40 text-amber-100 shadow-xl academic-frame"
-    : "bg-[#0F0F14] border border-white/15 text-white shadow-2xl";
+    ? "text-amber-300 bg-black/40 border-amber-500/30"
+    : "text-blue-300 bg-blue-950/50 border-blue-500/30";
+
+  const formulaHighlightBoxClass = isLightAcademic
+    ? "bg-blue-50/50 border-blue-200 text-blue-900"
+    : isDarkAI
+    ? "bg-[#0B1020] border-[#273449] text-cyan-300"
+    : isNotebook
+    ? "bg-[#FAF8F3] border-[#E2DAC7] text-[#1E40AF]"
+    : isChalkboard
+    ? "bg-[#0c1813] border-amber-900/40 text-amber-200"
+    : "bg-black/60 border-blue-500/30 text-blue-300";
+
+  const resultBoxClass = isLightAcademic
+    ? "bg-emerald-50 border-emerald-300 text-emerald-900"
+    : isDarkAI
+    ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300"
+    : isNotebook
+    ? "bg-emerald-50/80 border-emerald-300 text-emerald-950"
+    : isChalkboard
+    ? "bg-emerald-950/40 border-emerald-500/50 text-emerald-300"
+    : "bg-emerald-950/30 border-emerald-500/40 text-emerald-200";
+
+  const viewToggleBtnClass = (isActive: boolean) =>
+    isActive
+      ? isLightAcademic
+        ? "bg-[#2563EB] text-white shadow-sm"
+        : isDarkAI
+        ? "bg-[#6366F1] text-white shadow-sm"
+        : isNotebook
+        ? "bg-[#1E40AF] text-[#FAF8F3] shadow-sm font-academic"
+        : isChalkboard
+        ? "bg-[#1e382b] border border-amber-500/40 text-amber-300 shadow-sm font-scholar-title"
+        : "bg-blue-600 text-white"
+      : isLight
+      ? "text-slate-600 hover:text-slate-900"
+      : isDarkAI
+      ? "text-slate-400 hover:text-white"
+      : "text-white/60 hover:text-white";
 
   const innerBoxClass = isLightAcademic
     ? "bg-slate-50/80 border border-slate-200 text-slate-800"
@@ -1822,46 +1815,14 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
           }`}>
             <button
               onClick={() => setViewMode("single")}
-              className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === "single" 
-                  ? isLightAcademic
-                    ? "bg-[#2563EB] text-white shadow-sm"
-                    : isDarkAI
-                    ? "bg-[#6366F1] text-white shadow-sm"
-                    : isNotebook
-                    ? "bg-[#1E40AF] text-[#FAF8F3] shadow-sm font-academic"
-                    : isChalkboard 
-                    ? "bg-[#1e382b] border border-amber-500/40 text-amber-300 shadow-sm font-scholar-title" 
-                    : "bg-blue-600 text-white" 
-                  : isLight
-                  ? "text-slate-600 hover:text-slate-900"
-                  : isDarkAI
-                  ? "text-slate-400 hover:text-white"
-                  : "text-white/60 hover:text-white"
-                }`}
+              className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${viewToggleBtnClass(viewMode === "single")}`}
             >
               <LayoutGrid className="w-3.5 h-3.5" />
               Tabbed Steps
             </button>
             <button
               onClick={() => setViewMode("sideBySide")}
-              className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${
-                viewMode === "sideBySide" 
-                  ? isLightAcademic
-                    ? "bg-[#2563EB] text-white shadow-sm"
-                    : isDarkAI
-                    ? "bg-[#6366F1] text-white shadow-sm"
-                    : isNotebook
-                    ? "bg-[#1E40AF] text-[#FAF8F3] shadow-sm font-academic"
-                    : isChalkboard 
-                    ? "bg-[#1e382b] border border-amber-500/40 text-amber-300 shadow-sm font-scholar-title" 
-                    : "bg-blue-600 text-white" 
-                  : isLight
-                  ? "text-slate-600 hover:text-slate-900"
-                  : isDarkAI
-                  ? "text-slate-400 hover:text-white"
-                  : "text-white/60 hover:text-white"
-                }`}
+              className={`px-3 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${viewToggleBtnClass(viewMode === "sideBySide")}`}
             >
               <Columns className="w-3.5 h-3.5" />
               Side-by-Side
@@ -1961,6 +1922,19 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
               )}
             </div>
 
+            <OcrUploadButton
+              mode="equation"
+              isLight={isLight}
+              disabled={loading}
+              title="Upload an image of an equation to compare solving methods"
+              onExtracted={(text) => {
+                setStatusMessage("");
+                setCustomWriterInput(text);
+                solve(text);
+              }}
+              onError={(msg) => setStatusMessage(msg)}
+            />
+
             <button
               onClick={() => solve(customWriterInput)}
               disabled={loading}
@@ -1984,10 +1958,8 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
 
           {/* Quick-Insert Symbol Palette */}
           <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className={`text-[10px] font-bold uppercase tracking-wider mr-1 flex items-center gap-1 ${
-              isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40"
-            }`}>
-              <Type className={`w-3 h-3 ${isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-blue-800" : "text-blue-400"}`} />
+            <span className={`text-[10px] font-bold uppercase tracking-wider mr-1 flex items-center gap-1 ${mutedTextClass}`}>
+              <Type className={`w-3 h-3 ${accentIconClass}`} />
               Quick Insert:
             </span>
             {MATH_SYMBOL_BUTTONS.map((btn) => (
@@ -2021,9 +1993,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
               isChalkboard ? "bg-[#0e1a14] border-amber-900/40 text-amber-200" :
               "bg-black/50 border-blue-500/30 text-blue-200"
             }`}>
-              <span className={`text-[10px] font-bold uppercase tracking-widest ${
-                isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40"
-              }`}>Formatted LaTeX Preview:</span>
+              <span className={`text-[10px] font-bold uppercase tracking-widest ${mutedTextClass}`}>Formatted LaTeX Preview:</span>
               <div className="text-base font-mono">
                 <KatexMath math={formatInputToLatex(customWriterInput)} block={false} />
               </div>
@@ -2042,15 +2012,11 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
         "bg-[#0A0A0E] border-white/10"
       }`}>
         <div className="max-w-7xl mx-auto flex flex-wrap items-center gap-2">
-          <span className={`text-[10px] font-bold uppercase tracking-widest mr-2 flex items-center gap-1 ${
-            isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40"
-          }`}>
-            <ListFilter className={`w-3.5 h-3.5 ${
-              isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-blue-800" : "text-blue-400"
-            }`} />
+          <span className={`text-[10px] font-bold uppercase tracking-widest mr-2 flex items-center gap-1 ${mutedTextClass}`}>
+            <ListFilter className={`w-3.5 h-3.5 ${accentIconClass}`} />
             Engine Modules:
           </span>
-          {categories.map((cat) => {
+          {CATEGORIES.map((cat) => {
             const isSelected = selectedCategory === cat;
             return (
               <button
@@ -2120,9 +2086,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
             <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 px-1 ${
               isLight ? "text-slate-600" : isDarkAI ? "text-slate-400 font-mono" : "text-white/50"
             }`}>
-              <QuestionIcon className={`w-3.5 h-3.5 ${
-                isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-blue-800" : "text-blue-400"
-              }`} />
+              <QuestionIcon className={`w-3.5 h-3.5 ${accentIconClass}`} />
               Engine Math Problems Deck ({filteredQuestions.length})
             </h3>
 
@@ -2164,17 +2128,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
-                        isLightAcademic
-                          ? "text-blue-700 bg-blue-50 border-blue-200"
-                          : isDarkAI
-                          ? "text-cyan-300 bg-indigo-950/60 border-[#273449]"
-                          : isNotebook
-                          ? "text-blue-900 bg-stone-100 border-[#E2DAC7]"
-                          : isChalkboard
-                          ? "text-amber-300 bg-black/40 border-amber-500/30 font-scholar-title"
-                          : "text-blue-300 bg-blue-950/50 border-blue-500/30"
-                      }`}>
+                      <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${badgeTagClass} ${isChalkboard ? "font-scholar-title" : ""}`}>
                         {qData.category}
                       </span>
                       <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded ${
@@ -2191,8 +2145,8 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                     }`}>
                       <KatexMath math={qData.latexQuestion} block={false} />
                       <ChevronRight className={`w-4 h-4 transition-transform ${
-                        isSelected 
-                          ? isLightAcademic ? "text-blue-600 translate-x-1" : isDarkAI ? "text-cyan-400 translate-x-1" : isNotebook ? "text-blue-800 translate-x-1" : "text-blue-400 translate-x-1"
+                        isSelected
+                          ? `${accentIconClass} translate-x-1`
                           : isLight ? "text-slate-400" : "text-white/30"
                       }`} />
                     </div>
@@ -2208,11 +2162,9 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
         <div className="lg:col-span-8 space-y-6">
 
           {/* Active Question Banner */}
-          <div className={`rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 ${bannerCardClass}`}>
+          <div className={`rounded-2xl p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 ${surfaceCardClass}`}>
             <div>
-              <span className={`text-[10px] font-bold uppercase tracking-widest block mb-1 ${
-                isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40"
-              }`}>
+              <span className={`text-[10px] font-bold uppercase tracking-widest block mb-1 ${mutedTextClass}`}>
                 Active Problem Under Engine Analysis
               </span>
               <h2 className={`text-xl font-black font-mono flex items-center gap-3 ${
@@ -2239,17 +2191,13 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
               <h3 className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${
                 isLight ? "text-slate-600" : isDarkAI ? "text-slate-400 font-mono" : "text-white/50"
               }`}>
-                <Compass className={`w-4 h-4 ${
-                  isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-blue-800" : "text-blue-400"
-                }`} />
+                <Compass className={`w-4 h-4 ${accentIconClass}`} />
                 Engine Solution Options ({currentQuestion.methods.length} Available)
               </h3>
             </div>
 
             {/* Method Tabs Navigation */}
-            <div className={`flex flex-wrap gap-2 border-b pb-3 ${
-              isLight ? "border-slate-200" : isDarkAI ? "border-[#273449]" : "border-white/10"
-            }`}>
+            <div className={`flex flex-wrap gap-2 border-b pb-3 ${dividerBorderClass}`}>
               {currentQuestion.methods.map((m, idx) => {
                 const isMethodSelected = idx === activeMethodIndex;
                 return (
@@ -2297,25 +2245,13 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
 
           {/* View Mode 1: Single Method Detailed View */}
           {viewMode === "single" ? (
-            <div className={`rounded-2xl p-6 sm:p-8 space-y-8 ${detailedCardClass}`}>
+            <div className={`rounded-2xl p-6 sm:p-8 space-y-8 ${surfaceCardClass}`}>
 
               {/* Method Title Header */}
-              <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-4 gap-3 ${
-                isLight ? "border-slate-200" : isDarkAI ? "border-[#273449]" : "border-white/10"
-              }`}>
+              <div className={`flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-4 gap-3 ${dividerBorderClass}`}>
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
-                      isLightAcademic
-                        ? "text-blue-700 bg-blue-50 border-blue-200"
-                        : isDarkAI
-                        ? "text-cyan-300 bg-indigo-950/60 border-[#273449]"
-                        : isNotebook
-                        ? "text-blue-900 bg-stone-100 border-[#E2DAC7]"
-                        : isChalkboard
-                        ? "text-amber-300 bg-black/40 border-amber-500/30"
-                        : "text-blue-300 bg-blue-950/60 border-blue-500/30"
-                    }`}>
+                    <span className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${badgeTagClass}`}>
                       {currentMethod.badgeTag}
                     </span>
                   </div>
@@ -2346,9 +2282,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
 
               {/* Technique Summary */}
               <div className="space-y-1">
-                <h4 className={`text-xs font-bold uppercase tracking-widest ${
-                  isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40"
-                }`}>Approach Summary</h4>
+                <h4 className={`text-xs font-bold uppercase tracking-widest ${mutedTextClass}`}>Approach Summary</h4>
                 <p className={`text-sm leading-relaxed ${
                   isLightAcademic ? "text-slate-700 font-sans" :
                   isDarkAI ? "text-slate-300 font-mono" :
@@ -2361,13 +2295,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
               </div>
 
               {/* Core Formula Box */}
-              <div className={`p-5 rounded-xl space-y-2 relative overflow-hidden border ${
-                isLightAcademic ? "bg-blue-50/50 border-blue-200 text-blue-900" :
-                isDarkAI ? "bg-[#0B1020] border-[#273449] text-cyan-300" :
-                isNotebook ? "bg-[#FAF8F3] border-[#E2DAC7] text-[#1E40AF]" :
-                isChalkboard ? "bg-[#0c1813] border-amber-900/40 text-amber-200" :
-                "bg-black/60 border-blue-500/30 text-blue-300"
-              }`}>
+              <div className={`p-5 rounded-xl space-y-2 relative overflow-hidden border ${formulaHighlightBoxClass}`}>
                 <div className={`text-[10px] font-mono uppercase tracking-widest font-bold ${
                   isLightAcademic ? "text-blue-700" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-blue-800" : isChalkboard ? "text-amber-300 font-scholar-title" : "text-blue-400"
                 }`}>
@@ -2383,9 +2311,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                 <h4 className={`text-xs font-bold uppercase tracking-widest flex items-center gap-2 ${
                   isLight ? "text-slate-600" : isDarkAI ? "text-slate-400 font-mono" : "text-white/50"
                 }`}>
-                  <Sparkles className={`w-4 h-4 ${
-                    isLightAcademic ? "text-blue-600" : isDarkAI ? "text-cyan-400" : isNotebook ? "text-blue-800" : "text-blue-400"
-                  }`} />
+                  <Sparkles className={`w-4 h-4 ${accentIconClass}`} />
                   Step-by-Step Resolution Walkthrough
                 </h4>
 
@@ -2424,13 +2350,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
               </div>
 
               {/* Final Result Verification Box */}
-              <div className={`p-4 rounded-xl flex items-center justify-between border ${
-                isLightAcademic ? "bg-emerald-50 border-emerald-300 text-emerald-900" :
-                isDarkAI ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300" :
-                isNotebook ? "bg-emerald-50/80 border-emerald-300 text-emerald-950" :
-                isChalkboard ? "bg-emerald-950/40 border-emerald-500/50 text-emerald-300" :
-                "bg-emerald-950/30 border-emerald-500/40 text-emerald-200"
-              }`}>
+              <div className={`p-4 rounded-xl flex items-center justify-between border ${resultBoxClass}`}>
                 <span className="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                   Method Result:
@@ -2469,12 +2389,10 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
             /* View Mode 2: Side-by-Side Comparison of All Methods for this question */
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {currentQuestion.methods.map((method, idx) => (
-                <div key={method.methodId} className={`rounded-2xl p-6 shadow-2xl space-y-6 flex flex-col justify-between ${detailedCardClass}`}>
+                <div key={method.methodId} className={`rounded-2xl p-6 shadow-2xl space-y-6 flex flex-col justify-between ${surfaceCardClass}`}>
 
                   <div className="space-y-4">
-                    <div className={`flex items-center justify-between border-b pb-3 gap-2 ${
-                      isLight ? "border-slate-200" : isDarkAI ? "border-[#273449]" : "border-white/10"
-                    }`}>
+                    <div className={`flex items-center justify-between border-b pb-3 gap-2 ${dividerBorderClass}`}>
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] shrink-0 ${
                           isLightAcademic ? "bg-[#2563EB] text-white" :
@@ -2504,12 +2422,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                           )}
                           <span>Video</span>
                         </button>
-                        <span className={`text-[9px] font-mono px-2 py-0.5 rounded border ${
-                          isLightAcademic ? "bg-blue-50 border-blue-200 text-blue-700" :
-                          isDarkAI ? "bg-indigo-950/60 border-[#273449] text-cyan-300" :
-                          isNotebook ? "bg-stone-100 border-[#E2DAC7] text-stone-800 font-academic" :
-                          "bg-blue-950/50 border-blue-500/30 text-blue-300"
-                        }`}>
+                        <span className={`text-[9px] font-mono px-2 py-0.5 rounded border ${badgeTagClass} ${isNotebook ? "font-academic" : ""}`}>
                           {method.badgeTag}
                         </span>
                       </div>
@@ -2521,20 +2434,12 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                       {method.techniqueSummary}
                     </p>
 
-                    <div className={`p-3 rounded-lg text-center text-sm border ${
-                      isLightAcademic ? "bg-blue-50/50 border-blue-200 text-blue-900" :
-                      isDarkAI ? "bg-[#0B1020] border-[#273449] text-cyan-300" :
-                      isNotebook ? "bg-[#FAF8F3] border-[#E2DAC7] text-[#1E40AF]" :
-                      isChalkboard ? "bg-[#0c1813] border-amber-900/40 text-amber-200" :
-                      "bg-black/60 border-blue-500/30 text-blue-300"
-                    }`}>
+                    <div className={`p-3 rounded-lg text-center text-sm border ${formulaHighlightBoxClass}`}>
                       <KatexMath math={method.formulaLatex} block={true} />
                     </div>
 
                     <div className="space-y-2">
-                      <span className={`text-[10px] font-bold uppercase tracking-widest block ${
-                        isLight ? "text-slate-500" : isDarkAI ? "text-slate-400" : "text-white/40"
-                      }`}>Key Resolution Steps</span>
+                      <span className={`text-[10px] font-bold uppercase tracking-widest block ${mutedTextClass}`}>Key Resolution Steps</span>
                       {method.steps.map((s, sIdx) => (
                         <div key={sIdx} className={`p-2.5 rounded-lg space-y-1 border ${innerBoxClass}`}>
                           <span className={`text-[10px] font-bold block ${
@@ -2548,13 +2453,8 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                     </div>
                   </div>
 
-                  <div className={`pt-3 border-t ${isLight ? "border-slate-200" : isDarkAI ? "border-[#273449]" : "border-white/10"}`}>
-                    <div className={`p-3 rounded-lg flex items-center justify-between border ${
-                      isLightAcademic ? "bg-emerald-50 border-emerald-300 text-emerald-900" :
-                      isDarkAI ? "bg-emerald-950/40 border-emerald-500/40 text-emerald-300" :
-                      isNotebook ? "bg-emerald-50/80 border-emerald-300 text-emerald-900" :
-                      "bg-emerald-950/30 border-emerald-500/40 text-emerald-200"
-                    }`}>
+                  <div className={`pt-3 border-t ${dividerBorderClass}`}>
+                    <div className={`p-3 rounded-lg flex items-center justify-between border ${resultBoxClass}`}>
                       <span className="text-[10px] font-bold uppercase text-emerald-600">Result:</span>
                       <div className="text-sm font-bold font-mono">
                         <KatexMath math={method.finalResultLatex} block={false} />
@@ -2581,9 +2481,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
             isChalkboard ? "bg-[#0f1d16] border-amber-900/40 text-amber-100" :
             "bg-[#12141F] border-white/20 text-white"
           }`}>
-            <div className={`flex items-center justify-between border-b pb-3 ${
-              isLight ? "border-slate-200" : isDarkAI ? "border-[#273449]" : "border-white/10"
-            }`}>
+            <div className={`flex items-center justify-between border-b pb-3 ${dividerBorderClass}`}>
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-lg bg-purple-600/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
                   <Video className="w-4 h-4" />
@@ -2594,10 +2492,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                 </div>
               </div>
               <button
-                onClick={() => {
-                  URL.revokeObjectURL(videoModalUrl);
-                  setVideoModalUrl(null);
-                }}
+                onClick={closeVideoModal}
                 className={`p-1 rounded-lg transition-colors cursor-pointer ${
                   isLight ? "text-slate-400 hover:text-slate-800 hover:bg-slate-100" : "text-white/50 hover:text-white hover:bg-white/10"
                 }`}
@@ -2627,10 +2522,7 @@ export default function Explanation({ onTryExample, onClose, initialEquation, th
                 Download MP4
               </a>
               <button
-                onClick={() => {
-                  URL.revokeObjectURL(videoModalUrl);
-                  setVideoModalUrl(null);
-                }}
+                onClick={closeVideoModal}
                 className={`px-5 py-2 text-xs font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer ${primaryBtnClass}`}
               >
                 Done

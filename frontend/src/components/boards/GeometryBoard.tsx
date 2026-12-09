@@ -4,21 +4,11 @@ import { BOARD_THEMES } from "./themePalette";
 import {
   Compass,
   Ruler,
-  RotateCcw,
   Layers,
-  Sparkles,
-  Info,
-  Check,
   Lock,
-  Unlock,
   Move,
   CircleDot,
-  Calculator,
-  Play,
-  Send,
-  HelpCircle,
-  Eye,
-  EyeOff
+  Send
 } from "lucide-react";
 
 interface GeometryBoardProps {

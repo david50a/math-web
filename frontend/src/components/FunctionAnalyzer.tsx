@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { ThemeType, FunctionAnalysisResult, FunctionExtremum, FunctionRoot, FunctionInflection } from "../types";
+import { ThemeType, FunctionAnalysisResult } from "../types";
 import { BOARD_THEMES } from "./boards/themePalette";
 import { KatexMath } from "./Whiteboard";
+import OcrUploadButton from "./OcrUploadButton";
 import {
   TrendingUp,
   Activity,
-  Maximize2,
   ZoomIn,
   ZoomOut,
   RotateCcw,
@@ -14,20 +14,15 @@ import {
   Search,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
-  ArrowRight,
   Sliders,
   Table,
   BookOpen,
   Split,
   Crosshair,
   Compass,
-  CornerDownRight,
   ChevronRight,
   ChevronDown,
-  RefreshCw,
-  Eye,
-  EyeOff
+  RefreshCw
 } from "lucide-react";
 
 interface FunctionAnalyzerProps {
@@ -1063,9 +1058,6 @@ export default function FunctionAnalyzer({
     };
   }, [intBoundA, intBoundB, evaluateFn]);
 
-  // Backward compatibility alias
-  const exactDefiniteIntegral = integralMetrics.net;
-
   // Riemann Sum approximations for Net, Positive, and Geometric
   const riemannMetrics = useMemo(() => {
     const a = Math.min(intBoundA, intBoundB);
@@ -1096,8 +1088,6 @@ export default function FunctionAnalyzer({
       geometric: Math.round(geometric * 1000) / 1000
     };
   }, [intBoundA, intBoundB, riemannN, evaluateFn]);
-
-  const riemannSumValue = riemannMetrics.net;
 
   // Dynamic Value Table rows
   const tableRows = useMemo(() => {
@@ -1224,6 +1214,20 @@ export default function FunctionAnalyzer({
               }`}
             />
           </div>
+
+          <OcrUploadButton
+            mode="equation"
+            isLight={isLight}
+            disabled={loading}
+            title="Upload an image of a function to analyze"
+            onExtracted={(text) => {
+              const cleaned = text.replace(/^(?:[a-zA-Z]\s*\(\s*[a-zA-Z]\s*\)|y)\s*=\s*/i, "").trim();
+              setErrorMsg(null);
+              setFuncInput(cleaned);
+              runAnalysis(cleaned);
+            }}
+            onError={(msg) => setErrorMsg(msg)}
+          />
 
           <button
             onClick={() => runAnalysis(funcInput)}

@@ -13,7 +13,7 @@ Supports:
 import math
 import cmath
 import re
-from typing import Dict, Any, List, Optional, Tuple, Union
+from typing import Dict, Any, List, Optional, Tuple
 import sympy as sp
 
 def fmt_val(v: float, decimals: int = 4) -> str:

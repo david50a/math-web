@@ -1,23 +1,18 @@
 'use client';
 
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
   Play,
   Pause,
   RotateCcw,
   Sparkles,
   Sliders,
-  Maximize2,
   Grid,
-  Move,
-  ArrowUpRight,
   Send,
-  Layers,
-  HelpCircle,
-  Eye,
-  Check
+  Layers
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import OcrUploadButton from '@/src/components/OcrUploadButton';
 
 export interface ParsedMatrixResult {
   matrix: number[][];
@@ -249,8 +244,6 @@ export function KineticMatrix({
   standalone = false,
 }: KineticMatrixProps) {
   const isChalkboard = theme === "chalkboard";
-  const isBlueprint = theme === "blueprint";
-  const isCosmos = theme === "cosmos";
 
   // Derive initial matrix from props or expression
   const initialParsed = useMemo(() => {
@@ -1905,20 +1898,33 @@ export function KineticMatrix({
               )}
             </div>
 
-            <div className="relative">
-              <input
-                type="text"
-                value={matrixTextInput}
-                onChange={(e) => handleTextInputChange(e.target.value)}
-                placeholder="e.g. [[1, 2], [3, 4]] or [1 2 3; 4 5 6; 7 8 9] or det(...)"
-                className={cn(
-                  "w-full px-3 py-2 text-xs font-mono rounded-lg border focus:outline-none transition-all",
-                  parseError
-                    ? "border-rose-500/50 bg-rose-500/10 text-rose-200"
-                    : isChalkboard
-                    ? "bg-[#10241b] border-amber-500/30 text-amber-100 focus:border-amber-400 placeholder:text-amber-200/30"
-                    : "bg-white/5 border-white/15 text-white focus:border-blue-500 placeholder:text-white/30"
-                )}
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <input
+                  type="text"
+                  value={matrixTextInput}
+                  onChange={(e) => handleTextInputChange(e.target.value)}
+                  placeholder="e.g. [[1, 2], [3, 4]] or [1 2 3; 4 5 6; 7 8 9] or det(...)"
+                  className={cn(
+                    "w-full px-3 py-2 text-xs font-mono rounded-lg border focus:outline-none transition-all",
+                    parseError
+                      ? "border-rose-500/50 bg-rose-500/10 text-rose-200"
+                      : isChalkboard
+                      ? "bg-[#10241b] border-amber-500/30 text-amber-100 focus:border-amber-400 placeholder:text-amber-200/30"
+                      : "bg-white/5 border-white/15 text-white focus:border-blue-500 placeholder:text-white/30"
+                  )}
+                />
+              </div>
+              <OcrUploadButton
+                mode="equation"
+                compact
+                title="Upload an image of a matrix"
+                onExtracted={(text) => {
+                  setParseError(null);
+                  handleTextInputChange(text);
+                }}
+                onError={(msg) => setParseError(msg)}
+                className="rounded-lg py-2"
               />
             </div>
 

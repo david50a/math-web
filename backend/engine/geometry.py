@@ -963,6 +963,40 @@ def solve_geometry(input_str: str) -> Tuple[str, List[MathStep]]:
     """
     s = input_str.strip()
     s_lower = s.lower()
+
+    # 0. Multi-section geometry questions (e.g. (a)... (b)... (c)... (d)... or 1. ... 2. ... 3. ...)
+    try:
+        from geometry_pipeline.nlp_parser import extract_sections, parse_geometry_question_heuristic
+        from geometry_pipeline.solver_engine import solve_generic_geometry_problem
+    except ImportError:
+        try:
+            from engine.geometry_pipeline.nlp_parser import extract_sections, parse_geometry_question_heuristic
+            from engine.geometry_pipeline.solver_engine import solve_generic_geometry_problem
+        except ImportError:
+            extract_sections = None
+
+    if extract_sections is not None:
+        _, detected_sections = extract_sections(s)
+        if len(detected_sections) >= 2:
+            model = parse_geometry_question_heuristic(s)
+            parts, _, _ = solve_generic_geometry_problem(model)
+            steps: List[MathStep] = []
+            summary_parts: List[str] = []
+            for p in parts:
+                steps.append(MathStep(
+                    description=f"Section ({p.part_id}): {p.prompt}",
+                    latex=p.answer_latex,
+                    type="geometry"
+                ))
+                for st in p.steps:
+                    steps.append(MathStep(
+                        description=f"[{p.part_id}] {st.claim}",
+                        latex=st.latex,
+                        type="geometry"
+                    ))
+                summary_parts.append(f"({p.part_id}) {p.answer_latex}")
+            return r" \quad | \quad ".join(summary_parts), steps
+
     s_clean = re.sub(r'^(what\s+is\s+|calculate\s+|evaluate\s+|solve\s+|find\s+|compute\s+|the\s+area\s+of\s+|the\s+perimeter\s+of\s+|the\s+volume\s+of\s+|the\s+)', '', s_lower).strip()
     
     # 1. Translation

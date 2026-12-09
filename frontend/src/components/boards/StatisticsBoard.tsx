@@ -6,9 +6,7 @@ import {
   TrendingUp,
   Activity,
   Layers,
-  Sparkles,
-  Calculator,
-  RotateCcw
+  Calculator
 } from "lucide-react";
 
 interface StatisticsBoardProps {

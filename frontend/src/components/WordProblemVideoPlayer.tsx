@@ -14,16 +14,12 @@ import {
   FastForward,
   Rewind,
   CheckCircle2,
-  Layers,
-  ChevronRight,
   Video,
-  FileVideo,
   FileText,
   ArrowRight,
-  BookOpen,
   Loader2
 } from "lucide-react";
-import { VideoScript, VideoScene, WordProblemPipelineResponse, ThemeType } from "../types";
+import { VideoScript, WordProblemVideoScene, WordProblemPipelineResponse, ThemeType } from "../types";
 import { KatexMath } from "./Whiteboard";
 
 
@@ -61,7 +57,6 @@ export default function WordProblemVideoPlayer({
   const currentTimeRef = useRef<number>(0);
   const isPlayingRef = useRef<boolean>(false);
   const playbackSpeedRef = useRef<number>(1.0);
-  const animationFrameRef = useRef<number | null>(null);
   const lastTimestampRef = useRef<number | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const recordedChunksRef = useRef<Blob[]>([]);
@@ -170,7 +165,7 @@ export default function WordProblemVideoPlayer({
   }, [videoScript]);
 
   // Current Scene Helper
-  const currentScene: VideoScene = useMemo(() => {
+  const currentScene: WordProblemVideoScene = useMemo(() => {
     const scenes = videoScript.scenes;
     if (!scenes || scenes.length === 0) {
       return {
@@ -193,17 +188,8 @@ export default function WordProblemVideoPlayer({
     return scenes[0];
   }, [videoScript, currentTime, totalDuration]);
 
-  // Active Subtitle Helper
-  const activeSubtitle = useMemo(() => {
-    if (!showSubtitles || !currentScene.subtitles) return "";
-    const match = currentScene.subtitles.find(
-      (s) => currentTime >= s.start_sec && currentTime <= s.end_sec
-    );
-    return match ? match.text : currentScene.narration.slice(0, 90) + "...";
-  }, [currentScene, currentTime, showSubtitles]);
-
   // Handle Speech Narration on Scene Change
-  const speakCurrentScene = useCallback((scene: VideoScene) => {
+  const speakCurrentScene = useCallback((scene: WordProblemVideoScene) => {
     if (isMuted || !window.speechSynthesis) return;
     window.speechSynthesis.cancel();
     if (!scene.narration) return;

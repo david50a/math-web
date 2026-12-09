@@ -4,7 +4,6 @@ import time
 import json
 import secrets
 import hashlib
-import sqlite3
 import jwt
 from typing import Optional, Tuple, Dict, List, Any
 from fastapi import HTTPException, Request
@@ -19,7 +18,6 @@ RESET_CODE_EXPIRE_SECONDS = 900  # 15 minutes
 MAX_PASSWORD_LENGTH = 128
 MIN_PASSWORD_LENGTH = 8
 MAX_EQUATION_LENGTH = 2000
-MAX_TEXT_PAYLOAD_LENGTH = 50000
 MAX_IMAGE_BASE64_BYTES = 15 * 1024 * 1024  # 15 MB
 
 ALLOWED_MEDIA_EXTENSIONS = {".mp4", ".png", ".jpg", ".jpeg", ".svg", ".webm", ".gif", ".mp3", ".wav", ".srt"}

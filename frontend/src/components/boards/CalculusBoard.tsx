@@ -3,12 +3,8 @@ import { GraphData, ThemeType } from "../../types";
 import { BOARD_THEMES } from "./themePalette";
 import {
   TrendingUp,
-  Sliders,
-  RotateCcw,
-  Sparkles,
   Layers,
-  Activity,
-  Maximize2
+  Activity
 } from "lucide-react";
 
 interface CalculusBoardProps {
@@ -53,7 +49,6 @@ export default function CalculusBoard({
   const [pointX0, setPointX0] = useState<number>(1);
   const [showSecant, setShowSecant] = useState<boolean>(false);
   const [secantDelta, setSecantDelta] = useState<number>(1.5);
-  const [showDerivativeCurve, setShowDerivativeCurve] = useState<boolean>(false);
 
   // Safe Math Function Evaluator
   const evaluateFn = useCallback(

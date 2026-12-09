@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Compass,
   Sparkles,
@@ -10,26 +10,22 @@ import {
   RotateCcw,
   Volume2,
   VolumeX,
-  MessageSquare,
   Send,
-  HelpCircle,
   AlertTriangle,
-  Lightbulb,
   ShieldCheck,
   Eye,
   EyeOff,
   Copy,
   Check,
-  ChevronRight,
   GraduationCap
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";
+import OcrUploadButton from "./OcrUploadButton";
 import {
   ThemeType,
   GeometrySolveResponse,
   GeometryPreset,
-  GeometricPoint,
-  GeometryProofStep
+  GeometricPoint
 } from "../types";
 import { BOARD_THEMES } from "./boards/themePalette";
 
@@ -92,7 +88,6 @@ export default function GeometrySolver({
     canvasBg: rawColors.cardBg
   };
   const isLight = theme === "lightAcademic" || theme === "notebook";
-  const isChalkboard = theme === "chalkboard";
 
   // Fetch presets on mount
   useEffect(() => {
@@ -193,6 +188,189 @@ export default function GeometrySolver({
     }
   };
 
+  // Smart collision-free SVG label layout (prevents vertex, segment, and angle text overlap)
+  const labelLayout = useMemo(() => {
+    const diagram = solution?.diagram;
+    if (!diagram) {
+      return {
+        vertexPos: new Map<string, { x: number; y: number; w: number }>(),
+        segmentPos: new Map<number, { x: number; y: number; w: number }>(),
+        anglePos: new Map<number, { x: number; y: number; w: number }>(),
+      };
+    }
+
+    type Box = { x1: number; y1: number; x2: number; y2: number };
+    const boxes: Box[] = [];
+    const pad = 2.5;
+
+    const overlaps = (b: Box) =>
+      boxes.some(
+        (o) =>
+          b.x1 - pad < o.x2 &&
+          b.x2 + pad > o.x1 &&
+          b.y1 - pad < o.y2 &&
+          b.y2 + pad > o.y1
+      );
+
+    const placeBox = (
+      candidates: Array<{ x: number; y: number }>,
+      w: number,
+      h: number
+    ): { x: number; y: number } => {
+      for (const c of candidates) {
+        const box: Box = {
+          x1: c.x - w / 2,
+          y1: c.y - h / 2,
+          x2: c.x + w / 2,
+          y2: c.y + h / 2,
+        };
+        if (!overlaps(box)) {
+          boxes.push(box);
+          return c;
+        }
+      }
+      // Fallback: pick candidate with minimum overlap area
+      let best = candidates[0];
+      let bestArea = Infinity;
+      for (const c of candidates) {
+        const box: Box = {
+          x1: c.x - w / 2,
+          y1: c.y - h / 2,
+          x2: c.x + w / 2,
+          y2: c.y + h / 2,
+        };
+        let area = 0;
+        for (const o of boxes) {
+          const ox = Math.max(0, Math.min(box.x2, o.x2) - Math.max(box.x1, o.x1));
+          const oy = Math.max(0, Math.min(box.y2, o.y2) - Math.max(box.y1, o.y1));
+          area += ox * oy;
+        }
+        if (area < bestArea) {
+          bestArea = area;
+          best = c;
+        }
+      }
+      boxes.push({
+        x1: best.x - w / 2,
+        y1: best.y - h / 2,
+        x2: best.x + w / 2,
+        y2: best.y + h / 2,
+      });
+      return best;
+    };
+
+    const pointMap = new Map<string, GeometricPoint>(diagram.points.map((p) => [p.name, p]));
+    const visiblePts = diagram.points.filter((pt) => {
+      if ((pt.name === "E" || pt.name === "T" || pt.label.toLowerCase().includes("intersection")) && !showExtensions) return false;
+      if (pt.name === "I" && !showIncircle) return false;
+      if (pt.name === "I_perp") return false;
+      return true;
+    });
+
+    // Reserve dot footprints so labels don't cover points
+    for (const pt of visiblePts) {
+      boxes.push({ x1: pt.x - 5.5, y1: pt.y - 5.5, x2: pt.x + 5.5, y2: pt.y + 5.5 });
+    }
+
+    const cx = visiblePts.length ? visiblePts.reduce((s, p) => s + p.x, 0) / visiblePts.length : 140;
+    const cy = visiblePts.length ? visiblePts.reduce((s, p) => s + p.y, 0) / visiblePts.length : 115;
+
+    // 1. Place vertex labels outward from centroid
+    const vertexPos = new Map<string, { x: number; y: number; w: number }>();
+    for (const pt of visiblePts) {
+      const dx = pt.x - cx;
+      const dy = pt.y - cy;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist;
+      const uy = dy / dist;
+      const w = Math.max(14, pt.label.length * 5.6 + 6);
+      const h = 12;
+      const baseR = Math.max(13, w * 0.35 + 7);
+      const candidates = [
+        { x: pt.x + ux * baseR, y: pt.y + uy * baseR },
+        { x: pt.x + ux * (baseR + 7), y: pt.y + uy * (baseR + 7) },
+        { x: pt.x - uy * baseR, y: pt.y + ux * baseR },
+        { x: pt.x + uy * baseR, y: pt.y - ux * baseR },
+        { x: pt.x + baseR, y: pt.y - 8 },
+        { x: pt.x - baseR, y: pt.y - 8 },
+        { x: pt.x + baseR, y: pt.y + 10 },
+        { x: pt.x - baseR, y: pt.y + 10 },
+        { x: pt.x, y: pt.y - 14 },
+        { x: pt.x, y: pt.y + 15 },
+      ];
+      const pos = placeBox(candidates, w, h);
+      vertexPos.set(pt.name, { ...pos, w });
+    }
+
+    // 2. Place angle labels along bisector
+    const anglePos = new Map<number, { x: number; y: number; w: number }>();
+    if (showAngles && diagram.angles) {
+      diagram.angles.forEach((ang, idx) => {
+        if (ang.is_right_angle) return;
+        const pV = pointMap.get(ang.vertex);
+        const p1 = pointMap.get(ang.p1);
+        const p2 = pointMap.get(ang.p2);
+        if (!pV || !p1 || !p2) return;
+        const l1 = Math.hypot(p1.x - pV.x, p1.y - pV.y) || 1;
+        const l2 = Math.hypot(p2.x - pV.x, p2.y - pV.y) || 1;
+        const bx = (p1.x - pV.x) / l1 + (p2.x - pV.x) / l2;
+        const by = (p1.y - pV.y) / l1 + (p2.y - pV.y) / l2;
+        const bl = Math.hypot(bx, by) || 1;
+        const ux = bx / bl;
+        const uy = by / bl;
+        const w = Math.max(14, ang.label.length * 5.0 + 6);
+        const h = 11;
+        const candidates = [
+          { x: pV.x + ux * 18, y: pV.y + uy * 18 },
+          { x: pV.x + ux * 25, y: pV.y + uy * 25 },
+          { x: pV.x + ux * 18 - uy * 8, y: pV.y + uy * 18 + ux * 8 },
+          { x: pV.x + ux * 18 + uy * 8, y: pV.y + uy * 18 - ux * 8 },
+          { x: pV.x + ux * 32, y: pV.y + uy * 32 },
+        ];
+        const pos = placeBox(candidates, w, h);
+        anglePos.set(idx, { ...pos, w });
+      });
+    }
+
+    // 3. Place segment labels perpendicular to segment (and try shifted t=0.35 / 0.65 if midpoint is crowded)
+    const segmentPos = new Map<number, { x: number; y: number; w: number }>();
+    if (showLengths && diagram.segments) {
+      diagram.segments.forEach((seg, idx) => {
+        if (seg.is_construction && !showExtensions) return;
+        if (!seg.length_label) return;
+        const p1 = pointMap.get(seg.start);
+        const p2 = pointMap.get(seg.end);
+        if (!p1 || !p2) return;
+        const dx = p2.x - p1.x;
+        const dy = p2.y - p1.y;
+        const len = Math.hypot(dx, dy) || 1;
+        let nx = -dy / len;
+        let ny = dx / len;
+        // Prefer outward normal (away from centroid)
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        if ((midX - cx) * nx + (midY - cy) * ny < 0) {
+          nx = -nx;
+          ny = -ny;
+        }
+        const w = Math.max(20, seg.length_label.length * 4.7 + 8);
+        const h = 13;
+        const candidates: Array<{ x: number; y: number }> = [];
+        for (const t of [0.5, 0.35, 0.65, 0.25, 0.75]) {
+          const ax = p1.x + dx * t;
+          const ay = p1.y + dy * t;
+          candidates.push({ x: ax + nx * 11, y: ay + ny * 11 });
+          candidates.push({ x: ax - nx * 11, y: ay - ny * 11 });
+          candidates.push({ x: ax + nx * 18, y: ay + ny * 18 });
+        }
+        const pos = placeBox(candidates, w, h);
+        segmentPos.set(idx, { ...pos, w });
+      });
+    }
+
+    return { vertexPos, segmentPos, anglePos };
+  }, [solution, showLengths, showAngles, showExtensions, showIncircle]);
+
   const handleCopyLatex = (latex: string, partId: string) => {
     navigator.clipboard.writeText(latex);
     setCopiedPart(partId);
@@ -216,10 +394,6 @@ export default function GeometrySolver({
       window.speechSynthesis.speak(utterance);
     }
   };
-
-  const filteredSteps = solution?.all_steps.filter(s =>
-    selectedPart === "all" ? true : s.part === selectedPart
-  ) || [];
 
   return (
     <div className={`flex-1 flex flex-col h-full overflow-hidden ${isLight ? "bg-slate-50 text-slate-900" : "bg-[#0b101b] text-slate-100"}`}>
@@ -302,25 +476,40 @@ export default function GeometrySolver({
                 }`}
             />
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px] text-slate-400">
                 Supports multi-parts (a, b, c, d), parameters (k, α), and proofs
               </span>
-              <button
-                onClick={() => handleSolveGeometry()}
-                disabled={loading}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold shadow-lg shadow-cyan-500/25 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
-              >
-                {loading ? (
-                  <>
-                    <RotateCcw className="w-4 h-4 animate-spin" /> Solving Geometry...
-                  </>
-                ) : (
-                  <>
-                    <Compass className="w-4 h-4" /> Solve & Build Diagram
-                  </>
-                )}
-              </button>
+              <div className="flex items-center gap-2">
+                <OcrUploadButton
+                  mode="question"
+                  compact
+                  isLight={isLight}
+                  disabled={loading}
+                  title="Upload an image of a geometry problem"
+                  onExtracted={(text) => {
+                    setErrorMsg(null);
+                    setQuestionInput(text);
+                    handleSolveGeometry(text);
+                  }}
+                  onError={(msg) => setErrorMsg(msg)}
+                />
+                <button
+                  onClick={() => handleSolveGeometry()}
+                  disabled={loading}
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white text-xs font-semibold shadow-lg shadow-cyan-500/25 flex items-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {loading ? (
+                    <>
+                      <RotateCcw className="w-4 h-4 animate-spin" /> Solving Geometry...
+                    </>
+                  ) : (
+                    <>
+                      <Compass className="w-4 h-4" /> Solve & Build Diagram
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {errorMsg && (
@@ -495,29 +684,34 @@ export default function GeometrySolver({
                           strokeDasharray={seg.is_dashed ? "5 4" : undefined}
                           strokeLinecap="round"
                         />
-                        {showLengths && seg.length_label && (
-                          <g transform={`translate(${midX}, ${midY - 5})`}>
-                            <rect
-                              x="-14"
-                              y="-9"
-                              width="28"
-                              height="14"
-                              rx="3"
-                              fill="#0f172a"
-                              opacity="0.8"
-                            />
-                            <text
-                              x="0"
-                              y="2"
-                              textAnchor="middle"
-                              fontSize="8"
-                              fill={seg.color || "#cbd5e1"}
-                              fontWeight="600"
-                            >
-                              {seg.length_label}
-                            </text>
-                          </g>
-                        )}
+                        {showLengths && seg.length_label && (() => {
+                          const lp = labelLayout.segmentPos.get(idx) || { x: midX, y: midY - 10, w: Math.max(24, seg.length_label.length * 4.7 + 8) };
+                          return (
+                            <g transform={`translate(${lp.x}, ${lp.y})`}>
+                              <rect
+                                x={-lp.w / 2}
+                                y="-6.5"
+                                width={lp.w}
+                                height="13"
+                                rx="3"
+                                fill={isLight ? "#ffffff" : "#0f172a"}
+                                stroke={seg.color || "#334155"}
+                                strokeWidth="0.5"
+                                opacity="0.92"
+                              />
+                              <text
+                                x="0"
+                                y="2.5"
+                                textAnchor="middle"
+                                fontSize="7.5"
+                                fill={isLight ? "#0f172a" : (seg.color || "#cbd5e1")}
+                                fontWeight="600"
+                              >
+                                {seg.length_label}
+                              </text>
+                            </g>
+                          );
+                        })()}
                       </g>
                     );
                   })}
@@ -599,15 +793,27 @@ export default function GeometrySolver({
                     const bisectX = (u1x + u2x) / 2;
                     const bisectY = (u1y + u2y) / 2;
                     const bisectLen = Math.hypot(bisectX, bisectY) || 1;
-                    const lblX = pV.x + (bisectX / bisectLen) * 16;
-                    const lblY = pV.y + (bisectY / bisectLen) * 16;
+                    const ap = labelLayout.anglePos.get(idx) || {
+                      x: pV.x + (bisectX / bisectLen) * 18,
+                      y: pV.y + (bisectY / bisectLen) * 18,
+                      w: Math.max(14, ang.label.length * 5.0 + 6),
+                    };
 
                     return (
-                      <g key={`ang-${idx}`}>
+                      <g key={`ang-${idx}`} transform={`translate(${ap.x}, ${ap.y})`}>
+                        <rect
+                          x={-ap.w / 2}
+                          y="-6"
+                          width={ap.w}
+                          height="12"
+                          rx="3"
+                          fill={isLight ? "#ffffff" : "#0f172a"}
+                          opacity="0.85"
+                        />
                         <text
-                          x={lblX}
-                          y={lblY}
-                          fontSize="8.5"
+                          x="0"
+                          y="2.5"
+                          fontSize="8"
                           textAnchor="middle"
                           fill={ang.color || "#fbbf24"}
                           fontWeight="bold"
@@ -673,15 +879,36 @@ export default function GeometrySolver({
                           filter={pt.highlight ? "url(#glow-cyan)" : undefined}
                           className="transition-all"
                         />
-                        <text
-                          x={pt.x + (pt.x > 140 ? 6 : -14)}
-                          y={pt.y + (pt.y > 150 ? 12 : -6)}
-                          fontSize="10"
-                          fontWeight="bold"
-                          fill={isLight ? "#0f172a" : "#f8fafc"}
-                        >
-                          {pt.label}
-                        </text>
+                        {(() => {
+                          const vp = labelLayout.vertexPos.get(pt.name) || {
+                            x: pt.x + (pt.x > 140 ? 12 : -12),
+                            y: pt.y + (pt.y > 150 ? 12 : -10),
+                            w: Math.max(14, pt.label.length * 5.6 + 6),
+                          };
+                          return (
+                            <g transform={`translate(${vp.x}, ${vp.y})`}>
+                              <rect
+                                x={-vp.w / 2}
+                                y="-6.5"
+                                width={vp.w}
+                                height="13"
+                                rx="3"
+                                fill={isLight ? "#ffffff" : "#090d16"}
+                                opacity="0.82"
+                              />
+                              <text
+                                x="0"
+                                y="3"
+                                textAnchor="middle"
+                                fontSize="9.5"
+                                fontWeight="bold"
+                                fill={isLight ? "#0f172a" : "#f8fafc"}
+                              >
+                                {pt.label}
+                              </text>
+                            </g>
+                          );
+                        })()}
                       </g>
                     );
                   })}

@@ -3,17 +3,13 @@ import {
   Mic,
   MicOff,
   Volume2,
-  VolumeX,
   Sparkles,
   Bot,
   X,
   ChevronDown,
   ChevronUp,
-  RotateCcw,
-  Play,
   Square,
   HelpCircle,
-  ArrowRight,
   Radio,
   Sliders,
 } from "lucide-react";
@@ -26,7 +22,6 @@ import {
   VoicePersona,
   getBestHumanVoice,
   getVoiceDisplayName,
-  isNeuralVoice,
 } from "../utils/speechUtils";
 import { KatexMath } from "./Whiteboard";
 import { ThemeType } from "../types";
@@ -418,7 +413,6 @@ export default function VoiceAssistant({
   const isNotebook = theme === "notebook";
   const isBlueprint = theme === "blueprint";
   const isCosmos = theme === "cosmos";
-  const isChalkboard = theme === "chalkboard";
 
   const getOrbButtonStyles = () => {
     if (isLightAcademic) {

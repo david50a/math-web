@@ -7,7 +7,7 @@ import CalculusBoard from "./CalculusBoard";
 import TrigBoard from "./TrigBoard";
 import StatisticsBoard from "./StatisticsBoard";
 import DualEquationBoard from "./DualEquationBoard";
-import KineticMatrix from "../ui/kinetic-matrix";
+import KineticMatrix from "@/components/ui/kinetic-matrix";
 import {
   TrendingUp,
   Compass,
@@ -18,8 +18,7 @@ import {
   Scale,
   Maximize2,
   Minimize2,
-  Sparkles,
-  ChevronRight
+  Sparkles
 } from "lucide-react";
 
 export type BoardCategory =

@@ -5,7 +5,6 @@ import {
   Shield,
   KeyRound,
   Sparkles,
-  Check,
   AlertCircle,
   Loader2,
   LogOut,
@@ -14,12 +13,10 @@ import {
   CheckCircle2,
   Github,
   Receipt,
-  Calendar,
   CreditCard,
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  RefreshCw,
   Laptop,
   Trash2
 } from "lucide-react";
@@ -59,7 +56,6 @@ export default function AccountSettingsModal({
 
   // Subscription & Invoices states
   const [subInfo, setSubInfo] = useState<any>(null);
-  const [isLoadingSub, setIsLoadingSub] = useState(false);
   const [showInvoices, setShowInvoices] = useState(false);
   const [isSubmittingSub, setIsSubmittingSub] = useState(false);
   const [subMessage, setSubMessage] = useState<string | null>(null);
@@ -112,7 +108,6 @@ export default function AccountSettingsModal({
   // Load subscription information
   const fetchSubscriptionInfo = async () => {
     if (!userToken) return;
-    setIsLoadingSub(true);
     try {
       const res = await fetch("/api/payment/subscription", {
         headers: { Authorization: `Bearer ${userToken}` }
@@ -123,8 +118,6 @@ export default function AccountSettingsModal({
       }
     } catch {
       // Ignored
-    } finally {
-      setIsLoadingSub(false);
     }
   };
 

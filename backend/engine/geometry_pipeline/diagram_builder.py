@@ -624,6 +624,377 @@ def build_3d_plane_diagram(calc_context: Dict[str, Any]) -> DiagramData:
         annotations=annotations
     )
 
+def _fmt_diag(val: float) -> str:
+    if abs(val - round(val)) < 1e-6:
+        return str(int(round(val)))
+    return f"{val:.2f}".rstrip("0").rstrip(".")
+
+
+def _circumcircle_2d(p1: Tuple[float, float], p2: Tuple[float, float], p3: Tuple[float, float]) -> Tuple[float, float, float]:
+    """Compute exact 2D circumcenter (ux, uy) and circumradius R for three points."""
+    x1, y1 = p1
+    x2, y2 = p2
+    x3, y3 = p3
+    d = 2.0 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+    if abs(d) < 1e-9:
+        return (0.0, 0.0, 0.0)
+    ux = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / d
+    uy = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / d
+    r = math.hypot(ux - x1, uy - y1)
+    return (ux, uy, r)
+
+
+def _fit_coords_to_viewbox(
+    raw_coords: Dict[str, Tuple[float, float]],
+    target_w: float = 220.0,
+    target_h: float = 175.0,
+    margin_x: float = 30.0,
+    margin_y: float = 28.0,
+    flip_y: bool = False,
+) -> Tuple[Dict[str, Tuple[float, float]], float]:
+    """Uniformly scales and centers arbitrary 2D coordinates into an SVG viewbox."""
+    if not raw_coords:
+        return {}, 1.0
+    pts = {k: (v[0], -v[1] if flip_y else v[1]) for k, v in raw_coords.items()}
+    xs = [p[0] for p in pts.values()]
+    ys = [p[1] for p in pts.values()]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    span_x = max(max_x - min_x, 1e-3)
+    span_y = max(max_y - min_y, 1e-3)
+    scale = min(target_w / span_x, target_h / span_y)
+    off_x = margin_x + (target_w - span_x * scale) / 2.0
+    off_y = margin_y + (target_h - span_y * scale) / 2.0
+    mapped = {
+        k: (round(off_x + (p[0] - min_x) * scale, 1), round(off_y + (p[1] - min_y) * scale, 1))
+        for k, p in pts.items()
+    }
+    return mapped, scale
+
+
+def build_parametric_median_triangle_diagram(model: Any, calc_context: Dict[str, Any]) -> DiagramData:
+    """
+    Constructs a true-to-scale SVG diagram for Triangle ABC with median BD to AC,
+    point E on BC, intersection P = BD ∩ AE with BP:PD = m:n, AE ⊥ BD,
+    angles α and β, and circumcircle of △AEC.
+    """
+    m_val = float(calc_context.get("ratio_m", 3.0))
+    n_val = float(calc_context.get("ratio_n", 1.0))
+    alpha_deg = float(calc_context.get("alpha_1", 28.57))
+    beta_deg = 90.0 - alpha_deg
+    ratio_c1 = float(calc_context.get("ratio_c1", 1.7852))
+    r_aec_1 = float(calc_context.get("r_aec_1", 1.0163))
+
+    # Exact Euclidean geometry with P at origin, BD horizontal, AE vertical (AE ⊥ BD):
+    k_unit = 100.0
+    ap = k_unit * math.cos(math.radians(alpha_deg))
+    bp = k_unit * math.sin(math.radians(alpha_deg))
+    pd = (n_val / m_val) * bp if m_val > 0 else bp / 3.0
+
+    # In SVG coordinates (y downward): A above P, B left of P, D right of P
+    raw_A = (0.0, -ap)
+    raw_B = (-bp, 0.0)
+    raw_P = (0.0, 0.0)
+    raw_D = (pd, 0.0)
+    # D is midpoint of AC => C = 2D - A
+    raw_C = (2.0 * pd, ap)
+    # E is intersection of line AP (x = 0) with segment BC
+    t_e = bp / (bp + 2.0 * pd) if (bp + 2.0 * pd) > 0 else 0.6
+    raw_E = (0.0, t_e * ap)
+
+    raw_pts = {"A": raw_A, "B": raw_B, "C": raw_C, "D": raw_D, "E": raw_E, "P": raw_P}
+    pts_svg, _ = _fit_coords_to_viewbox(raw_pts, target_w=190.0, target_h=160.0, margin_x=45.0, margin_y=32.0, flip_y=False)
+
+    # Exact circumcircle of △AEC in SVG coordinates
+    ux, uy, r_aec_px = _circumcircle_2d(pts_svg["A"], pts_svg["E"], pts_svg["C"])
+
+    points = [
+        GeometricPoint(name="A", x=pts_svg["A"][0], y=pts_svg["A"][1], label="A", color="#38bdf8", highlight=True),
+        GeometricPoint(name="B", x=pts_svg["B"][0], y=pts_svg["B"][1], label="B", color="#38bdf8", highlight=True),
+        GeometricPoint(name="C", x=pts_svg["C"][0], y=pts_svg["C"][1], label="C", color="#38bdf8", highlight=True),
+        GeometricPoint(name="D", x=pts_svg["D"][0], y=pts_svg["D"][1], label="D", color="#10b981", highlight=True),
+        GeometricPoint(name="E", x=pts_svg["E"][0], y=pts_svg["E"][1], label="E", color="#f59e0b", highlight=True),
+        GeometricPoint(name="P", x=pts_svg["P"][0], y=pts_svg["P"][1], label="P", color="#ef4444", highlight=True),
+    ]
+
+    segments = [
+        GeometricSegment(start="A", end="B", length_label="k", color="#38bdf8", stroke_width=2.6),
+        GeometricSegment(start="B", end="C", length_label="", color="#38bdf8", stroke_width=2.4),
+        GeometricSegment(start="A", end="C", length_label="", color="#38bdf8", stroke_width=2.4),
+        GeometricSegment(start="B", end="D", length_label=f"{_fmt_diag(m_val)}:{_fmt_diag(n_val)}", is_dashed=True, color="#10b981", stroke_width=2.2),
+        GeometricSegment(start="A", end="E", length_label="AE ⊥ BD", is_dashed=True, color="#f59e0b", stroke_width=2.2),
+    ]
+
+    polygons = [
+        GeometricPolygon(name="Triangle ABC", vertices=["A", "B", "C"], fill_color="rgba(56, 189, 248, 0.10)", stroke_color="#38bdf8"),
+        GeometricPolygon(name="Triangle ABD", vertices=["A", "B", "D"], fill_color="rgba(16, 185, 129, 0.08)", stroke_color="rgba(16, 185, 129, 0.45)"),
+    ]
+
+    circles: List[GeometricCircle] = []
+    if 10.0 < r_aec_px < 160.0:
+        circles.append(
+            GeometricCircle(
+                center=[round(ux, 1), round(uy, 1)],
+                center_name="O_AEC",
+                radius=round(r_aec_px, 1),
+                label=f"Circumcircle △AEC (R ≈ {r_aec_1:.2f}k)",
+                is_incircle=False,
+                color="#ec4899",
+                fill_color="rgba(236, 72, 153, 0.05)",
+            )
+        )
+
+    angles = [
+        GeometricAngle(vertex="P", p1="A", p2="B", label="90°", degrees=90.0, is_right_angle=True, color="#ef4444"),
+        GeometricAngle(vertex="A", p1="B", p2="P", label="α", degrees=alpha_deg, color="#fbbf24"),
+        GeometricAngle(vertex="B", p1="A", p2="P", label="β", degrees=beta_deg, color="#34d399"),
+    ]
+
+    return DiagramData(
+        title=f"Triangle ABC with Median BD & Cevian AE (BP:PD = {_fmt_diag(m_val)}:{_fmt_diag(n_val)})",
+        viewbox={"min_x": 0.0, "min_y": 0.0, "width": 280.0, "height": 230.0},
+        points=points,
+        segments=segments,
+        polygons=polygons,
+        circles=circles,
+        angles=angles,
+        annotations=[
+            f"Median BD to AC with BP : PD = {_fmt_diag(m_val)} : {_fmt_diag(n_val)} and AE ⊥ BD at P",
+            f"α ≈ {alpha_deg:.2f}°, β ≈ {beta_deg:.2f}° (AB = k)",
+            f"R(△AEC) / R(△AEB) = AC / AB ≈ {ratio_c1:.4f}",
+            f"For ∠ABC = 90°: R(△AEC) ≈ {r_aec_1:.4f}k",
+        ],
+    )
+
+
+def build_dynamic_multi_section_diagram(model: Any, calc_context: Dict[str, Any]) -> DiagramData:
+    """
+    Constructs a question-connected dynamic SVG diagram directly from solved coordinates,
+    segment lengths, angles, circles, rectangles, or trapezoids in calc_context.
+    """
+    raw_q = (getattr(model, "raw_question", "") or "").lower()
+    points_2d: Dict[str, Tuple[float, float]] = calc_context.get("points_2d") or {}
+    solved_segs: Dict[str, float] = calc_context.get("solved_segments") or {}
+    solved_angs: Dict[str, float] = calc_context.get("solved_angles") or {}
+    right_verts = set(calc_context.get("right_vertices") or [])
+    theorems = calc_context.get("inferred_theorems") or []
+
+    # 1. Exact 2D Coordinate Geometry Diagram
+    if len(points_2d) >= 2:
+        pts_svg, _ = _fit_coords_to_viewbox(points_2d, target_w=195.0, target_h=155.0, margin_x=40.0, margin_y=32.0, flip_y=True)
+        names = list(points_2d.keys())
+        points = [
+            GeometricPoint(
+                name=n,
+                x=pts_svg[n][0],
+                y=pts_svg[n][1],
+                label=f"{n}({_fmt_diag(points_2d[n][0])}, {_fmt_diag(points_2d[n][1])})",
+                color="#ef4444" if n in right_verts else "#38bdf8",
+                highlight=True,
+            )
+            for n in names
+        ]
+        segments: List[GeometricSegment] = []
+        poly_verts = names[:4] if len(names) >= 3 else names
+        for i in range(len(poly_verts)):
+            if len(poly_verts) == 2 and i == 1:
+                break
+            u = poly_verts[i]
+            v = poly_verts[(i + 1) % len(poly_verts)]
+            seg_key = f"{u}{v}" if u <= v else f"{v}{u}"
+            dist = solved_segs.get(seg_key) or math.hypot(points_2d[v][0] - points_2d[u][0], points_2d[v][1] - points_2d[u][1])
+            segments.append(
+                GeometricSegment(
+                    start=u,
+                    end=v,
+                    length_label=f"{u}{v} = {_fmt_diag(dist)}",
+                    color="#38bdf8",
+                    stroke_width=2.5,
+                )
+            )
+
+        # Add centroid G if centroid was asked
+        if "centroid" in raw_q and len(poly_verts) == 3:
+            gx = sum(pts_svg[n][0] for n in poly_verts) / 3.0
+            gy = sum(pts_svg[n][1] for n in poly_verts) / 3.0
+            rx = sum(points_2d[n][0] for n in poly_verts) / 3.0
+            ry = sum(points_2d[n][1] for n in poly_verts) / 3.0
+            points.append(GeometricPoint(name="G", x=round(gx, 1), y=round(gy, 1), label=f"G({_fmt_diag(rx)}, {_fmt_diag(ry)})", color="#f59e0b", highlight=True))
+
+        polygons = (
+            [GeometricPolygon(name="".join(poly_verts), vertices=poly_verts, fill_color="rgba(56, 189, 248, 0.10)", stroke_color="#38bdf8")]
+            if len(poly_verts) >= 3
+            else []
+        )
+        angles: List[GeometricAngle] = []
+        if len(poly_verts) == 3:
+            for idx, v in enumerate(poly_verts):
+                deg = solved_angs.get(v)
+                if deg is not None:
+                    p1 = poly_verts[(idx - 1) % 3]
+                    p2 = poly_verts[(idx + 1) % 3]
+                    is_rt = abs(deg - 90.0) < 0.2 or v in right_verts
+                    angles.append(GeometricAngle(vertex=v, p1=p1, p2=p2, label="90°" if is_rt else f"{deg:.1f}°", degrees=deg, is_right_angle=is_rt, color="#ef4444" if is_rt else "#fbbf24"))
+
+        return DiagramData(
+            title=f"Coordinate Geometry: {''.join(poly_verts)}",
+            viewbox={"min_x": 0.0, "min_y": 0.0, "width": 275.0, "height": 225.0},
+            points=points,
+            segments=segments,
+            polygons=polygons,
+            circles=[],
+            angles=angles,
+            annotations=[f"{k} = {_fmt_diag(v)}" for k, v in sorted(solved_segs.items())[:4]] + ([f"Theorems: {', '.join(theorems[:3])}"] if theorems else []),
+        )
+
+    # 2. General Triangle Diagram from true side lengths (Law of Cosines coordinates)
+    verts = calc_context.get("vertex_names") or []
+    if len(verts) != 3:
+        verts = sorted({ch for k in solved_segs.keys() if len(k) == 2 for ch in k})
+    if len(verts) == 3:
+        A, B, C = verts[0], verts[1], verts[2]
+        def _get_s(u: str, v: str) -> float:
+            k = f"{u}{v}" if u <= v else f"{v}{u}"
+            return float(solved_segs.get(k, 0.0))
+
+        a = _get_s(B, C)  # opposite A
+        b = _get_s(A, C)  # opposite B
+        c = _get_s(A, B)  # opposite C
+        if a > 0 and b > 0 and c > 0 and (a + b > c) and (a + c > b) and (b + c > a):
+            cos_B = max(-1.0, min(1.0, (a * a + c * c - b * b) / (2.0 * a * c)))
+            sin_B = math.sqrt(max(0.0, 1.0 - cos_B * cos_B))
+            raw_tri = {
+                B: (0.0, 0.0),
+                C: (a, 0.0),
+                A: (c * cos_B, c * sin_B),
+            }
+            pts_svg, scale = _fit_coords_to_viewbox(raw_tri, target_w=185.0, target_h=150.0, margin_x=45.0, margin_y=35.0, flip_y=True)
+
+            points = [
+                GeometricPoint(name=v, x=pts_svg[v][0], y=pts_svg[v][1], label=f"{v} (90°)" if v in right_verts else v, color="#ef4444" if v in right_verts else "#38bdf8", highlight=True)
+                for v in (A, B, C)
+            ]
+            segments = [
+                GeometricSegment(start=A, end=B, length_label=f"{A}{B} = {_fmt_diag(c)}", color="#f59e0b" if C in right_verts else "#38bdf8", stroke_width=2.6),
+                GeometricSegment(start=B, end=C, length_label=f"{B}{C} = {_fmt_diag(a)}", color="#38bdf8", stroke_width=2.5),
+                GeometricSegment(start=A, end=C, length_label=f"{A}{C} = {_fmt_diag(b)}", color="#38bdf8", stroke_width=2.5),
+            ]
+            polygons = [GeometricPolygon(name=f"Triangle {A}{B}{C}", vertices=[A, B, C], fill_color="rgba(56, 189, 248, 0.10)", stroke_color="#38bdf8")]
+
+            circles: List[GeometricCircle] = []
+            inrad = float(calc_context.get("inradius") or 0.0)
+            if inrad > 0 and any(k in raw_q for k in ("inradius", "incircle", "inscribed", "חסום")):
+                perim = a + b + c
+                ix = (a * pts_svg[A][0] + b * pts_svg[B][0] + c * pts_svg[C][0]) / perim
+                iy = (a * pts_svg[A][1] + b * pts_svg[B][1] + c * pts_svg[C][1]) / perim
+                points.append(GeometricPoint(name="I", x=round(ix, 1), y=round(iy, 1), label="I (Incenter)", color="#ec4899", highlight=False))
+                circles.append(
+                    GeometricCircle(
+                        center=[round(ix, 1), round(iy, 1)],
+                        center_name="I",
+                        radius=round(inrad * scale, 1),
+                        label=f"Incircle (r = {_fmt_diag(inrad)})",
+                        is_incircle=True,
+                        color="#ec4899",
+                        fill_color="rgba(236, 72, 153, 0.07)",
+                    )
+                )
+
+            circumrad = float(calc_context.get("circumradius") or 0.0)
+            if circumrad > 0 and any(k in raw_q for k in ("circumradius", "circumcircle", "circumscribed", "חוסם")):
+                ux, uy, r_px = _circumcircle_2d(pts_svg[A], pts_svg[B], pts_svg[C])
+                if 10.0 < r_px < 160.0:
+                    circles.append(
+                        GeometricCircle(
+                            center=[round(ux, 1), round(uy, 1)],
+                            center_name="O",
+                            radius=round(r_px, 1),
+                            label=f"Circumcircle (R = {_fmt_diag(circumrad)})",
+                            is_incircle=False,
+                            color="#a855f7",
+                            fill_color="rgba(168, 85, 247, 0.04)",
+                        )
+                    )
+
+            angles: List[GeometricAngle] = []
+            for v, p1, p2 in ((A, B, C), (B, A, C), (C, A, B)):
+                deg = solved_angs.get(v)
+                if deg is not None:
+                    is_rt = abs(deg - 90.0) < 0.2 or v in right_verts
+                    angles.append(GeometricAngle(vertex=v, p1=p1, p2=p2, label="90°" if is_rt else f"{deg:.1f}°", degrees=deg, is_right_angle=is_rt, color="#ef4444" if is_rt else "#fbbf24"))
+
+            area_val = float(calc_context.get("area_triangle") or 0.0)
+            perim_val = float(calc_context.get("perimeter") or (a + b + c))
+            return DiagramData(
+                title=f"Triangle {A}{B}{C} ({A}{B}={_fmt_diag(c)}, {B}{C}={_fmt_diag(a)}, {A}{C}={_fmt_diag(b)})",
+                viewbox={"min_x": 0.0, "min_y": 0.0, "width": 275.0, "height": 225.0},
+                points=points,
+                segments=segments,
+                polygons=polygons,
+                circles=circles,
+                angles=angles,
+                annotations=[
+                    f"Sides: {A}{B} = {_fmt_diag(c)}, {B}{C} = {_fmt_diag(a)}, {A}{C} = {_fmt_diag(b)}",
+                    f"Area = {_fmt_diag(area_val)}, Perimeter = {_fmt_diag(perim_val)}",
+                ] + ([f"Inradius r = {_fmt_diag(inrad)}, Circumradius R = {_fmt_diag(circumrad)}"] if inrad > 0 and circumrad > 0 else []),
+            )
+
+    # 3. Circle Diagram
+    rad = calc_context.get("radius")
+    if rad is not None and rad > 0:
+        cx, cy, r_px = 135.0, 112.0, 72.0
+        points = [
+            GeometricPoint(name="O", x=cx, y=cy, label="O (Center)", color="#f59e0b", highlight=True),
+            GeometricPoint(name="A", x=cx + r_px, y=cy, label="A", color="#38bdf8", highlight=True),
+        ]
+        segments = [GeometricSegment(start="O", end="A", length_label=f"r = {_fmt_diag(rad)}", color="#f59e0b", stroke_width=2.5)]
+        angles = []
+        theta = calc_context.get("central_angle_deg")
+        if theta:
+            bx = round(cx + r_px * math.cos(math.radians(theta)), 1)
+            by = round(cy - r_px * math.sin(math.radians(theta)), 1)
+            points.append(GeometricPoint(name="B", x=bx, y=by, label="B", color="#38bdf8", highlight=True))
+            segments.append(GeometricSegment(start="O", end="B", length_label=f"r = {_fmt_diag(rad)}", color="#38bdf8", stroke_width=2.2))
+            angles.append(GeometricAngle(vertex="O", p1="A", p2="B", label=f"{_fmt_diag(theta)}°", degrees=float(theta), color="#fbbf24"))
+        return DiagramData(
+            title=f"Circle (r = {_fmt_diag(rad)})",
+            viewbox={"min_x": 0.0, "min_y": 0.0, "width": 270.0, "height": 225.0},
+            points=points,
+            segments=segments,
+            polygons=[],
+            circles=[GeometricCircle(center=[cx, cy], center_name="O", radius=r_px, label=f"r = {_fmt_diag(rad)}", is_incircle=False, color="#38bdf8", fill_color="rgba(56, 189, 248, 0.08)")],
+            angles=angles,
+            annotations=[f"Radius r = {_fmt_diag(rad)}, Diameter d = {_fmt_diag(2 * rad)}", f"Area = {_fmt_diag(math.pi * rad * rad)}, Circumference = {_fmt_diag(2 * math.pi * rad)}"],
+        )
+
+    # 4. Rectangle / Square Diagram
+    w_val = calc_context.get("width")
+    h_val = calc_context.get("height")
+    if w_val and h_val:
+        raw_rect = {"A": (0.0, 0.0), "B": (float(w_val), 0.0), "C": (float(w_val), float(h_val)), "D": (0.0, float(h_val))}
+        pts_svg, _ = _fit_coords_to_viewbox(raw_rect, target_w=190.0, target_h=145.0, margin_x=40.0, margin_y=35.0, flip_y=True)
+        diag = math.hypot(float(w_val), float(h_val))
+        return DiagramData(
+            title=f"{'Square' if abs(w_val - h_val) < 1e-6 else 'Rectangle'} ({_fmt_diag(w_val)} × {_fmt_diag(h_val)})",
+            viewbox={"min_x": 0.0, "min_y": 0.0, "width": 270.0, "height": 220.0},
+            points=[GeometricPoint(name=n, x=pts_svg[n][0], y=pts_svg[n][1], label=n, color="#38bdf8", highlight=True) for n in ("A", "B", "C", "D")],
+            segments=[
+                GeometricSegment(start="A", end="B", length_label=f"w = {_fmt_diag(w_val)}", color="#38bdf8", stroke_width=2.5),
+                GeometricSegment(start="B", end="C", length_label=f"h = {_fmt_diag(h_val)}", color="#38bdf8", stroke_width=2.5),
+                GeometricSegment(start="C", end="D", color="#38bdf8", stroke_width=2.5),
+                GeometricSegment(start="D", end="A", color="#38bdf8", stroke_width=2.5),
+                GeometricSegment(start="A", end="C", length_label=f"d = {_fmt_diag(diag)}", is_dashed=True, color="#f59e0b", stroke_width=2.0),
+            ],
+            polygons=[GeometricPolygon(name="ABCD", vertices=["A", "B", "C", "D"], fill_color="rgba(56, 189, 248, 0.10)", stroke_color="#38bdf8")],
+            circles=[],
+            angles=[GeometricAngle(vertex="A", p1="B", p2="D", label="90°", degrees=90.0, is_right_angle=True, color="#ef4444")],
+            annotations=[f"Area = {_fmt_diag(w_val * h_val)}, Perimeter = {_fmt_diag(2 * (w_val + h_val))}", f"Diagonal d = {_fmt_diag(diag)}"],
+        )
+
+    # Fallback to Axiom relational diagram
+    return build_axiom_geometric_diagram(calc_context)
+
+
 def build_axiom_geometric_diagram(calc_context: Dict[str, Any]) -> DiagramData:
     """
     Builds dynamic diagram for solutions produced by Axiom's Geometric Knowledge System.
@@ -638,10 +1009,14 @@ def build_axiom_geometric_diagram(calc_context: Dict[str, Any]) -> DiagramData:
         GeometricPoint(name="C", x=40.0, y=40.0, label="C", color="#f59e0b", highlight=True),
     ]
 
+    ab_lbl = f"AB = {_fmt_diag(solved_segs['AB'])}" if "AB" in solved_segs else "AB"
+    ac_lbl = f"AC = {_fmt_diag(solved_segs['AC'])}" if "AC" in solved_segs else "AC"
+    bc_lbl = f"BC = {_fmt_diag(solved_segs['BC'])}" if "BC" in solved_segs else "BC"
+
     segments = [
-        GeometricSegment(start="A", end="B", length_label="base", color="#38bdf8", stroke_width=2.5),
-        GeometricSegment(start="A", end="C", length_label="height", color="#f59e0b", stroke_width=2.5),
-        GeometricSegment(start="B", end="C", length_label="hypotenuse", color="#ec4899", stroke_width=2.5),
+        GeometricSegment(start="A", end="B", length_label=ab_lbl, color="#38bdf8", stroke_width=2.5),
+        GeometricSegment(start="A", end="C", length_label=ac_lbl, color="#f59e0b", stroke_width=2.5),
+        GeometricSegment(start="B", end="C", length_label=bc_lbl, color="#ec4899", stroke_width=2.5),
     ]
 
     angles = [
@@ -650,7 +1025,7 @@ def build_axiom_geometric_diagram(calc_context: Dict[str, Any]) -> DiagramData:
 
     for a_id, deg in solved_angs.items():
         if deg != 90.0:
-            angles.append(GeometricAngle(vertex="B", p1="A", p2="C", label=f"{deg}°", degrees=deg, is_right_angle=False, color="#10b981"))
+            angles.append(GeometricAngle(vertex="B", p1="A", p2="C", label=f"{deg:.1f}°", degrees=deg, is_right_angle=False, color="#10b981"))
 
     polygons = [
         GeometricPolygon(name="ABC", vertices=["A", "B", "C"], fill_color="rgba(56, 189, 248, 0.08)", stroke_color="#38bdf8")
@@ -674,10 +1049,16 @@ def build_diagram_for_problem(model: Any, calc_context: Dict[str, Any]) -> Diagr
     """
     Dispatches to appropriate diagram builder according to calc_context['shape_type'] or Axiom KB.
     """
-    if calc_context.get("axiom_knowledge_base"):
-        return build_axiom_geometric_diagram(calc_context)
-
     shape_type = calc_context.get("shape_type", "").lower()
+
+    if shape_type == "parametric_median_triangle":
+        return build_parametric_median_triangle_diagram(model, calc_context)
+
+    if calc_context.get("multi_section"):
+        return build_dynamic_multi_section_diagram(model, calc_context)
+
+    if calc_context.get("axiom_knowledge_base"):
+        return build_dynamic_multi_section_diagram(model, calc_context)
     
     if "3d_cartesian_plane" in shape_type or "coordinate_plane" in shape_type or "orthocenter" in shape_type:
         return build_3d_plane_diagram(calc_context)

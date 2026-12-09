@@ -1,7 +1,7 @@
 import re
 import os
 import json
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 from .models import GeometryProblemModel
 try:
     from ..word_problem.number_translator import translate_words_to_numbers
@@ -10,6 +10,91 @@ except Exception:
         from word_problem.number_translator import translate_words_to_numbers
     except Exception:
         translate_words_to_numbers = None
+
+# Ordered Hebrew section letters (א through י)
+_HEBREW_SECTION_LETTERS = "אבגדהוזחטי"
+
+# Matches section markers at start of string, after newline, or after sentence boundary/semicolon:
+# - "Part (a):", "Part A.", "Section 1:", "Section B:", "Question 2.", "סעיף א:", "סעיף ב."
+# - "(a)", "(b)", ..., "(z)", "(1)", "(2)", ..., "(20)", "(i)", "(ii)", "(iii)", "(iv)", "(v)", "(vi)", "(א)", "(ב)"
+# - "a.", "b.", ..., "z.", "a)", "b)", ..., "1.", "2.", ..., "1)", "2)", "א.", "ב.", "א)", "ב)"
+_SECTION_MARKER_RE = re.compile(
+    r'(?:^|(?<=[\n;])|(?<=[.?!)$:])\s*)'
+    r'(?<!\be\.)(?<!\bi\.)'
+    r'(?:'
+    r'(?:Part|Section|Sub-?question|Question|סעיף)\s*\(?\s*([a-zA-Z]|\d{1,2}|[ivxIVX]{1,4}|[א-י])\s*\)?\s*[:.)\-]?'
+    r'|\(\s*([a-zA-Z]|\d{1,2}|[ivxIVX]{1,4}|[א-י])\s*\)\s*[:.\-]?'
+    r'|([a-zA-Z]|[א-י])\)\s*'
+    r'|([a-z]|[א-י])\.\s+'
+    r'|(\d{1,2})[.)]\s+'
+    r')',
+    re.MULTILINE | re.IGNORECASE
+)
+
+
+def extract_sections(text: str) -> Tuple[str, List[Dict[str, str]]]:
+    """
+    Splits a multi-section geometry question into (preamble_context, sections).
+    Supports unlimited sections in formats:
+      - a., b., c., d., e., f., ... / (a), (b), ... / a), b), ...
+      - 1., 2., 3., ... / (1), (2), ... / 1), 2), ...
+      - (i), (ii), (iii), (iv), ...
+      - Part A:, Section 1:, Question 2:, סעיף א:, א., ב., ג., ד.
+    """
+    if not text or not text.strip():
+        return "", []
+
+    matches = list(_SECTION_MARKER_RE.finditer(text))
+    if not matches:
+        return text.strip(), []
+
+    # Filter out false positives (e.g. a single stray "1." without a following section, or duplicate non-sequential noise)
+    raw_items: List[Tuple[int, int, str]] = []
+    for m in matches:
+        part_id = next((g for g in m.groups() if g is not None), "").strip()
+        if not part_id:
+            continue
+        # Normalize ASCII letters to lowercase, keep Hebrew as-is
+        if part_id.isascii():
+            part_id = part_id.lower()
+        raw_items.append((m.start(), m.end(), part_id))
+
+    if not raw_items:
+        return text.strip(), []
+
+    # Validate that we have at least 1 genuine section (if only 1 match and it's a bare number like "1." mid-text, ignore unless explicit keyword)
+    if len(raw_items) == 1:
+        m0 = matches[0]
+        matched_str = m0.group(0).strip().lower()
+        if not any(k in matched_str for k in ("part", "section", "question", "סעיף", "(")):
+            return text.strip(), []
+
+    preamble = text[: raw_items[0][0]].strip()
+    sections: List[Dict[str, str]] = []
+    seen_ids: Dict[str, int] = {}
+
+    for idx, (start_pos, end_pos, pid) in enumerate(raw_items):
+        next_start = raw_items[idx + 1][0] if idx + 1 < len(raw_items) else len(text)
+        body = text[end_pos:next_start].strip()
+        if not body:
+            continue
+        # Ensure unique part_id if sub-parts repeat (e.g. a, b, 1, 2)
+        if pid in seen_ids:
+            seen_ids[pid] += 1
+            unique_pid = f"{pid}.{seen_ids[pid]}"
+        else:
+            seen_ids[pid] = 1
+            unique_pid = pid
+        sections.append({
+            "part_id": unique_pid,
+            "prompt": body,
+        })
+
+    if not sections:
+        return text.strip(), []
+
+    return preamble, sections
+
 
 def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
     """
@@ -123,7 +208,7 @@ def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
         for p_name, px, py, pz in pts_3d:
             given_facts.append(f"{p_name}({px}, {py}, {pz})")
 
-    # 3. Extract sub-questions (a, b, c, d... or titled sections)
+    # 3. Extract sub-questions (supports unlimited sections: a..z, 1..N, (i)..(x), Part/Section, Hebrew א..י)
     sub_questions = []
 
     if "3d coordinate plane" in shape_type.lower() or "cartesian" in lower_text:
@@ -142,14 +227,20 @@ def parse_geometry_question_heuristic(question: str) -> GeometryProblemModel:
                 })
 
     if not sub_questions:
-        parts_pattern = re.finditer(r'(?:^|\n|\.\s*)([a-eA-E])\.\s*(.*?)(?=(?:[a-eA-E]\.|\Z))', text, re.DOTALL)
+        _, extracted_secs = extract_sections(text)
+        if extracted_secs:
+            sub_questions = extracted_secs
+
+    if not sub_questions:
+        parts_pattern = re.finditer(r'(?:^|\n|\.\s*)([a-zA-Z])\.\s*(.*?)(?=(?:(?:\n|\.\s*)[a-zA-Z]\.|\Z))', text, re.DOTALL)
         for p in parts_pattern:
             part_id = p.group(1).lower()
             part_content = p.group(2).strip()
-            sub_questions.append({
-                "part_id": part_id,
-                "prompt": part_content
-            })
+            if part_content:
+                sub_questions.append({
+                    "part_id": part_id,
+                    "prompt": part_content
+                })
         
     if not sub_questions:
         sub_questions.append({

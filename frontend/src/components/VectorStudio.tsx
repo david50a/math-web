@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from "react";
 import {
   Sparkles,
-  Layers,
-  ArrowRight,
   RotateCcw,
   BookOpen,
   Check,
@@ -10,11 +8,10 @@ import {
   ZoomIn,
   ZoomOut,
   Send,
-  Boxes,
-  Compass,
-  Maximize2
+  Boxes
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";
+import OcrUploadButton from "./OcrUploadButton";
 import { ThemeType, VectorSolveResult, VectorPreset } from "../types";
 import { BOARD_THEMES } from "./boards/themePalette";
 
@@ -408,24 +405,44 @@ export default function VectorStudio({
               </div>
             )}
 
-            {/* Action Button */}
-            <button
-              onClick={() => handleSolve()}
-              disabled={loading}
-              className="w-full py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 active:scale-98"
-            >
-              {loading ? (
-                <>
-                  <RotateCcw className="w-4 h-4 animate-spin" />
-                  <span>Computing Vector Space...</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-4 h-4" />
-                  <span>Calculate & Render Vectors</span>
-                </>
-              )}
-            </button>
+            {/* Action Buttons */}
+            <div className="flex items-center gap-2">
+              <OcrUploadButton
+                mode="equation"
+                isLight={isLight}
+                disabled={loading}
+                title="Upload an image of a vector or expression"
+                onExtracted={(text) => {
+                  setErrorMsg(null);
+                  if (operation === "linear_combination") {
+                    setExpression(text);
+                    handleSolve(operation, uInput, vInput, wInput, scalarC, scalarD, text);
+                  } else {
+                    setUInput(text);
+                    handleSolve(operation, text, vInput, wInput, scalarC, scalarD, expression);
+                  }
+                }}
+                onError={(msg) => setErrorMsg(msg)}
+                className="py-3"
+              />
+              <button
+                onClick={() => handleSolve()}
+                disabled={loading}
+                className="flex-1 py-3 rounded-xl font-semibold text-white bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 active:scale-98 cursor-pointer"
+              >
+                {loading ? (
+                  <>
+                    <RotateCcw className="w-4 h-4 animate-spin" />
+                    <span>Computing Vector Space...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Calculate & Render Vectors</span>
+                  </>
+                )}
+              </button>
+            </div>
 
             {/* Error Notice */}
             {errorMsg && (

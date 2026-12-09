@@ -15,6 +15,15 @@ POLYNOMIAL_TERM_PATTERN = re.compile(
     r'([+-]?(?:\d+(?:\.\d+)?|\.\d+)?)(?:([a-zA-Z])(?:\^(\d+))?)?'
 )
 
+# LaTeX spacing commands (preserving \\ line breaks in systems/matrices)
+LATEX_SPACING_PATTERN = re.compile(
+    r'(?<!\\)\\(?:[,;:! ]|qquad\b|quad\b|enspace\b|thinspace\b|medspace\b|thickspace\b)'
+)
+
+def _strip_latex_spacing(s: str) -> str:
+    """Replace LaTeX spacing commands (e.g. '\\ ', '\\,', '\\quad') with plain spaces."""
+    return LATEX_SPACING_PATTERN.sub(' ', s)
+
 def fmt_num(num: Union[int, float]) -> str:
     """Format float/int nicely for output display and LaTeX representations."""
     if isinstance(num, int) or abs(num - round(num)) < 1e-9:
@@ -46,7 +55,7 @@ def parse_polynomial(equation: str) -> Tuple[Union[int, float], Union[int, float
     Handles terms on both sides of '=', arbitrary ordering, integer/float coefficients,
     and combining like terms.
     """
-    equation = equation.replace(" ", "")
+    equation = _strip_latex_spacing(equation).replace(" ", "")
     if '=' in equation:
         lhs_str, rhs_str = equation.split('=', 1)
     else:
@@ -60,8 +69,8 @@ def parse_polynomial(equation: str) -> Tuple[Union[int, float], Union[int, float
         for match in POLYNOMIAL_TERM_PATTERN.finditer(side_str):
             coeff_str, var_name, pow_str = match.groups()
             
-            # Skip empty matches
-            if not coeff_str and not var_name:
+            # Skip empty matches or standalone signs with no digits/variable
+            if not var_name and coeff_str in ("", "+", "-"):
                 continue
                 
             if coeff_str in ("", "+"):
@@ -155,69 +164,6 @@ def function_value(equation: str, x_val: float) -> Tuple[float, List[MathStep]]:
             return 0.0
     
     return indoor_solver(function, x_val), steps
-
-def derivative_value(equation: str, x_val: float) -> Tuple[float, List[MathStep]]:
-    steps = []
-    
-    # Fast path for polynomials
-    if not any(fn in equation.lower() for fn in ['sin', 'cos', 'exp', 'log', 'ln', '/']):
-        a, b, c, d = parse_polynomial(equation)
-        # Derivative of a*x^3 + b*x^2 + c*x + d is 3a*x^2 + 2b*x + c
-        val = (3 * a * x_val + 2 * b) * x_val + c
-        val_simplified = int(val) if abs(val - int(val)) < 1e-9 else round(val, 6)
-        
-        steps.append(MathStep(f"Differentiate polynomial terms",
-                              rf"f'(x) = {fmt_num(3*a)}x^2 + {fmt_num(2*b)}x + {fmt_num(c)}", "equation"))
-        steps.append(MathStep(f"Substitute x = {x_val} into derivative",
-                              rf"f'({x_val}) = {val_simplified}", "equation"))
-        return val_simplified, steps
-
-    # General AST derivative path
-    ast_expr = parse_expr(equation)
-    dx, steps_der = derive(ast_expr)
-    steps.extend(steps_der)
-    steps.append(MathStep(f"Substituting x with {x_val} to get the value for the derivative", to_latex(Const(x_val)), "equation"))
-    
-    def indoor_solver(node: Node, value: float) -> float:
-        if isinstance(node, Add):
-            left = indoor_solver(node.left, value)
-            right = indoor_solver(node.right, value)
-            steps.append(MathStep(f"Adding {left} and {right}", to_latex(Add(Const(left), Const(right))), "equation"))
-            return left + right
-        elif isinstance(node, Mul):
-            left = indoor_solver(node.left, value)
-            right = indoor_solver(node.right, value)
-            steps.append(MathStep(f"Multiplying {left} and {right}", to_latex(Mul(Const(left), Const(right))), "equation"))
-            return left * right
-        elif isinstance(node, Pow):
-            base = indoor_solver(node.base, value)
-            steps.append(MathStep(f"Raising {base} to the power of {node.exp}", to_latex(Pow(Const(base), node.exp)), "equation"))
-            return base ** node.exp
-        elif isinstance(node, Sin):
-            inner = indoor_solver(node.inner, value)
-            steps.append(MathStep(f"Taking the sine of {inner}", to_latex(Sin(Const(inner))), "equation"))
-            return math.sin(inner)
-        elif isinstance(node, Cos):
-            inner = indoor_solver(node.inner, value)
-            steps.append(MathStep(f"Taking the cosine of {inner}", to_latex(Cos(Const(inner))), "equation"))
-            return math.cos(inner)
-        elif isinstance(node, Exp):
-            inner = indoor_solver(node.inner, value)
-            steps.append(MathStep(f"Taking the exponential of {inner}", to_latex(Exp(Const(inner))), "equation"))
-            return math.exp(inner)
-        elif isinstance(node, Ln):
-            inner = indoor_solver(node.inner, value)
-            steps.append(MathStep(f"Taking the natural logarithm of {inner}", to_latex(Ln(Const(inner))), "equation"))
-            return math.log(inner)
-        elif isinstance(node, Var):
-            steps.append(MathStep(f"Substituting {node.name} with {value}", to_latex(Const(value)), "equation"))
-            return value
-        elif isinstance(node, Const):
-            return node.value
-        else:
-            return 0.0
-    
-    return indoor_solver(dx, x_val), steps
 
 def get_linear_coeffs(node: Node) -> Tuple[float, float]:
     """Recursively computes (a, b) coefficient pair for linear AST representation: a*x + b."""
@@ -735,7 +681,7 @@ def is_many_vars_system(input_val: Union[str, List[str]]) -> bool:
     return False
 
 def clean_math_expr(s: str) -> str:
-    s = s.strip()
+    s = _strip_latex_spacing(s).strip()
     s = re.sub(r'\\frac\{([^}]+)\}\{([^}]+)\}', r'((\1)/(\2))', s)
     s = s.replace(r'\cdot', '*').replace(r'\times', '*').replace('^', '**')
     s = s.replace('{', '(').replace('}', ')')
@@ -862,23 +808,6 @@ def parse_linear_ast(expr_str: str) -> LinearExpr:
         raise ValueError(f"Unsupported AST node: {type(node)}")
 
     return eval_node(tree)
-
-def is_equation_linear(eq_str: str) -> bool:
-    clean = clean_math_expr(eq_str)
-    if any(tok in clean for tok in ['**', 'sqrt', 'sin', 'cos', 'tan', 'exp', 'log', 'ln', 'abs']):
-        return False
-    if re.search(r'[a-zA-Z]\s*\*\s*[a-zA-Z]', clean):
-        return False
-    try:
-        if '=' in eq_str:
-            lhs_s, rhs_s = eq_str.split('=', 1)
-        else:
-            lhs_s, rhs_s = eq_str, "0"
-        parse_linear_ast(lhs_s)
-        parse_linear_ast(rhs_s)
-        return True
-    except Exception:
-        return False
 
 def parse_linear_equation(eq_str: str) -> Tuple[LinearExpr, Set[str], str, str]:
     eq_str = eq_str.strip()
@@ -1619,23 +1548,6 @@ def solve_equation(
 # PURE PYTHON POLYNOMIAL ENGINE (100% SCRATCH, ZERO SYMPY)
 # ==============================================================================
 
-def fmt_fraction_latex(frac: Union[Fraction, int, float]) -> str:
-    """Format a number or Fraction into clean, publication-quality LaTeX."""
-    if isinstance(frac, float):
-        if abs(frac - round(frac)) < 1e-9:
-            return str(int(round(frac)))
-        return f"{frac:.4g}"
-    if not isinstance(frac, Fraction):
-        try:
-            frac = Fraction(frac)
-        except Exception:
-            return str(frac)
-    if frac.denominator == 1:
-        return str(frac.numerator)
-    if frac < 0:
-        return rf"-\frac{{{abs(frac.numerator)}}}{{{frac.denominator}}}"
-    return rf"\frac{{{frac.numerator}}}{{{frac.denominator}}}"
-
 class PurePoly:
     """Pure-Python polynomial class represented as a sparse power->Fraction dictionary."""
     def __init__(self, coeffs: Dict[int, Union[Fraction, int, float]], var: str = 'x'):
@@ -1698,7 +1610,7 @@ def detect_variable(s: str) -> str:
 
 def parse_poly_ast(expr_str: str, var: str = 'x') -> Dict[int, Fraction]:
     """Parses algebraic expression using restricted Python AST into polynomial coefficient dict."""
-    s = expr_str.strip()
+    s = _strip_latex_spacing(expr_str).strip()
     if not s:
         return {}
     s = s.replace('^', '**')
@@ -1772,9 +1684,9 @@ def parse_poly_ast(expr_str: str, var: str = 'x') -> Dict[int, Fraction]:
 def parse_poly_regex(side_str: str, var: str = 'x') -> Dict[int, Fraction]:
     deg_map = {}
     pattern = re.compile(rf'([+-]?(?:\d+(?:\.\d+)?|\.\d+)?)(?:({var})(?:\^(\d+))?)?', re.IGNORECASE)
-    for match in pattern.finditer(side_str.replace(" ", "")):
+    for match in pattern.finditer(_strip_latex_spacing(side_str).replace(" ", "")):
         coeff_str, var_name, pow_str = match.groups()
-        if not coeff_str and not var_name:
+        if not var_name and coeff_str in ("", "+", "-"):
             continue
         if coeff_str in ("", "+"):
             coeff = Fraction(1)
@@ -1798,7 +1710,8 @@ def parse_poly_side(side_str: str, var: str = 'x') -> PurePoly:
         return PurePoly(coeffs, var)
 
 def parse_equation_to_poly(eq_str: str) -> Tuple[PurePoly, str, str, str]:
-    clean_str = re.sub(r'^(y|f\(x\))\s*=\s*', '', eq_str.strip(), flags=re.IGNORECASE)
+    clean_str = re.sub(r'\s+', ' ', _strip_latex_spacing(eq_str)).strip()
+    clean_str = re.sub(r'^(y|f\(x\))\s*=\s*', '', clean_str, flags=re.IGNORECASE)
     var = detect_variable(clean_str)
     if '=' in clean_str:
         lhs_str, rhs_str = clean_str.split('=', 1)
@@ -2282,6 +2195,8 @@ def solve_algebra_pure(input_str: str, allow_complex: bool = True) -> Tuple[str,
     Pure Python algebraic equation solver. Generates full step-by-step mathematical reasoning.
     Zero external dependencies.
     """
+    input_str = _strip_latex_spacing(input_str)
+
     if is_transcendental_equation(input_str):
         return solve_transcendental_equation(input_str)
 

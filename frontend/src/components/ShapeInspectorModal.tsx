@@ -9,13 +9,10 @@ import {
   Calculator,
   RotateCcw,
   Check,
-  ChevronRight,
   Info,
-  Maximize2,
   RefreshCw,
   Compass,
   Ruler,
-  Layers,
   ArrowRight
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";

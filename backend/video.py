@@ -48,7 +48,7 @@ import linear_algebra_solver as solvers
 import stats_engine
 import trigonometry
 from math_models import (
-    MathStep, Node, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln,
+    MathStep, Const, Var, Add, Mul, Pow, Sin, Cos, Exp, Ln,
     parse_expr, to_latex as ml_to_latex, to_string,
 )
 from voice import build_manim_voiceover_and_srt, mux_video_and_audio, synthesize_cached_clip
@@ -62,7 +62,6 @@ B3_BG         = "#0B0F17"  # Deep obsidian chalkboard
 B3_CARD       = "#131A26"  # Translucent card surface
 B3_CARD_EDGE  = "#243044"  # Subtle card border
 B3_BLUE       = "#58C4DD"  # Sky blue
-B3_DARK_BLUE  = "#29ABCA"  # Deep blue accent
 B3_TEAL       = "#5CD0B3"  # Mint teal
 B3_GREEN      = "#83C167"  # Emerald green
 B3_YELLOW     = "#F5D547"  # Notation yellow
@@ -184,25 +183,6 @@ def T(text, font_size=24, color=B3_WHITE, **kwargs):
 def _log_error(context: str):
     print(f"[video] {context} failed:", file=sys.stderr)
     traceback.print_exc()
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# COMPATIBILITY STUB
-# ══════════════════════════════════════════════════════════════════════════════
-
-class PiCreature(VGroup):
-    """Backwards-compatibility stub (character removed)."""
-    def __init__(self, *args, **kwargs):
-        super().__init__()
-
-    def look_at(self, *args, **kwargs):
-        return Wait(0.01)
-
-    def blink(self, *args, **kwargs):
-        return Wait(0.01)
-
-    def cheer(self, *args, **kwargs):
-        return Wait(0.01)
 
 
 # ══════════════════════════════════════════════════════════════════════════════
@@ -575,10 +555,6 @@ def make_3b1b_annotation(text: str, color=B3_GOLD, width=12.2):
 def swap(old, new):
     """Clean cross-fade (instead of letter-morphing ReplacementTransform)."""
     return [FadeTransform(old, new)]
-
-
-def place_panel(mob, y=-0.1):
-    return fit(mob, PANEL_W, PANEL_H).move_to([PANEL_X, y, 0])
 
 
 def detect_rule(description: str):

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
   GraduationCap,
   Sparkles,
@@ -6,27 +6,21 @@ import {
   BookOpen,
   CheckCircle2,
   XCircle,
-  HelpCircle,
   Copy,
   Check,
   ChevronRight,
-  ChevronDown,
   RefreshCw,
   Scale,
   Scroll,
   Layers,
-  ArrowRight,
   ShieldCheck,
   FileCheck,
-  Share2,
   Lightbulb,
-  Cpu,
-  Table as TableIcon,
-  Play,
-  RotateCcw
+  Table as TableIcon
 } from "lucide-react";
 import { KatexMath } from "./Whiteboard";
-import { ThemeType, ProofResult, ProofStep, ProofPreset, StepVerificationResult } from "../types";
+import OcrUploadButton from "./OcrUploadButton";
+import { ThemeType, ProofResult, ProofPreset, StepVerificationResult } from "../types";
 import { BOARD_THEMES } from "./boards/themePalette";
 
 
@@ -42,7 +36,6 @@ export default function ProofEngine({
   onSendToStudio
 }: ProofEngineProps) {
   const [statementInput, setStatementInput] = useState<string>(initialStatement);
-  const [activeStatement, setActiveStatement] = useState<string>(initialStatement);
   const [selectedMethod, setSelectedMethod] = useState<string>("auto");
   const [proof, setProof] = useState<ProofResult | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
@@ -120,7 +113,6 @@ export default function ProofEngine({
 
       const data: ProofResult = await res.json();
       setProof(data);
-      setActiveStatement(stmt.trim());
 
       // Smart tab selection based on proof type
       if (data.proof_type === "induction" && data.induction_data) {
@@ -335,6 +327,19 @@ export default function ProofEngine({
                   style={{ borderColor: colors.border }}
                 />
               </div>
+
+              <OcrUploadButton
+                mode="question"
+                isLight={isLight}
+                disabled={loading}
+                title="Upload an image of a theorem or statement to prove"
+                onExtracted={(text) => {
+                  setErrorMsg(null);
+                  setStatementInput(text);
+                  handleProve(text, selectedMethod);
+                }}
+                onError={(msg) => setErrorMsg(msg)}
+              />
 
               <button
                 type="submit"
