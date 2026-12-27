@@ -251,10 +251,7 @@ export default function PaymentModal({
         // Redirect to real Stripe-hosted checkout page
         window.location.href = data.checkout_url;
       } else {
-        // Fallback to in-app direct checkout if Stripe keys are not configured
-        setPaymentMethod("card");
-        fillTestCard("visa");
-        setError(data.message || "Stripe keys not set in backend/.env. Using direct sandbox checkout.");
+        setError(data.message || "Payments are not configured.");
       }
     } catch (err: any) {
       setError(err.message);
@@ -273,6 +270,11 @@ export default function PaymentModal({
       await handleStripeCheckout();
       return;
     }
+
+    // Direct (non-Stripe) checkout is disabled server-side; premium is
+    // granted only via verified Stripe Checkout.
+    setError("Payments are not configured. Please try again later.");
+    return;
 
     if (!userToken) {
       setError("Please sign in or register to complete your academic fellowship ascension.");
@@ -877,7 +879,7 @@ export default function PaymentModal({
                       <div className="flex gap-2">
                         <input
                           type="text"
-                          placeholder="e.g. FELLOW50, GAUSS"
+                          placeholder="e.g. FELLOW50"
                           value={couponInput}
                           onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                           className="flex-1 bg-[#0b1610] border border-amber-900/40 rounded-lg px-3 py-2 text-xs text-amber-100 placeholder:text-amber-200/30 focus:outline-none focus:border-amber-400 font-mono uppercase"
@@ -906,14 +908,6 @@ export default function PaymentModal({
                             className="text-[10px] text-amber-300 hover:text-amber-100 underline cursor-pointer font-mono"
                           >
                             FELLOW50 (50% Off)
-                          </button>
-                          <span className="text-amber-200/30">•</span>
-                          <button
-                            type="button"
-                            onClick={() => handleApplyCoupon("GAUSS")}
-                            className="text-[10px] text-emerald-400 hover:text-emerald-200 underline cursor-pointer font-mono"
-                          >
-                            GAUSS (100% Scholarship)
                           </button>
                         </div>
                       )}

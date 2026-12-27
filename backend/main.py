@@ -269,11 +269,6 @@ class CheckoutRequest(BaseModel):
     token: Optional[str] = None
     plan_id: Optional[str] = "fellow"  # "fellow" | "patron"
     billing_cycle: Optional[str] = "monthly"  # "monthly" | "yearly" | "lifetime"
-    payment_method: Optional[str] = "card"  # "card" | "paypal" | "apple_pay" | "google_pay"
-    card_number: Optional[str] = None
-    card_name: Optional[str] = None
-    card_expiry: Optional[str] = None
-    card_cvv: Optional[str] = None
     coupon_code: Optional[str] = None
 
 class ValidateCouponRequest(BaseModel):
@@ -983,10 +978,7 @@ if STRIPE_SECRET_KEY:
 COUPON_CODES = {
     "FELLOW50": {"type": "percent", "value": 50, "description": "50% Academic Fellowship Grant"},
     "EULER": {"type": "fixed", "value": 5.0, "description": "$5.00 Leonhard Euler Heritage Credit"},
-    "GAUSS": {"type": "percent", "value": 100, "description": "100% Carl Friedrich Gauss Full Scholarship"},
-    "SCHOLAR100": {"type": "percent", "value": 100, "description": "100% Mathematical Scholar Waiver"},
     "MATH10": {"type": "percent", "value": 10, "description": "10% Pure Mathematics Society Discount"},
-    "RAMANUJAN": {"type": "percent", "value": 100, "description": "100% Srinivasa Ramanujan Honorary Fellowship"},
 }
 
 PLAN_PRICING = {
@@ -1004,35 +996,9 @@ def get_payment_config():
         "stripe_enabled": stripe_active,
         "publishable_key": STRIPE_PUBLISHABLE_KEY if stripe_active else None,
         "mode": mode,
-        "supported_methods": ["stripe_checkout", "card", "paypal", "apple_pay", "google_pay"]
+        "supported_methods": ["stripe_checkout"]
     }
 
-
-def luhn_check(number: str) -> bool:
-    digits = [int(c) for c in re.sub(r"\D", "", number)]
-    if len(digits) < 13 or len(digits) > 19:
-        return False
-    checksum = 0
-    reverse_digits = digits[::-1]
-    for i, d in enumerate(reverse_digits):
-        if i % 2 == 1:
-            doubled = d * 2
-            checksum += (doubled - 9) if doubled > 9 else doubled
-        else:
-            checksum += d
-    return checksum % 10 == 0
-
-def detect_card_brand(number: str) -> str:
-    clean = re.sub(r"\D", "", number)
-    if clean.startswith("4"):
-        return "visa"
-    elif clean.startswith(("51", "52", "53", "54", "55")) or (len(clean) >= 4 and 2221 <= int(clean[:4]) <= 2720):
-        return "mastercard"
-    elif clean.startswith(("34", "37")):
-        return "amex"
-    elif clean.startswith(("6011", "65")) or (len(clean) >= 3 and 644 <= int(clean[:3]) <= 649):
-        return "discover"
-    return "card"
 
 def calculate_plan_total(cycle: str, coupon_code: Optional[str] = None):
     cycle = cycle.lower() if cycle else "monthly"
@@ -1075,6 +1041,8 @@ async def validate_coupon_api(req: ValidateCouponRequest):
             "discount_amount": calc["discount"],
             "final_price": calc["total"]
         }
+    raise HTTPException(status_code=404, detail="Invalid coupon code.")
+
 @app.post("/api/payment/create-checkout-session")
 async def create_checkout_session(
     req: CreateStripeSessionRequest,
@@ -1092,11 +1060,7 @@ async def create_checkout_session(
     calc = calculate_plan_total(cycle, req.coupon_code)
 
     if not STRIPE_SECRET_KEY:
-        return {
-            "fallback_to_direct": True,
-            "stripe_enabled": False,
-            "message": "STRIPE_SECRET_KEY is not configured in backend/.env. Use direct Academy checkout."
-        }
+        raise HTTPException(status_code=503, detail="Payments are not configured.")
 
     customer_id = getattr(user, "stripe_customer_id", None)
     if not customer_id:
@@ -1165,79 +1129,87 @@ async def create_checkout_session(
 
 @app.get("/api/payment/verify-session")
 async def verify_checkout_session(session_id: str, authorization: Optional[str] = Header(None)):
-    token = authorization
+    token = authorization.replace("Bearer ", "").strip() if authorization else None
     user = get_user_by_token(token) if token else None
-
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication token required")
     if not STRIPE_SECRET_KEY:
         raise HTTPException(status_code=400, detail="Stripe is not configured in backend/.env")
 
     try:
         checkout_session = stripe.checkout.Session.retrieve(session_id)
-        if getattr(checkout_session, "payment_status", None) not in ("paid", "complete") and getattr(checkout_session, "status", None) != "complete":
+        if getattr(checkout_session, "payment_status", None) != "paid":
             raise HTTPException(status_code=400, detail="Payment has not been completed on Stripe.")
 
         meta = getattr(checkout_session, "metadata", {}) or {}
-        user_id = meta.get("user_id") or getattr(checkout_session, "client_reference_id", None) or (user.id if user else None)
+        owner_id = meta.get("user_id") or getattr(checkout_session, "client_reference_id", None)
+        if owner_id != user.id:
+            raise HTTPException(status_code=403, detail="This checkout session belongs to another account.")
         cycle = meta.get("billing_cycle", "yearly")
         coupon = meta.get("coupon_code")
 
         amount_paid = (getattr(checkout_session, "amount_total", 0) or 0) / 100.0
         customer_id = getattr(checkout_session, "customer", None)
         subscription_id = getattr(checkout_session, "subscription", None)
+        payment_intent_id = str(getattr(checkout_session, "payment_intent", "") or "")
 
-        invoice_number = f"INV-2026-{secrets.token_hex(3).upper()}"
         now = datetime.utcnow()
         renews_at = now + timedelta(days=365 if cycle == "yearly" else (36500 if cycle == "lifetime" else 30))
 
         with db.get_db_context() as session:
-            db_user = repository.get_user_by_id(session, user_id) if user_id else None
-            if not db_user and getattr(checkout_session, "customer_email", None):
-                db_user = repository.get_user_by_email(session, checkout_session.customer_email)
+            db_user = repository.get_user_by_id(session, user.id)
             if not db_user:
                 raise HTTPException(status_code=404, detail="User account not found for verified session")
 
-            invoice = repository.create_payment_invoice(
-                db=session,
-                user_id=db_user.id,
-                invoice_number=invoice_number,
-                amount=amount_paid,
-                currency="USD",
-                plan_name=f"Academy Fellow ({cycle.capitalize()})",
-                billing_cycle=cycle,
-                status="paid",
-                payment_method="Stripe Checkout",
-                card_last4="STRIPE",
-                card_brand="stripe",
-                discount_applied=0.0,
-                coupon_code=coupon,
-                receipt_url=f"/api/payment/invoice/{invoice_number}/receipt",
-                stripe_payment_intent_id=str(getattr(checkout_session, "payment_intent", "") or ""),
-                stripe_invoice_id=str(getattr(checkout_session, "invoice", "") or "")
-            )
+            # Idempotency: one invoice per Stripe payment intent.
+            invoice = (repository.get_invoice_by_stripe_payment_intent(session, payment_intent_id)
+                       if payment_intent_id else None)
+            if invoice is None:
+                invoice_number = f"INV-{datetime.utcnow().year}-{secrets.token_hex(8).upper()}"
+                invoice = repository.create_payment_invoice(
+                    db=session,
+                    user_id=db_user.id,
+                    invoice_number=invoice_number,
+                    amount=amount_paid,
+                    currency="USD",
+                    plan_name=f"Academy Fellow ({cycle.capitalize()})",
+                    billing_cycle=cycle,
+                    status="paid",
+                    payment_method="Stripe Checkout",
+                    card_last4="STRIPE",
+                    card_brand="stripe",
+                    discount_applied=0.0,
+                    coupon_code=coupon,
+                    receipt_url=f"/api/payment/invoice/{invoice_number}/receipt",
+                    stripe_payment_intent_id=payment_intent_id,
+                    stripe_invoice_id=str(getattr(checkout_session, "invoice", "") or "")
+                )
 
-            repository.update_user_subscription(
-                db=session,
-                user=db_user,
-                is_premium=True,
-                subscription_tier="patron" if cycle == "lifetime" else "fellow",
-                subscription_cycle=cycle,
-                subscription_status="active",
-                subscription_renews_at=renews_at,
-                payment_method_last4="STRIPE",
-                payment_method_brand="stripe",
-                stripe_customer_id=customer_id,
-                stripe_subscription_id=subscription_id
-            )
+                repository.update_user_subscription(
+                    db=session,
+                    user=db_user,
+                    is_premium=True,
+                    subscription_tier="patron" if cycle == "lifetime" else "fellow",
+                    subscription_cycle=cycle,
+                    subscription_status="active",
+                    subscription_renews_at=renews_at,
+                    payment_method_last4="STRIPE",
+                    payment_method_brand="stripe",
+                    stripe_customer_id=customer_id,
+                    stripe_subscription_id=subscription_id
+                )
 
-            clean_token = token.replace("Bearer ", "").strip() if token else db_user.session_token
             return {
                 "success": True,
                 "message": "Stripe payment verified and fellowship activated!",
                 "invoice": invoice.to_dict(),
-                "user": build_user_response(db_user, session_token=clean_token)
+                # Do not mint fresh tokens here; echo the caller's existing session.
+                "user": build_user_response(db_user, session_token=token, refresh_token=None),
             }
     except stripe.error.StripeError as e:
         raise HTTPException(status_code=400, detail=f"Stripe error: {e.user_message or str(e)}")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -1246,19 +1218,16 @@ async def stripe_webhook(request: Request):
     payload = await request.body()
     sig_header = request.headers.get("stripe-signature")
 
-    event = None
-    if STRIPE_WEBHOOK_SECRET and sig_header:
-        try:
-            event = stripe.Webhook.construct_event(payload, sig_header, STRIPE_WEBHOOK_SECRET)
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid payload")
-        except stripe.error.SignatureVerificationError:
-            raise HTTPException(status_code=400, detail="Invalid Stripe webhook signature")
-    else:
-        try:
-            event = json.loads(payload.decode("utf-8"))
-        except Exception:
-            raise HTTPException(status_code=400, detail="Malformed JSON webhook body")
+    if not STRIPE_WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="Stripe webhook secret is not configured.")
+    if not sig_header:
+        raise HTTPException(status_code=400, detail="Missing Stripe signature.")
+    try:
+        event = stripe.Webhook.construct_event(payload, sig_header, STRIPE_WEBHOOK_SECRET)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid payload")
+    except stripe.error.SignatureVerificationError:
+        raise HTTPException(status_code=400, detail="Invalid Stripe webhook signature")
 
     event_type = event.get("type")
     data_object = event.get("data", {}).get("object", {})
@@ -1315,143 +1284,17 @@ async def create_customer_portal(authorization: Optional[str] = Header(None)):
 
 @app.post("/api/payment/checkout")
 async def payment_checkout(req: CheckoutRequest, authorization: Optional[str] = Header(None)):
-    token = req.token or authorization
-    if not token:
-        raise HTTPException(status_code=401, detail="Authentication token required for checkout")
-    
-    user = get_user_by_token(token)
-    if not user:
-        raise HTTPException(status_code=401, detail="Invalid or expired session token")
-
-    cycle = (req.billing_cycle or "monthly").lower()
-    calc = calculate_plan_total(cycle, req.coupon_code)
-    
-    method = req.payment_method or "card"
-    card_brand = "unknown"
-    card_last4 = "0000"
-
-    # Card verification if payment method is card and amount > 0
-    if method == "card":
-        card_num = (req.card_number or "").replace(" ", "").strip()
-        if not card_num:
-            raise HTTPException(status_code=400, detail="Credit card number is required")
-        
-        # Allow standard test cards (4242..., 5555..., 3782...) or validate Luhn
-        if not (card_num.startswith("4242") or card_num.startswith("5555") or card_num.startswith("3782") or luhn_check(card_num)):
-            raise HTTPException(status_code=400, detail="Invalid credit card number checksum (Luhn check failed)")
-        
-        card_brand = detect_card_brand(card_num)
-        card_last4 = card_num[-4:] if len(card_num) >= 4 else "4242"
-
-        if not req.card_name or len(req.card_name.strip()) < 2:
-            raise HTTPException(status_code=400, detail="Cardholder name is required")
-        
-        if not req.card_expiry or "/" not in req.card_expiry:
-            raise HTTPException(status_code=400, detail="Invalid expiry date format. Use MM/YY")
-        
-        exp_parts = req.card_expiry.split("/")
-        try:
-            exp_m = int(exp_parts[0])
-            exp_y = int("20" + exp_parts[1]) if len(exp_parts[1]) == 2 else int(exp_parts[1])
-            now = datetime.utcnow()
-            if exp_m < 1 or exp_m > 12 or (exp_y < now.year) or (exp_y == now.year and exp_m < now.month):
-                raise HTTPException(status_code=400, detail="Credit card has expired")
-        except ValueError:
-            raise HTTPException(status_code=400, detail="Invalid expiration date")
-        
-        if not req.card_cvv or len(req.card_cvv) < 3:
-            raise HTTPException(status_code=400, detail="Security code (CVV) is invalid")
-    elif method == "paypal":
-        card_brand = "paypal"
-        card_last4 = "PAYP"
-    elif method in ("apple_pay", "google_pay"):
-        card_brand = method
-        card_last4 = "WALT"
-    else:
-        card_brand = "academic"
-        card_last4 = "ACAD"
-
-    # Calculate renewal date
-    now = datetime.utcnow()
-    if cycle == "yearly":
-        renews_at = now + timedelta(days=365)
-    elif cycle == "lifetime":
-        renews_at = now + timedelta(days=36500)
-    else:
-        renews_at = now + timedelta(days=30)
-
-    # Generate unique invoice number
-    invoice_number = f"INV-2026-{secrets.token_hex(3).upper()}"
-
-    with db.get_db_context() as session:
-        db_user = repository.get_user_by_id(session, user.id)
-        if not db_user:
-            raise HTTPException(status_code=404, detail="User account not found")
-
-        # Record payment invoice
-        payment_method_display = f"{card_brand.capitalize()} •••• {card_last4}" if method == "card" else method.upper()
-        invoice = repository.create_payment_invoice(
-            db=session,
-            user_id=db_user.id,
-            invoice_number=invoice_number,
-            amount=calc["total"],
-            currency="USD",
-            plan_name=calc["plan_name"],
-            billing_cycle=cycle,
-            status="paid",
-            payment_method=payment_method_display,
-            card_last4=card_last4,
-            card_brand=card_brand,
-            discount_applied=calc["discount"],
-            coupon_code=req.coupon_code.strip().upper() if req.coupon_code else None,
-            receipt_url=f"/api/payment/invoice/{invoice_number}/receipt"
-        )
-
-        # Upgrade User subscription status
-        repository.update_user_subscription(
-            db=session,
-            user=db_user,
-            is_premium=True,
-            subscription_tier="patron" if cycle == "lifetime" else "fellow",
-            subscription_cycle=cycle,
-            subscription_status="active",
-            subscription_renews_at=renews_at,
-            payment_method_last4=card_last4,
-            payment_method_brand=card_brand
-        )
-
-        clean_token = token.replace("Bearer ", "").strip()
-        response_user = build_user_response(db_user, session_token=clean_token)
-        invoice_dict = invoice.to_dict()
-
-    return {
-        "success": True,
-        "message": f"Successfully ascended to {calc['plan_name']}!",
-        "invoice": invoice_dict,
-        "user": response_user
-    }
+    raise HTTPException(
+        status_code=410,
+        detail="Direct checkout is disabled. Use Stripe Checkout via /api/payment/create-checkout-session.",
+    )
 
 @app.post("/api/payment/upgrade")
 async def payment_upgrade_legacy(req: Request, authorization: Optional[str] = Header(None)):
-    """Backward-compatible endpoint for existing client calls."""
-    try:
-        body = await req.json()
-    except Exception:
-        body = {}
-    
-    checkout_req = CheckoutRequest(
-        token=body.get("token"),
-        plan_id=body.get("plan_id", "fellow"),
-        billing_cycle=body.get("billing_cycle", "monthly"),
-        payment_method=body.get("payment_method", "card"),
-        card_number=body.get("card_number", "4242 4242 4242 4242"),
-        card_name=body.get("card_name", "Scholar Fellow"),
-        card_expiry=body.get("card_expiry", "12/28"),
-        card_cvv=body.get("card_cvv", "123"),
-        coupon_code=body.get("coupon_code")
+    raise HTTPException(
+        status_code=410,
+        detail="This endpoint is retired. Use Stripe Checkout via /api/payment/create-checkout-session.",
     )
-    result = await payment_checkout(checkout_req, authorization)
-    return result["user"]
 
 @app.get("/api/payment/subscription")
 async def get_subscription_status(authorization: Optional[str] = Header(None)):
@@ -1545,10 +1388,17 @@ async def get_invoice_details(invoice_number: str, authorization: Optional[str] 
         return inv.to_dict()
 
 @app.get("/api/payment/invoice/{invoice_number}/receipt")
-async def render_invoice_receipt(invoice_number: str):
+async def render_invoice_receipt(
+    invoice_number: str,
+    authorization: Optional[str] = Header(None),
+    session_token: Optional[str] = Cookie(None),
+):
+    user = get_user_by_token(authorization or session_token)
+    if not user:
+        raise HTTPException(status_code=401, detail="Authentication token required")
     with db.get_db_context() as session:
         inv = repository.get_invoice_by_number(session, invoice_number)
-        if not inv:
+        if not inv or inv.user_id != user.id:
             raise HTTPException(status_code=404, detail="Invoice receipt not found")
         db_user = repository.get_user_by_id(session, inv.user_id)
         user_email = db_user.email if db_user else "fellow@mathmotion.academy"
