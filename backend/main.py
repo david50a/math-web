@@ -65,6 +65,8 @@ from security import (
     log_security_event,
     get_security_telemetry,
     constant_time_verify,
+    pbkdf2_hash,
+    password_needs_rehash,
     SESSION_EXPIRY_SECONDS,
     create_access_token,
     create_refresh_token,
@@ -172,12 +174,7 @@ app.include_router(video_router)
 
 # Password Hashing Helpers
 def hash_password(password: str, salt: bytes = None) -> str:
-    if salt is None:
-        salt = os.urandom(16)
-    else:
-        salt = bytes.fromhex(salt)
-    key = hashlib.pbkdf2_hmac('sha256', password.encode('utf-8'), salt, 100000)
-    return salt.hex() + ":" + key.hex()
+    return pbkdf2_hash(password)
 
 def verify_password(stored_password: str, provided_password: str) -> bool:
     return constant_time_verify(stored_password, provided_password)
@@ -487,6 +484,11 @@ async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
             })
             raise HTTPException(status_code=401, detail="Invalid email or password.")
         
+        # Transparently upgrade legacy password hashes to current parameters
+        if password_needs_rehash(user.password):
+            user.password = hash_password(req.password)
+            session.commit()
+
         # Reset failure counters on successful signin & record successful password attempt
         limiter.reset_failures(f"lock:ip:{client_ip}")
         limiter.reset_failures(f"lock:email:{email}")

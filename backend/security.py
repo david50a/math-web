@@ -504,15 +504,34 @@ def get_client_ip(request: Request) -> str:
     return chain[0] if chain else direct
 
 
+PBKDF2_ITERATIONS = 600_000
+
+def pbkdf2_hash(password: str) -> str:
+    salt = os.urandom(16)
+    key = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt.hex()}${key.hex()}"
+
+def password_needs_rehash(stored_password: str) -> bool:
+    parts = (stored_password or "").split("$")
+    return not (len(parts) == 4 and parts[0] == "pbkdf2_sha256"
+                and parts[1].isdigit() and int(parts[1]) >= PBKDF2_ITERATIONS)
+
 def constant_time_verify(stored_password: str, provided_password: str) -> bool:
     """
     Prevents side-channel timing attacks by verifying password hashes
     in constant time using secrets.compare_digest.
+    Supports the current pbkdf2_sha256$<iterations>$<salt>$<key> format and
+    the legacy salt_hex:key_hex format (100k iterations).
     """
     try:
-        salt_hex, key_hex = stored_password.split(":")
-        salt = bytes.fromhex(salt_hex)
-        key = hashlib.pbkdf2_hmac('sha256', provided_password.encode('utf-8'), salt, 100000)
+        if stored_password.startswith("pbkdf2_sha256$"):
+            _, iterations, salt_hex, key_hex = stored_password.split("$")
+            iterations = int(iterations)
+        else:  # legacy "salt_hex:key_hex" at 100k
+            salt_hex, key_hex = stored_password.split(":")
+            iterations = 100_000
+        key = hashlib.pbkdf2_hmac("sha256", provided_password.encode("utf-8"),
+                                   bytes.fromhex(salt_hex), iterations)
         return secrets.compare_digest(key.hex(), key_hex)
     except Exception:
         return False
@@ -1082,7 +1101,7 @@ def get_security_telemetry(
 
     return {
         "status": "operational_hardened",
-        "cipher_mode": "PBKDF2-HMAC-SHA256 (100k rounds) + Constant-Time Digestion",
+        "cipher_mode": "PBKDF2-HMAC-SHA256 (600k rounds) + Constant-Time Digestion",
         "session_ttl_days": SESSION_EXPIRY_SECONDS // 86400,
         "active_lockouts": stats["active_lockouts"],
         "monitored_keys": stats["tracked_rate_keys"],
