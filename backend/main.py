@@ -126,6 +126,8 @@ except ImportError as e:
 
 app = FastAPI()
 
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() != "false"
+
 # Secure Media Directory
 MEDIA_DIR = os.path.join(BASE_DIR, "media")
 if not os.path.exists(MEDIA_DIR):
@@ -189,7 +191,7 @@ def get_user_by_token(token: str):
     
     # 1. Try decoding as JWT access token
     jwt_payload = decode_jwt_token(clean_token)
-    if jwt_payload and jwt_payload.get("sub"):
+    if jwt_payload and jwt_payload.get("sub") and jwt_payload.get("type") == "access":
         with db.get_db_context() as session:
             user = repository.get_user_by_id(session, jwt_payload["sub"])
             if user:
@@ -243,9 +245,6 @@ class UserResponse(BaseModel):
 class OAuthLoginRequest(BaseModel):
     provider: str  # "google" | "github"
     credential: Optional[str] = None
-    email: Optional[str] = None
-    name: Optional[str] = None
-    avatar_url: Optional[str] = None
 
 class RefreshTokenRequest(BaseModel):
     refresh_token: str
@@ -429,6 +428,7 @@ async def auth_signup(req: UserSignUp, raw_req: Request, res: Response):
         value=session_token,
         httponly=True,
         samesite="lax",
+        secure=COOKIE_SECURE,
         max_age=SESSION_EXPIRY_SECONDS
     )
 
@@ -519,6 +519,7 @@ async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
         value=session_token,
         httponly=True,
         samesite="lax",
+        secure=COOKIE_SECURE,
         max_age=SESSION_EXPIRY_SECONDS
     )
 
@@ -540,6 +541,46 @@ async def auth_signin(req: UserSignIn, raw_req: Request, res: Response):
         refresh_token=refresh_token
     )
 
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GITHUB_CLIENT_ID = os.getenv("GITHUB_CLIENT_ID", "").strip()
+
+async def _verify_oauth_identity(provider: str, credential: Optional[str]):
+    """Return (email, display_name, avatar_url) from provider-verified data only."""
+    if not credential:
+        raise HTTPException(status_code=401, detail="Missing OAuth credential.")
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        if provider == "google":
+            if not GOOGLE_CLIENT_ID:
+                raise HTTPException(status_code=503, detail="Google sign-in is not configured.")
+            r = await client.get("https://oauth2.googleapis.com/tokeninfo",
+                                 params={"id_token": credential})
+            if r.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid Google credential.")
+            claims = r.json()
+            if claims.get("aud") != GOOGLE_CLIENT_ID:
+                raise HTTPException(status_code=401, detail="Google credential was not issued for this app.")
+            if claims.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+                raise HTTPException(status_code=401, detail="Invalid Google token issuer.")
+            if str(claims.get("email_verified")).lower() != "true" or not claims.get("email"):
+                raise HTTPException(status_code=401, detail="Google account email is not verified.")
+            return claims["email"].strip().lower(), claims.get("name"), claims.get("picture")
+        # github: credential is an OAuth access token obtained via the code flow
+        if not GITHUB_CLIENT_ID:
+            raise HTTPException(status_code=503, detail="GitHub sign-in is not configured.")
+        headers = {"Authorization": f"Bearer {credential}",
+                   "Accept": "application/vnd.github+json"}
+        r = await client.get("https://api.github.com/user", headers=headers)
+        if r.status_code != 200:
+            raise HTTPException(status_code=401, detail="Invalid GitHub credential.")
+        profile = r.json()
+        r = await client.get("https://api.github.com/user/emails", headers=headers)
+        if r.status_code != 200:
+            raise HTTPException(status_code=401, detail="Could not read GitHub email addresses.")
+        primary = next((e for e in r.json() if e.get("primary") and e.get("verified")), None)
+        if not primary:
+            raise HTTPException(status_code=401, detail="GitHub account has no verified primary email.")
+        return primary["email"].strip().lower(), profile.get("name") or profile.get("login"), profile.get("avatar_url")
+
 @app.post("/api/auth/oauth", response_model=UserResponse)
 async def auth_oauth(req: OAuthLoginRequest, raw_req: Request, res: Response):
     """
@@ -551,17 +592,12 @@ async def auth_oauth(req: OAuthLoginRequest, raw_req: Request, res: Response):
     if provider not in ["google", "github"]:
         raise HTTPException(status_code=400, detail="Unsupported OAuth provider.")
 
-    # Email identification
-    if not req.email:
-        raise HTTPException(status_code=400, detail="OAuth provider did not supply an email.")
-    email = req.email.strip().lower()
-
+    email, verified_name, verified_avatar = await _verify_oauth_identity(provider, req.credential)
     valid_email, email_err = validate_email_format(email)
     if not valid_email:
         raise HTTPException(status_code=400, detail=email_err)
-
-    display_name = req.name.strip() if req.name else email.split("@")[0]
-    avatar_url = req.avatar_url.strip() if req.avatar_url else None
+    display_name = verified_name or email.split("@")[0]
+    avatar_url = verified_avatar
 
     with db.get_db_context() as session:
         user = repository.get_user_by_email(session, email)
@@ -602,6 +638,7 @@ async def auth_oauth(req: OAuthLoginRequest, raw_req: Request, res: Response):
         value=session_token,
         httponly=True,
         samesite="lax",
+        secure=COOKIE_SECURE,
         max_age=SESSION_EXPIRY_SECONDS
     )
 
@@ -655,6 +692,7 @@ async def auth_refresh(req: RefreshTokenRequest, raw_req: Request, res: Response
         value=new_access_token,
         httponly=True,
         samesite="lax",
+        secure=COOKIE_SECURE,
         max_age=SESSION_EXPIRY_SECONDS
     )
 
@@ -823,7 +861,7 @@ async def auth_signout(
                 repository.revoke_session(session, token_hash)
             log_security_event("AUTH_SIGNOUT", "INFO", client_ip, "/api/auth/signout", {"status": "token_revoked"})
     
-    res.delete_cookie(key="session_token", path="/", httponly=True, samesite="lax")
+    res.delete_cookie(key="session_token", path="/", httponly=True, samesite="lax", secure=COOKIE_SECURE)
     return {"success": True, "detail": "Session token successfully revoked."}
 
 def build_user_response(user, session_token: Optional[str] = None, refresh_token: Optional[str] = None) -> UserResponse:

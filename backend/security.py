@@ -1,3 +1,4 @@
+import ipaddress
 import os
 import re
 import time
@@ -10,9 +11,14 @@ from fastapi import HTTPException, Request
 
 # Security Configuration Constants
 SESSION_EXPIRY_SECONDS = 7 * 24 * 3600  # 7 days
-JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "scholar-axiom-mathematical-jwt-secure-secret-key-32bytes-hex-99221144")
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "").strip()
+if len(JWT_SECRET_KEY) < 32:
+    raise RuntimeError(
+        "JWT_SECRET_KEY env var is missing or too short (>=32 chars). "
+        "Generate one: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+    )
 JWT_ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_SECONDS = 3600 * 24  # 24 hours
+ACCESS_TOKEN_EXPIRE_SECONDS = 3600  # 1 hour
 REFRESH_TOKEN_EXPIRE_SECONDS = 3600 * 24 * 30  # 30 days
 RESET_CODE_EXPIRE_SECONDS = 900  # 15 minutes
 MAX_PASSWORD_LENGTH = 128
@@ -472,12 +478,30 @@ def extract_device_info(request: Request, tls_info: Optional[Dict[str, Any]] = N
     }
 
 
+_TRUSTED_PROXIES = [
+    ipaddress.ip_network(p.strip())
+    for p in os.getenv("TRUSTED_PROXIES", "").split(",") if p.strip()
+]
+
+def _is_trusted_proxy(ip: str) -> bool:
+    try:
+        addr = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return any(addr in net for net in _TRUSTED_PROXIES)
+
 def get_client_ip(request: Request) -> str:
-    """Extract client IP safely from forwarded headers or direct connection."""
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "127.0.0.1"
+    """Client IP; X-Forwarded-For is honored only from configured trusted proxies."""
+    direct = request.client.host if request.client else "127.0.0.1"
+    if not _is_trusted_proxy(direct):
+        return direct
+    forwarded = request.headers.get("x-forwarded-for", "")
+    chain = [p.strip() for p in forwarded.split(",") if p.strip()]
+    # Walk right-to-left: first non-proxy hop is the real client.
+    for hop in reversed(chain):
+        if not _is_trusted_proxy(hop):
+            return hop
+    return chain[0] if chain else direct
 
 
 def constant_time_verify(stored_password: str, provided_password: str) -> bool:
