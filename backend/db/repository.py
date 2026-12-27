@@ -486,6 +486,13 @@ def get_user_invoices(db: Session, user_id: str, limit: int = 50) -> List[Paymen
 def get_invoice_by_number(db: Session, invoice_number: str) -> Optional[PaymentInvoice]:
     return db.query(PaymentInvoice).filter(PaymentInvoice.invoice_number == invoice_number).first()
 
+def get_invoice_by_stripe_payment_intent(db: Session, payment_intent_id: str) -> Optional[PaymentInvoice]:
+    if not payment_intent_id:
+        return None
+    return (db.query(PaymentInvoice)
+            .filter(PaymentInvoice.stripe_payment_intent_id == payment_intent_id)
+            .first())
+
 def get_user_by_stripe_customer_id(db: Session, stripe_customer_id: str) -> Optional[User]:
     if not stripe_customer_id:
         return None
