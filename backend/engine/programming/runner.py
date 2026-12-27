@@ -1,7 +1,9 @@
 import ast
 import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Dict, List
 
@@ -9,6 +11,18 @@ from .models import ExecutionReport, ProgrammingProblem, TestCase, TestCaseResul
 
 _ALLOWED_IMPORTS = {"typing", "math", "collections"}
 _FORBIDDEN_CALLS = {"eval", "exec", "compile", "open", "__import__", "input", "breakpoint"}
+
+try:
+    import resource
+except ImportError:  # non-POSIX (e.g. Windows dev)
+    resource = None
+
+
+def _limit_resources():
+    resource.setrlimit(resource.RLIMIT_CPU, (2, 2))
+    resource.setrlimit(resource.RLIMIT_AS, (512 * 1024 * 1024,) * 2)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (1024 * 1024,) * 2)
+    resource.setrlimit(resource.RLIMIT_NPROC, (32, 32))
 
 
 _DEFAULT_TESTS: Dict[str, List[TestCase]] = {
@@ -157,6 +171,10 @@ def validate_safe_python_ast(code: str) -> tuple[bool, str]:
                 return False, f"Disallowed call: {node.func.id}"
         elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             return False, f"Disallowed dunder attribute: {node.attr}"
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in _FORBIDDEN_CALLS:
+            return False, f"Disallowed name: {node.id}"
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            return False, "Disallowed global/nonlocal statement"
     return True, "OK"
 
 
@@ -190,9 +208,14 @@ def execute_generated_tests(code: str, problem: ProgrammingProblem, timeout_sec:
     }
 
     harness = (
-        "import json, sys\n"
+        "import builtins, json, sys\n"
         "payload = json.loads(sys.stdin.read())\n"
-        "ns = {}\n"
+        "_allowed = ('abs','min','max','sum','len','range','enumerate','zip','sorted',"
+        "'list','dict','set','tuple','int','float','str','bool','print','round',"
+        "'reversed','any','all','isinstance','chr','ord','divmod','pow')\n"
+        # __import__ is required for the AST-allowlisted import statements;
+        # generated code cannot reference it by name (AST check rejects it).
+        "ns = {'__builtins__': {k: getattr(builtins, k) for k in _allowed + ('__import__',)}}\n"
         "exec(payload['code'], ns, ns)\n"
         "fn = ns[payload['fn']]\n"
         "out = []\n"
@@ -216,6 +239,9 @@ def execute_generated_tests(code: str, problem: ProgrammingProblem, timeout_sec:
             text=True,
             timeout=timeout_sec,
             check=False,
+            env={"PATH": os.environ.get("PATH", ""), "PYTHONHASHSEED": "0"},
+            cwd=tempfile.gettempdir(),
+            preexec_fn=_limit_resources if (os.name == "posix" and resource is not None) else None,
         )
     except subprocess.TimeoutExpired:
         return ExecutionReport(
@@ -234,6 +260,15 @@ def execute_generated_tests(code: str, problem: ProgrammingProblem, timeout_sec:
             all_passed=False,
             runtime_ms=elapsed_ms,
             error=proc.stderr.strip() or f"Process exited with code {proc.returncode}",
+        )
+
+    if len(proc.stdout) > 1024 * 1024:
+        return ExecutionReport(
+            passed_count=0,
+            total_count=len(suite),
+            all_passed=False,
+            runtime_ms=elapsed_ms,
+            error="Generated code produced excessive output.",
         )
 
     raw_results = json.loads(proc.stdout.strip() or "[]")

@@ -70,3 +70,12 @@ frontend/request_log.txt
 *.wav
 *.mp4
 *.m4a
+
+# Runtime logs, caches, generated media
+*.log
+backend/.cache/
+.cache/
+backend/storage/
+backend/media/
+*.mp3
+backend/**/*.png
